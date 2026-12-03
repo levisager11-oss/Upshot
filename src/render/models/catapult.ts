@@ -96,14 +96,12 @@ export function buildCatapult(): CatapultModel {
   }
   // Side beams and cross beams.
   for (const sz of [-1, 1]) {
-    S.push(paintLit(beam([-3.25, 0.86, sz * 0.78], [2.45, 0.86, sz * 0.78], 0.3, 0.28), C.wood));
+    S.push(paintLit(beam([-3.25, 0.86, sz * 0.78], [2.6, 0.86, sz * 0.78], 0.3, 0.28), C.wood));
     for (const x of [-2.9, -0.2, 2.1]) {
       S.push(paintLit(place(block(0.1, 0.34, 0.32), { at: [x, 0.86, sz * 0.78] }), C.iron, 0.3));
     }
   }
-  for (const x of [-3.05, 2.25]) S.push(paintLit(beam([x, 0.86, -0.92], [x, 0.86, 0.92], 0.28, 0.28), C.woodDark));
-  // Floor planks between the beams at the front, where the crate drops.
-  for (let i = 0; i < 3; i++) S.push(paintLit(place(block(0.26, 0.08, 1.3), { at: [1.3 + i * 0.3, 0.75, 0] }), i % 2 ? C.woodLight : C.wood));
+  for (const x of [-3.05, 2.4]) S.push(paintLit(beam([x, 0.86, -0.92], [x, 0.86, 0.92], 0.28, 0.28), C.woodDark));
   // A-frames: two legs per side meeting in a bearing block at the pivot, with a brace.
   for (const sz of [-1, 1]) {
     const z = sz * 0.78;
@@ -280,13 +278,13 @@ export function buildCatapult(): CatapultModel {
   crate.position.set(1.62, 0, 0);
   arm.add(crate);
   const K: THREE.BufferGeometry[] = [];
-  K.push(paintLit(place(chamferBox(0.78, 0.66, 0.74, 0.07), { at: [0, -0.72, 0] }), C.wood));
-  for (const y of [-0.5, -0.94]) K.push(paintLit(place(block(0.8, 0.07, 0.76), { at: [0, y, 0] }), C.woodDark));
+  K.push(paintLit(place(chamferBox(0.78, 0.66, 0.74, 0.07), { at: [0, -0.58, 0] }), C.wood));
+  for (const y of [-0.36, -0.8]) K.push(paintLit(place(block(0.8, 0.07, 0.76), { at: [0, y, 0] }), C.woodDark));
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const)
-    K.push(paintLit(place(block(0.09, 0.68, 0.09), { at: [dx * 0.37, -0.72, dz * 0.35] }), C.iron, 0.3));
-  for (const sz of [-1, 1]) K.push(paintLit(beam([0, 0, sz * 0.1], [0, -0.4, sz * 0.3], 0.06, 0.05), C.iron, 0.3));
+    K.push(paintLit(place(block(0.09, 0.68, 0.09), { at: [dx * 0.37, -0.58, dz * 0.35] }), C.iron, 0.3));
+  for (const sz of [-1, 1]) K.push(paintLit(beam([0, 0, sz * 0.1], [0, -0.27, sz * 0.3], 0.06, 0.05), C.iron, 0.3));
   for (const [x, z, r, s] of [[-0.18, -0.12, 0.2, 4], [0.16, 0.1, 0.22, 5], [0.08, -0.2, 0.16, 6], [-0.12, 0.18, 0.15, 7]] as const)
-    K.push(paintLit(place(rock(r, s, 0), { at: [x, -0.36 + r * 0.4, z] }), C.stone));
+    K.push(paintLit(place(rock(r, s, 0), { at: [x, -0.22 + r * 0.4, z] }), C.stone));
   mesh(K, crate, 'crate');
 
   /* ───────────── Winch: drum with rope coils, crank, ratchet wheel ───────────── */
@@ -510,7 +508,7 @@ export function buildCatapult(): CatapultModel {
               psi.x = psiFire;
               psi.v = -impact * 0.16;
               beta.v += impact * 0.75;
-              sway.v += -impact * 0.55;
+              sway.v += -impact * 0.3;
             }
           }
           beta.x += (BEND0 - beta.x) * Math.min(1, dt * 30);

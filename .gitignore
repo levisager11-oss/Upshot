@@ -6,3 +6,5 @@ dist/
 coverage/
 test-results/
 shots/
+.wt/
+.scratch/

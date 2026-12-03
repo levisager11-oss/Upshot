@@ -9,6 +9,8 @@ import * as THREE from 'three';
 export const styleUniforms = {
   uRimColor: { value: new THREE.Color(0xfff6d6) },
   uRimStrength: { value: 0.55 },
+  /** Seconds, advanced by the view every frame (stands still while paused). Drives water. */
+  uTime: { value: 0 },
 };
 
 let ramp: THREE.DataTexture | null = null;
@@ -181,4 +183,39 @@ export function blobShadow(opacity = 0.32): THREE.Mesh {
   const mesh = new THREE.Mesh(shadowGeo, mat);
   mesh.renderOrder = 1;
   return mesh;
+}
+
+let waterMat: THREE.MeshToonMaterial | null = null;
+
+/**
+ * The one water material (sea, lakes, rivers, canals): house shading with slow moving glints and
+ * a gentle swell of light. Colour comes from the vertices: paint the surface with the palette's
+ * `water` (and `waterDeep` away from shores, `foam` right at them). Lay the surface flat at y = 0.
+ */
+export function water(): THREE.MeshToonMaterial {
+  if (waterMat) return waterMat;
+  const mat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonRamp() });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uRimColor = styleUniforms.uRimColor;
+    shader.uniforms.uTime = styleUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWaterPos;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWaterPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;\nuniform float uTime;\nvarying vec3 vWaterPos;')
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+          vec2 wp = vWaterPos.xz;
+          float bands = sin( wp.x * 0.045 + uTime * 0.7 + sin( wp.y * 0.03 + uTime * 0.25 ) * 2.2 ) * sin( wp.y * 0.09 - uTime * 0.5 + wp.x * 0.012 );
+          float glint = smoothstep( 0.86, 0.97, bands );
+          float swell = sin( wp.x * 0.011 - uTime * 0.35 ) * sin( wp.y * 0.017 + uTime * 0.22 ) * 0.5 + 0.5;
+          outgoingLight = outgoingLight * ( 0.93 + swell * 0.12 ) + uRimColor * glint * 0.38;
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'upshot-water';
+  waterMat = mat;
+  return mat;
 }

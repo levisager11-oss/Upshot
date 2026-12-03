@@ -5,6 +5,7 @@
  *   ?model=rocket:kite&levels=10&region=city&angle=35&pitch=12&dist=1.2&spin=0&ui=0
  *   models: rocket:<body> · catapult · spaceport · pickups · scenery:<region>
  *   catapult: &tension=0..1&fire=1   spaceport: &dock=0..1   scenery: &x=<metres into the region>
+ *   &height=<metres> sets how high the sky thinks the rocket is (the sky darkens with height)
  */
 import * as THREE from 'three';
 import { BODIES, REGION_ORDER, ROUTE, TRACKS } from './core/constants';
@@ -94,7 +95,7 @@ if (kind === 'rocket') {
   update = (_dt, time) => chunks.forEach((c) => provider.update?.(c, frame(time, 0)));
 }
 
-const pose: RocketPose = { x: baseX, y: 60, angle: 0, vx: 80, vy: 0, speed: 80, boosting: true, thrust: 0.6, grounded: false, tumbling: false, fuel: 1, flying: true };
+const pose: RocketPose = { x: baseX, y: num('height', 60), angle: 0, vx: 80, vy: 0, speed: 80, boosting: true, thrust: 0.6, grounded: false, tumbling: false, fuel: 1, flying: true };
 function frame(time: number, dt: number): FrameInfo {
   return { dt, time, phase: 'flight', paused: false, rocket: pose, region: world.regionAt(baseX), world, reduceMotion: false };
 }

@@ -32,6 +32,8 @@ export interface GameDeps {
   setInsets?: (insets: Insets) => void;
   /** Fixed seed for tests; otherwise every flight gets a new one. */
   seed?: number;
+  /** Testing only: flights begin here instead of at the catapult (?x=5200&y=300 in the address). */
+  debugStart?: { x: number; y: number };
 }
 
 export interface Game extends GameApi {
@@ -113,7 +115,8 @@ export function createGame(deps: GameDeps): Game {
     const shot = launch?.result();
     if (!shot) return;
     const stats = economy.stats(store.get());
-    sim = createFlightSim({ stats, terrain: world, launch: shot, startX: START_X, startY: startY() });
+    const from = deps.debugStart;
+    sim = createFlightSim({ stats, terrain: world, launch: shot, startX: from?.x ?? START_X, startY: from?.y ?? startY() });
     field = world.createPickupField(seed);
     previous.x = sim.state.x;
     previous.y = sim.state.y;

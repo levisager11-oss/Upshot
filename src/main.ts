@@ -26,7 +26,9 @@ function start(): void {
   const world = createWorld();
   const input = createInput(document.body);
   const seedParam = params.get('seed');
-  const game = createGame({ bus, store, economy, world, platform, input, seed: seedParam ? Number(seedParam) : undefined });
+  // Testing aids in the address: ?seed=7 fixes the pickup layout, ?x=5200&y=300 starts flights there.
+  const debugStart = params.has('x') ? { x: Number(params.get('x')), y: Number(params.get('y') ?? 200) } : undefined;
+  const game = createGame({ bus, store, economy, world, platform, input, seed: seedParam ? Number(seedParam) : undefined, debugStart });
 
   const quality = createQuality(store.get().settings.quality);
   const core = createRenderCore(canvas, quality);

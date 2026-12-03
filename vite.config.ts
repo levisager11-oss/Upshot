@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 // The game is served from its own address on Toki, but relative paths keep it working from any folder.
 export default defineConfig({
   base: './',
+  // Kept inside the project folder so several copies of the repository never share a cache.
+  cacheDir: '.vite',
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 900,

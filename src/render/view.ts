@@ -16,7 +16,7 @@ import { createPickupView } from './models/pickups';
 import { buildRocket } from './models/rockets';
 import { buildSpaceport } from './models/spaceport';
 import { createSky } from './sky';
-import { blobShadow } from './style';
+import { blobShadow, styleUniforms } from './style';
 import { createVfx } from './vfx';
 
 export interface View {
@@ -203,6 +203,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       (shadow.material as THREE.MeshBasicMaterial).opacity = 0.34 * (1 - clamp01(height / 500));
       shadow.visible = world.surfaceAt(pose.x) === 'land' || height < 60;
 
+      styleUniforms.uTime.value = time;
       frameInfo.dt = step;
       frameInfo.time = time;
       frameInfo.phase = game.phase;

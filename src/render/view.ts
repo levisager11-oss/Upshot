@@ -81,6 +81,8 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
 
   let sequence: Sequence | null = null;
   let sequenceDone = false;
+  /** The arm is holding the rocket (from the docking until the next flight). */
+  let docked = false;
   let override: { x: number; y: number; angle: number; z?: number; roll?: number; thrust?: number } | null = null;
   let spin = 0;
   let time = 0;
@@ -121,10 +123,14 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         setRocket: (pose) => { override = pose; },
         reduceMotion: store.get().settings.reduceMotion,
       });
+      docked = true;
+    } else if (to === 'results' && from === 'ending') {
+      // The results of the docking flight: the rocket stays in the claw.
     } else {
       sequence = null;
       override = null;
-      if (from === 'ending') spaceport.setDock(0);
+      if (docked) spaceport.setDock(0);
+      docked = false;
     }
   });
   core.quality.onChange(() => chunks.rebuild());

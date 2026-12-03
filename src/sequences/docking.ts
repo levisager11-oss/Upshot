@@ -170,8 +170,8 @@ export function createDocking(ctx: DockingContext): Sequence {
         clunked = true;
         if (!calm) kick = 1;
         kickTime = 0;
-        // The claw shuts: a mechanical clunk (the sound the hangar plays for a rocket clicking in).
-        ctx.bus.emit('body:select', { body: dockLink.body });
+        // The claw shuts: the clunk and the fireworks hang on this.
+        ctx.bus.emit('dock:caught', {});
       }
       spaceport.setDock(dock);
       readHold(holdPos);
@@ -296,6 +296,7 @@ export function createDocking(ctx: DockingContext): Sequence {
     skip() {
       if (finished || t >= END) return;
       t = END;
+      if (!clunked) ctx.bus.emit('dock:caught', {});
       clunked = true;
       kick = 0;
       pose();

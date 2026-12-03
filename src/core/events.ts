@@ -55,6 +55,8 @@ export interface GameEvents {
   'ui:open': { panel: 'settings' | 'howto' };
   /** The docking animation has finished; the ending screen may appear. */
   'dock:done': Record<string, never>;
+  /** The spaceport's claw has closed around the rocket (or the docking was skipped past that moment). */
+  'dock:caught': Record<string, never>;
   /** The player asked to skip the docking animation (sent by the ending screen). */
   'dock:skip': Record<string, never>;
 }

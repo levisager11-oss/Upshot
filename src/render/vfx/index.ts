@@ -448,7 +448,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     }
   });
 
-  bus.on('docked', () => {
+  bus.on('dock:caught', () => {
     const x = pose.x, y = pose.y;
     const n = count(130);
     for (let i = 0; i < n; i++) {

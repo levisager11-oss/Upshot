@@ -261,6 +261,7 @@ export function createAudio(deps: { bus: Bus; store: SaveStore }): AudioDirector
   bus.on('ui:count', (ev) => play('count', ev.step));
   bus.on('purchase', () => play('purchase'));
   bus.on('body:select', () => play('clunk'));
+  bus.on('dock:caught', () => play('clunk'));
 
   const director: AudioDirector & { readonly debug: unknown } = {
     update(frame: AudioFrame): void {

@@ -1,15 +1,400 @@
-// STAND-IN (package 12 replaces this folder). Keeps the contract: createHud(deps): Screen.
+/**
+ * The flight HUD: distance, route strip, height gauge with the three layers, fuel, speed, coins,
+ * the ring chain and the pause button, plus short call-outs that fly in for skips, chains,
+ * records and the like.
+ *
+ * Built once. Per frame it only writes text nodes whose value changed and moves markers with
+ * transforms; call-outs and flying coins come from small pools, so a flight creates no nodes.
+ */
+import './hud.css';
+import { CEILING, DOCK_X, LAYER_HIGH, LAYER_MID, RING_CHAIN_WINDOW } from '../../core/constants';
+import type { LayerId, RegionSpan } from '../../core/types';
+import { ACHIEVEMENTS } from '../../data/achievements';
+import { REGION_NAMES } from '../../strings/common';
+import { CALLOUT, HUD } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
-import { formatDistance, h, show } from '../kit/dom';
+import { button, h, pop, reducedMotion, show } from '../kit/dom';
+import { icons } from '../kit/icons';
+import { FLAG_SVG, PORT_SVG, REGION_COLORS, ROCKET_SVG, routeSegments, routeShare, splitDistance } from './route';
+import { createCallouts } from './callouts';
+
+const SPEED_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 8h9M2 12h12M3 16h9"/><path d="M14 6l6 6-6 6" stroke-linejoin="round"/></svg>';
+const RING_SVG =
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="rgba(10,14,46,.55)" stroke="#0a0e2e" stroke-width="7"/><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(143,230,255,.25)" stroke-width="4"/><circle class="hud-chain__timer" cx="24" cy="24" r="19" fill="none" stroke="#8fe6ff" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/></svg>';
+const COIN_SVG = icons.coin;
+
+/** A text node inside an element, so updates change only its data (no new nodes). */
+function textIn(el: HTMLElement, initial = ''): Text {
+  const t = document.createTextNode(initial);
+  el.append(t);
+  return t;
+}
+function setText(t: Text, v: string): void {
+  if (t.data !== v) t.data = v;
+}
+
+/** Height → 0..1 on the gauge, each layer taking a third. */
+function gaugeShare(y: number): number {
+  if (y <= 0) return 0;
+  if (y < LAYER_MID) return (y / LAYER_MID) / 3;
+  if (y < LAYER_HIGH) return 1 / 3 + ((y - LAYER_MID) / (LAYER_HIGH - LAYER_MID)) / 3;
+  return Math.min(1, 2 / 3 + ((y - LAYER_HIGH) / (CEILING - LAYER_HIGH)) / 3);
+}
+
+const FLY_POOL = 10;
 
 export function createHud(deps: UiDeps): Screen {
-  const el = h('div', { class: 'u-pill u-hidden', style: 'position:absolute;left:12px;top:12px' });
-  deps.root.append(el);
-  deps.bus.on('phase', ({ to }) => show(el, to === 'flight'));
+  const { bus, game, store, input } = deps;
+
+  /* ── Route strip ── */
+  const strip = routeSegments('hud-route');
+  const best = h('div', { class: 'hud-route__mover hud-route__mover--best' }, h('i', { class: 'hud-route__flag', html: FLAG_SVG }));
+  const me = h('div', { class: 'hud-route__mover' }, h('i', { class: 'hud-route__me', html: ROCKET_SVG }));
+  const port = h('i', { class: 'hud-route__port', html: PORT_SVG });
+  const beyondLabel = h('span', { class: 'hud-route__beyond' });
+  const beyondText = textIn(beyondLabel);
+  const beyondSeg = h('i', { class: 'hud-route__seg hud-route__seg--beyond' });
+  const shade = h('i', { class: 'hud-route__shade' });
+  const route = h('div', { class: 'hud-route' }, strip.el, shade, beyondSeg, best, me, port, beyondLabel);
+
+  /* ── Distance, fuel, coins, speed ── */
+  const distNum = h('span', { class: 'hud-dist__num' });
+  const distNumT = textIn(distNum, '0');
+  const distUnit = h('span', { class: 'hud-dist__unit' });
+  const distUnitT = textIn(distUnit, 'm');
+  const dist = h('div', { class: 'hud-dist u-display' }, distNum, distUnit);
+
+  const fuelFill = h('i', { class: 'hud-fuel__fill' });
+  const fuelTag = h('b', { class: 'hud-fuel__tag' });
+  const fuelTagT = textIn(fuelTag);
+  const fuel = h('div', { class: 'hud-fuel' }, h('span', { class: 'hud-fuel__icon', html: icons.fuel }), h('div', { class: 'hud-fuel__meter' }, fuelFill, fuelTag));
+
+  const coinNum = h('span', { class: 'hud-chip__num' });
+  const coinT = textIn(coinNum, '0');
+  const coinIcon = h('span', { class: 'hud-chip__icon', html: COIN_SVG });
+  const coins = h('div', { class: 'hud-chip hud-chip--coin' }, coinIcon, coinNum);
+
+  const speedNum = h('span', { class: 'hud-chip__num' });
+  const speedT = textIn(speedNum, '0');
+  const speed = h('div', { class: 'hud-chip hud-chip--speed' }, h('span', { class: 'hud-chip__icon', html: SPEED_SVG }), speedNum, h('small', null, HUD.speedUnit));
+
+
+  /* ── Ring chain ── */
+  const chainNum = h('b', { class: 'hud-chain__num u-display' });
+  const chainT = textIn(chainNum, '×0');
+  const chain = h('div', { class: 'hud-chain' }, h('span', { class: 'hud-chain__ring', html: RING_SVG }), chainNum);
+  const chainTimer = chain.querySelector('.hud-chain__timer') as SVGCircleElement;
+  const left = h('div', { class: 'hud-left' }, dist, fuel, h('div', { class: 'hud-row' }, coins, speed), chain);
+
+  /* ── Height gauge ── */
+  const bands = (['high', 'mid', 'low'] as LayerId[]).map((id) => h('i', { class: `hud-alt__band hud-alt__band--${id}` }));
+  const engineFade = h('i', { class: 'hud-alt__engine' });
+  bands[0]!.append(engineFade);
+  const altLabel = h('span', { class: 'hud-alt__label' });
+  const altT = textIn(altLabel, '0 m');
+  const flame = h('span', { class: 'hud-alt__flame', html: icons.flame });
+  const altMarker = h('div', { class: 'hud-alt__marker' }, altLabel, h('i', { class: 'hud-alt__dot', html: ROCKET_SVG }), flame);
+  const altMover = h('div', { class: 'hud-alt__mover' }, altMarker);
+  const alt = h('div', { class: 'hud-alt' }, h('div', { class: 'hud-alt__bands' }, ...bands), altMover);
+
+  /* ── Call-outs and flying coins ── */
+  const callouts = createCallouts();
+  const flyLayer = h('div', { class: 'hud-fly' });
+  const flyers: { el: HTMLElement; anim: Animation | null }[] = [];
+  for (let i = 0; i < FLY_POOL; i++) {
+    const el = h('i', { class: 'hud-fly__coin', html: COIN_SVG });
+    flyLayer.append(el);
+    flyers.push({ el, anim: null });
+  }
+  let flyNext = 0;
+
+  const root = h('div', { class: 'hud u-hidden' }, route, left, chain, alt, callouts.el, flyLayer);
+  const pauseBtn = button(bus, '', () => game.pause(), { class: 'u-btn--icon hud-pause', icon: icons.pause, label: HUD.pause });
+  const pauseWrap = h('div', { class: 'hud-pause-wrap u-hidden' }, pauseBtn);
+  deps.root.append(root, pauseWrap);
+
+  /* ── State ── */
+  let active = false;
+  let lastDist = -1;
+  let lastSpeed = -1;
+  let lastAlt = -1;
+  let lastRoute = -1;
+  let lastAltShare = -1;
+  let lastFuel = -1;
+  let lastFlame = -1;
+  let lastChainShare = -1;
+  let lastChain = -1;
+  let fuelState: '' | 'low' | 'empty' = '';
+  let beyond = false;
+  let beyondKey = '';
+  let lastBeyondLeft = -1;
+  let layer: LayerId = 'low';
+  let coinRect: { x: number; y: number } | null = null;
+  let boosting = false;
+
+  const setLayer = (id: LayerId): void => {
+    layer = id;
+    alt.dataset.layer = id;
+  };
+
+  const setBeyond = (on: boolean): void => {
+    beyond = on;
+    route.classList.toggle('is-beyond', on);
+    beyondKey = '';
+    lastRoute = -1;
+  };
+
+  const placeBest = (): void => {
+    const b = store.get().best;
+    best.style.transform = `translateX(${(routeShare(b) * 100).toFixed(2)}%)`;
+    best.classList.toggle('u-hidden', b <= 0 || b >= DOCK_X);
+  };
+
+  const reset = (): void => {
+    lastDist = lastSpeed = lastAlt = lastRoute = lastAltShare = lastFuel = lastFlame = lastChainShare = lastChain = -1;
+    lastBeyondLeft = -1;
+    fuelState = '';
+    fuel.classList.remove('is-low', 'is-empty', 'is-boost');
+    setText(fuelTagT, '');
+    setText(coinT, '0');
+    chain.classList.remove('is-on');
+    setBeyond(false);
+    setLayer('low');
+    placeBest();
+    for (const s of strip.segments) s.classList.remove('is-here');
+    coinRect = null;
+    boosting = false;
+  };
+
+  const applyInsets = (): void => {
+    // The HUD keeps to the top edge; the height gauge sits on the right above the touch controls.
+    const ti = input.touchInsets();
+    const touch = input.device === 'touch';
+    const vh = window.innerHeight;
+    const reserve = Math.max(ti.bottom, touch ? Math.min(vh * 0.32, 220) : vh * 0.14);
+    root.style.setProperty('--hud-reserve-b', `${Math.round(reserve)}px`);
+    root.style.setProperty('--hud-reserve-r', `${Math.round(ti.right > 0 && ti.bottom === 0 ? ti.right : 0)}px`);
+    requestAnimationFrame(() => {
+      if (!active) return;
+      const r = left.getBoundingClientRect();
+      game.setInsets({ top: Math.round(r.bottom) });
+    });
+  };
+
+  bus.on('phase', ({ from, to }) => {
+    const flying = to === 'flight';
+    show(pauseWrap, to === 'flight' || to === 'launch');
+    if (flying && !active) {
+      reset();
+      active = true;
+      show(root, true);
+      pop(root, 'hud-in');
+      applyInsets();
+    } else if (!flying && active) {
+      active = false;
+      show(root, false);
+      callouts.clear();
+      if (from === 'flight') game.setInsets({ top: 0 });
+    }
+  });
+  window.addEventListener('resize', () => {
+    coinRect = null;
+    if (active) applyInsets();
+  });
+
+  /* ── Events ── */
+  const throwCoin = (wx: number, wy: number): void => {
+    if (reducedMotion()) return;
+    const p = game.project(wx, wy);
+    if (!p) return;
+    if (!coinRect) {
+      const r = coinIcon.getBoundingClientRect();
+      coinRect = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    const f = flyers[flyNext]!;
+    flyNext = (flyNext + 1) % FLY_POOL;
+    f.anim?.cancel();
+    const midX = (p.x + coinRect.x) / 2 + 30;
+    const midY = Math.min(p.y, coinRect.y) - 40;
+    f.anim = f.el.animate(
+      [
+        { transform: `translate(${p.x - 11}px, ${p.y - 11}px) scale(0.6)`, opacity: 1 },
+        { transform: `translate(${midX - 11}px, ${midY - 11}px) scale(1.25) rotate(160deg)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(${coinRect.x - 11}px, ${coinRect.y - 11}px) scale(0.7) rotate(340deg)`, opacity: 0.9 },
+      ],
+      { duration: 560, easing: 'cubic-bezier(.3,.7,.4,1)' },
+    );
+  };
+
+  bus.on('pickup', (e) => {
+    if (!active) return;
+    if (e.coins > 0) {
+      setText(coinT, String(game.flightCoins()));
+      pop(coins, 'hud-bump');
+      throwCoin(e.x, e.y);
+    }
+    if (e.kind === 'fuel') {
+      pop(fuel, 'hud-bump');
+      callouts.show(CALLOUT.fuelGot, '', 'fuel', true);
+    }
+    if (e.kind === 'ring' && e.chain >= 2) callouts.show(CALLOUT.chain(e.chain), '', 'sky', e.chain < 4);
+    if (e.kind === 'ring') pop(chain, 'hud-bump');
+  });
+  bus.on('chain:end', ({ length }) => {
+    if (active && length >= 3) callouts.show(CALLOUT.chainEnd(length), '', 'gold', false);
+  });
+  bus.on('skip', ({ count }) => {
+    if (active) callouts.show(count > 1 ? CALLOUT.skipN(count) : CALLOUT.skip, '', 'sky', false);
+  });
+  bus.on('tumble', () => {
+    if (active) callouts.show(CALLOUT.tumble, '', 'hot', false);
+  });
+  bus.on('record', () => {
+    if (!active) return;
+    callouts.show(CALLOUT.record, '', 'gold', false);
+    pop(best, 'hud-flag-pass');
+  });
+  bus.on('achievement', ({ id }) => {
+    if (!active) return;
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    // Toki shows its own big "unlocked" message, so this is only a little badge.
+    callouts.show(def ? `${def.icon} ${def.name}` : `★ ${CALLOUT.achievement}`, '', 'badge', true);
+  });
+  bus.on('fuel:empty', () => {
+    if (!active) return;
+    callouts.show(CALLOUT.fuelEmpty, '', 'hot', false);
+    pop(fuel, 'u-shake');
+  });
+  bus.on('region', ({ span, first }: { span: RegionSpan; first: boolean }) => {
+    if (!active) return;
+    if (span.lap === 0) {
+      strip.segments.forEach((s, i) => s.classList.toggle('is-here', i === span.index));
+      const seg = strip.segments[span.index];
+      if (seg) pop(seg, 'hud-seg-flash');
+    }
+    if (first) callouts.show(CALLOUT.firstRegion, REGION_NAMES[span.id], 'gold', true);
+  });
+  bus.on('layer', ({ to }) => {
+    if (active) setLayer(to);
+  });
+  bus.on('boost', ({ on }) => {
+    boosting = on;
+    fuel.classList.toggle('is-boost', on);
+  });
+
+  /* ── Per frame ── */
   return {
-    update() {
-      const s = deps.game.flight();
-      if (s && deps.game.phase === 'flight') el.textContent = `${formatDistance(s.x)} · ${Math.round(s.y)} m up · fuel ${s.fuel.toFixed(1)} · coins ${deps.game.flightCoins()}`;
+    update(dt) {
+      callouts.update(dt);
+      if (!active) return;
+      const s = game.flight();
+      if (!s) return;
+
+      // Distance: number and unit as separate text nodes.
+      const d = Math.floor(Math.max(0, s.x));
+      if (d !== lastDist) {
+        lastDist = d;
+        const [n, u] = splitDistance(d);
+        setText(distNumT, n);
+        setText(distUnitT, u);
+      }
+
+      // Speed.
+      const v = Math.round(s.speed);
+      if (v !== lastSpeed) {
+        lastSpeed = v;
+        setText(speedT, String(v));
+      }
+
+      // Route strip (or, in Beyond, the stretch of the current region).
+      if (s.x > DOCK_X !== beyond) setBeyond(s.x > DOCK_X);
+      if (!beyond) {
+        const share = Math.round(routeShare(s.x) * 1000);
+        if (share !== lastRoute) {
+          lastRoute = share;
+          me.style.transform = `translateX(${share / 10}%)`;
+          shade.style.transform = `scaleX(${1 - share / 1000})`;
+        }
+      } else {
+        const span = game.world.regionAt(s.x);
+        const key = `${span.lap}:${span.index}`;
+        if (key !== beyondKey) {
+          beyondKey = key;
+          beyondSeg.style.background = REGION_COLORS[span.id];
+          lastBeyondLeft = -1;
+        }
+        const share = Math.round(((s.x - span.start) / Math.max(1, span.end - span.start)) * 1000);
+        if (share !== lastRoute) {
+          lastRoute = share;
+          me.style.transform = `translateX(${Math.min(1000, Math.max(0, share)) / 10}%)`;
+          shade.style.transform = 'scaleX(0)';
+        }
+        const leftM = Math.max(0, Math.ceil((span.end - s.x) / 10) * 10);
+        if (leftM !== lastBeyondLeft) {
+          lastBeyondLeft = leftM;
+          const next = game.world.regionAt(span.end + 1);
+          const [n, u] = splitDistance(leftM);
+          setText(beyondText, HUD.nextIn(REGION_NAMES[next.id], `${n} ${u}`));
+        }
+      }
+
+      // Height gauge.
+      const a = Math.round(gaugeShare(s.y) * 500);
+      if (a !== lastAltShare) {
+        lastAltShare = a;
+        altMover.style.transform = `translateY(${-a / 5}%)`;
+      }
+      const altM = Math.max(0, Math.round(s.y / 5) * 5);
+      if (altM !== lastAlt) {
+        lastAlt = altM;
+        setText(altT, `${altM} m`);
+      }
+      const fl = Math.round(s.enginePower * 20);
+      if (fl !== lastFlame) {
+        lastFlame = fl;
+        flame.style.opacity = String(0.15 + (fl / 20) * 0.85);
+        flame.style.transform = `scale(${(0.55 + (fl / 20) * 0.45).toFixed(2)})`;
+        alt.classList.toggle('is-fading', fl < 19 && layer === 'high');
+      }
+
+      // Fuel.
+      const cap = s.fuelCapacity > 0 ? s.fuelCapacity : 1;
+      const f = Math.round((s.fuel / cap) * 200);
+      if (f !== lastFuel) {
+        lastFuel = f;
+        fuelFill.style.clipPath = `inset(0 ${100 - f / 2}% 0 0 round 999px)`;
+        const st: typeof fuelState = s.fuel <= 0 ? 'empty' : f < 50 ? 'low' : '';
+        if (st !== fuelState) {
+          fuelState = st;
+          fuel.classList.toggle('is-low', st === 'low');
+          fuel.classList.toggle('is-empty', st === 'empty');
+          setText(fuelTagT, st === 'low' ? HUD.fuelLow : st === 'empty' ? HUD.fuelEmpty : '');
+        }
+      }
+      if (boosting !== s.boosting) {
+        boosting = s.boosting;
+        fuel.classList.toggle('is-boost', boosting);
+      }
+
+      // Ring chain.
+      const field = game.pickups();
+      const c = field ? field.chain : 0;
+      if (c !== lastChain) {
+        const was = lastChain;
+        lastChain = c;
+        chain.classList.toggle('is-on', c > 0);
+        if (c > 0) setText(chainT, `×${c}`);
+        if (c > was && was >= 0 && c > 0) pop(chainNum, 'hud-bump');
+      }
+      if (c > 0 && field) {
+        const share = Math.round(Math.max(0, Math.min(1, field.chainTime / RING_CHAIN_WINDOW)) * 100);
+        if (share !== lastChainShare) {
+          lastChainShare = share;
+          chainTimer.style.strokeDashoffset = String(100 - share);
+          chain.classList.toggle('is-hurry', share < 34);
+        }
+      }
     },
   };
 }

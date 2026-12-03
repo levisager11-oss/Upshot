@@ -8,7 +8,7 @@
 
 /* ── Logo ── */
 .mn-logo {
-  position: relative; margin: 0; padding: 0.12em 0.1em 0.28em; font-family: var(--display); font-weight: 400; line-height: 1;
+  position: relative; margin: 0; padding: 0.42em 0.1em 0.28em; font-family: var(--display); font-weight: 400; line-height: 1;
   font-size: min(19vw, 13.5vh, 120px); display: flex; flex-direction: column; align-items: center; pointer-events: none;
 }
 .mn-word { position: relative; display: flex; align-items: flex-end; transform: rotate(-6deg); z-index: 1; }
@@ -35,7 +35,7 @@
 }
 @keyframes mn-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-0.05em) rotate(-2deg); } }
 
-.mn-trail { position: absolute; left: -2%; right: 2%; top: -6%; bottom: 22%; z-index: 0; }
+.mn-trail { position: absolute; left: -2%; right: 4%; top: 12%; bottom: 22%; z-index: 0; }
 .mn-trail svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .mn-trail-path {
   stroke: rgba(255, 248, 236, 0.9); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 14; vector-effect: non-scaling-stroke;
@@ -43,7 +43,7 @@
 }
 @keyframes mn-dash { to { stroke-dashoffset: -32; } }
 .mn-trail-rocket {
-  position: absolute; right: -0.28em; top: -0.32em; width: 0.62em; height: 0.38em; transform: rotate(-24deg);
+  position: absolute; right: -0.12em; top: -0.3em; width: 0.62em; height: 0.38em; transform: rotate(-24deg);
   animation: mn-rocket-in 1s var(--pop) 0.5s both, mn-rocket 1.6s ease-in-out 1.5s infinite;
 }
 .mn-trail-rocket svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 0 rgba(10, 14, 46, 0.5)); }
@@ -172,6 +172,30 @@
   .mn-tiles { flex: 1.6; gap: 6px; }
   .mn-tile { min-height: 64px; font-size: 15px; }
   .mn-tile svg { width: 24px; height: 24px; }
+}
+/* Big screens: everything larger. */
+@media (min-aspect-ratio: 1/1) and (min-width: 1200px) and (min-height: 760px) {
+  .mn { padding-left: calc(var(--safe-l) + 56px); }
+  .mn-col { width: 640px; }
+  .mn-bottom { max-width: 600px; gap: 18px; }
+  .mn-stats { gap: 16px; }
+  .mn-chip { padding: 7px 22px 7px 8px; gap: 12px; }
+  .mn-chip-icon { width: 50px; height: 50px; }
+  .mn-chip-icon svg { width: 38px; height: 38px; }
+  .mn-chip-label { font-size: 16px; }
+  .mn-chip-num { font-size: 36px; }
+  .mn-route { padding: 16px 18px 12px; border-radius: 28px; }
+  .mn-stamp { width: 60px; height: 60px; }
+  .mn-stamp svg { width: 40px; height: 40px; }
+  .mn-beyond { font-size: 20px; padding: 5px 12px 5px 6px; }
+  .mn-beyond-star { width: 30px; height: 30px; }
+  .mn-route-note { font-size: 18px; margin-top: 10px; }
+  .mn-actions { gap: 16px; }
+  .mn-play { min-height: 100px; font-size: 52px; border-radius: 28px; }
+  .mn-play svg { width: 44px; height: 44px; }
+  .mn-tiles { gap: 16px; }
+  .mn-tile { min-height: 100px; font-size: 24px; border-radius: 24px; gap: 6px; }
+  .mn-tile svg { width: 42px; height: 42px; }
 }
 /* Small upright phones. */
 @media (max-aspect-ratio: 1/1) and (max-height: 680px) {

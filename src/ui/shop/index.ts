@@ -121,7 +121,7 @@ export function createShop(deps: UiDeps): Screen {
       scroller.scrollTop = 0;
       requestAnimationFrame(() => {
         measure();
-        (tab === 'upgrades' ? upgrades.buttons : rockets.buttons)[0]?.focus({ preventScroll: true });
+        if (deps.input.device === 'keyboard') (tab === 'upgrades' ? upgrades.buttons : rockets.buttons)[0]?.focus({ preventScroll: true });
       });
     } else game.setInsets({ left: 0, right: 0, top: 0, bottom: 0 });
   });

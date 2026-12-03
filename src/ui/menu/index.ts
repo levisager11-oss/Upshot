@@ -130,7 +130,7 @@ export function createMenu(deps: UiDeps): Screen {
       refresh(true);
       requestAnimationFrame(() => {
         measure();
-        if (!document.querySelector('.st:not(.u-hidden), .ht:not(.u-hidden)')) play.focus({ preventScroll: true });
+        if (deps.input.device === 'keyboard' && !document.querySelector('.st:not(.u-hidden), .ht:not(.u-hidden)')) play.focus({ preventScroll: true });
       });
     } else game.setInsets({ left: 0, right: 0, top: 0, bottom: 0 });
   });

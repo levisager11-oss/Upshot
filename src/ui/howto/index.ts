@@ -79,9 +79,8 @@ export function createHowto(deps: UiDeps): Screen {
     return h(
       'article',
       { class: 'ht-card', style: `--c:${COLORS[i]};--i:${i}`, role: 'group', 'aria-roledescription': 'card', 'aria-label': `${HOWTO.card(i + 1, 6)}: ${title}` },
-      h('span', { class: 'ht-num u-display' }, String(i + 1)),
+      h('div', { class: 'ht-card-head' }, h('span', { class: 'ht-num u-display' }, String(i + 1)), h('h3', { class: 'u-display ht-title' }, title)),
       pic,
-      h('h3', { class: 'u-display ht-title' }, title),
       ...body,
     );
   };

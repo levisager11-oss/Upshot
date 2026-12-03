@@ -91,7 +91,8 @@ export function createRockets(deps: UiDeps, fx: ShopFx): { el: HTMLElement; butt
     for (const key of STAT_KEYS) {
       const vals = all.map((s) => statValue(s, key));
       const hi = Math.max(...vals);
-      ranges[key] = { lo: Math.min(...vals) * 0.45, hi };
+      const min = Math.min(...vals);
+      ranges[key] = { lo: min - Math.max((hi - min) * 0.6, hi * 0.08), hi };
     }
     const share = (key: StatKey, v: number): number => {
       const { lo, hi } = ranges[key];

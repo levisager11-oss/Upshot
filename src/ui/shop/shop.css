@@ -25,7 +25,7 @@
 }
 .sh-coins-icon { width: 36px; height: 36px; display: block; animation: sh-coin-spin 4s ease-in-out infinite; }
 .sh-coins-icon svg { width: 100%; height: 100%; display: block; }
-@keyframes sh-coin-spin { 0%, 80%, 100% { transform: rotateY(0); } 90% { transform: rotateY(180deg); } }
+@keyframes sh-coin-spin { 0%, 88%, 100% { transform: rotateY(0); } 94% { transform: rotateY(180deg); } }
 .sh-coins-num { font-size: 28px; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
 .sh-coins-spend { animation: sh-spend 0.5s var(--pop); }
 @keyframes sh-spend { 0% { transform: scale(1); } 30% { transform: scale(0.9); } 100% { transform: scale(1); } }
@@ -105,7 +105,7 @@
 .sh-pips > i { height: 12px; border-radius: 4px; }
 .sh-pips > i.on { background: linear-gradient(#ffe58f, var(--coin)); }
 .sh-pip-new { animation: sh-pip 0.7s var(--pop); }
-@keyframes sh-pip { 0% { transform: scale(1); } 35% { transform: scale(1.9, 2.2); background: #fff; box-shadow: 0 0 18px #fff0a0; } 100% { transform: scale(1); } }
+@keyframes sh-pip { 0% { transform: scale(1); } 35% { transform: scale(1.25, 1.7); background: #fff0a0; box-shadow: 0 0 16px #ffc533; } 100% { transform: scale(1); } }
 .sh-effect { grid-area: eff; display: flex; align-items: stretch; gap: 6px; }
 .sh-eff { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 4px 10px; border-radius: 12px; background: rgba(10, 14, 46, 0.45); }
 .sh-eff small { font-size: 14px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.1; }
@@ -251,6 +251,28 @@
   .sh-fly { left: 28px; bottom: 28px; min-height: 84px; font-size: 42px; width: 380px; }
   .sh-tab { min-height: 58px; font-size: 23px; }
   .sh-scroll { padding: 20px 20px 30px; }
+  .sh-grid { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 22px 18px; }
+  .sh-card { padding: 16px; border-radius: 24px; }
+  .sh-name { font-size: 28px; }
+  .sh-blurb { font-size: 16px; }
+  .sh-up { grid-template-columns: 70px 1fr auto; gap: 12px 14px; }
+  .sh-up-icon { width: 70px; height: 70px; border-radius: 20px; }
+  .sh-up-icon svg { width: 54px; height: 54px; }
+  .sh-price { min-height: 60px; min-width: 116px; font-size: 26px; }
+  .sh-price svg { width: 30px; height: 30px; }
+  .sh-pips > i { height: 15px; }
+  .sh-eff { padding: 6px 12px; }
+  .sh-eff-val { font-size: 22px; }
+  .sh-bd { grid-template-columns: 150px 1fr; }
+  .sh-bd-art { height: 96px; }
+  .sh-stat { grid-template-columns: 76px 1fr; }
+  .sh-stat-label { font-size: 16px; }
+  .sh-bar { height: 16px; }
+  .sh-act { min-height: 60px; font-size: 24px; }
+  .sh-max-ribbon, .sh-bd-ribbon { font-size: 19px; }
+  .sh-coins-num { font-size: 36px; }
+  .sh-coins-icon { width: 46px; height: 46px; }
+  .sh-back { width: 60px; height: 60px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

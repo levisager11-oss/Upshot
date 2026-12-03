@@ -55,6 +55,14 @@ export const AIR_AT_CEILING = 0.2;
 export const AIR_FLOOR = 0.12;
 export const AIR_FLOOR_ABOVE = 600;
 /**
+ * The top of the sky. Above CEILING the rocket is pushed down by this much (m/s²) per metre above it …
+ * (Without this, the best way to fly was a steep climb far above the sky, where almost no air
+ * slows the rocket, and a long glide with nothing on screen.)
+ */
+export const CEILING_PUSH = 0.15;
+/** … and climbing speed is braked at this rate (per second). */
+export const CEILING_DAMP = 1.5;
+/**
  * Lift follows density to this power (drag follows it 1:1). Below 1, thin air loses less lift than
  * drag: high up is fast and far, though the wings still hold less than low down.
  */
@@ -109,11 +117,21 @@ export const FUEL_BURN = 1;
 /** The nose never points further up or down than this, so the rocket cannot loop. */
 export const NOSE_LIMIT = 85 * DEG;
 /**
- * Without input the nose eases toward the flight path at this rate (per second) at stability 0 …
+ * The nose stays where the player put it as long as it is within this angle of the flight path.
+ * (Pulling it to the path all the time would mean feathering the keys just to glide, and it would
+ * make the mouse, which points the nose directly, far stronger than keys and thumbs.)
+ * A rocket left alone therefore trails its path by this much, which is a gentle glide.
+ */
+export const FREE_ALPHA = 12 * DEG;
+/**
+ * Further from the path than that, the nose is pulled back to that edge at this rate (per second)
+ * at stability 0 …
  */
 export const SETTLE_RATE_MIN = 1.2;
-/** … plus this much at stability 1. Partial tilt weakens the settling by (1 − |tilt|). */
+/** … plus this much at stability 1. Partial tilt weakens the pull by (1 − |tilt|). */
 export const SETTLE_RATE_GAIN = 4;
+/** Sliding along the ground, the nose lies down onto the slope at this rate (per second). */
+export const GROUND_SETTLE_RATE = 4;
 /** Below this speed the flight path is not trusted and the nose is left alone. */
 export const PATH_MIN_SPEED = 0.5;
 

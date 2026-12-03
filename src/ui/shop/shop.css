@@ -182,7 +182,8 @@
 .sh-act.is-poor svg { filter: grayscale(0.8) brightness(0.8); }
 .sh-act.is-locked { background: #151a45; color: #9aa3cf; box-shadow: 0 4px 0 #0a0e2e; font-family: var(--font); font-weight: 700; font-size: 16px; letter-spacing: 0; }
 .sh-bd.is-selected { background: linear-gradient(#3e5aa8, #2a3a82); box-shadow: 0 5px 0 #0a0e2e, 0 0 0 3px #8fe6ff, 0 0 26px rgba(143, 230, 255, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
-.sh-bd.is-locked .sh-bd-art svg { filter: brightness(0) drop-shadow(0 0 1px rgba(143, 230, 255, 0.8)); opacity: 0.6; animation: none; }
+/* Not reachable yet: dimmed and greyed, but still recognisable, so there is something to look forward to. */
+.sh-bd.is-locked .sh-bd-art svg { filter: grayscale(0.75) brightness(0.6); opacity: 0.85; animation: none; }
 .sh-bd.is-locked .sh-name, .sh-bd.is-locked .sh-blurb, .sh-bd.is-locked .sh-stats { opacity: 0.6; }
 .sh-bd-ribbon { position: absolute; top: -12px; right: 14px; font-size: 16px; rotate: 4deg; }
 

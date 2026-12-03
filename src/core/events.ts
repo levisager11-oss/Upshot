@@ -25,7 +25,8 @@ export interface GameEvents {
   boost: { on: boolean };
   'fuel:empty': Record<string, never>;
   /** Something was picked up. chain: ring chain length including this one (0 for coins and fuel). */
-  pickup: { kind: PickupKind; x: number; y: number; coins: number; fuel: number; speed: number; chain: number };
+  /** `coins` is the number of coins grabbed; `worth` is what they pay with the rocket's coin value (not rounded). */
+  pickup: { kind: PickupKind; x: number; y: number; coins: number; worth: number; fuel: number; speed: number; chain: number };
   /** A ring chain ran out (the next ring was not reached in time). */
   'chain:end': { length: number };
   layer: { from: LayerId; to: LayerId };

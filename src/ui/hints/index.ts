@@ -26,6 +26,8 @@ const TONE: Record<HintId, string> = { power: 'hot', angle: 'sky', tilt: 'sky', 
 
 /** Seconds a tip stays up. */
 const SHOW_FOR = 5;
+/** Seconds on screen after which a tip counts as read. */
+const READ_FOR = 2;
 
 export function createHints(deps: UiDeps): Screen {
   const { bus, game, store, input } = deps;
@@ -47,6 +49,7 @@ export function createHints(deps: UiDeps): Screen {
   let pending: HintId | null = null;
   let idleBoost = 0;
   let tiltTimer = 0;
+  let skipDue = false;
 
   const seen = (id: HintId): boolean => store.get().hints.includes(id);
 
@@ -79,6 +82,11 @@ export function createHints(deps: UiDeps): Screen {
     place();
     show(el, true);
     pop(el, 'hint-in');
+  };
+
+  /** A tip counts as seen once it has been on screen long enough to read, or its action was done. */
+  const mark = (id: HintId): void => {
+    if (seen(id)) return;
     store.update((d) => {
       if (!d.hints.includes(id)) d.hints.push(id);
     });
@@ -87,6 +95,7 @@ export function createHints(deps: UiDeps): Screen {
   const done = (id: HintId): void => {
     if (pending === id) pending = null;
     if (current !== id) return;
+    mark(id);
     hide();
   };
 
@@ -126,7 +135,8 @@ export function createHints(deps: UiDeps): Screen {
     else if (to === 'high') showHint('high');
   });
   bus.on('skip', () => showHint('skip'));
-  bus.on('tumble', () => showHint('skip'));
+  // After a tumble the results come at once, so the tip waits for the next landing.
+  bus.on('tumble', () => { skipDue = true; });
   bus.on('pause', ({ paused }) => el.classList.toggle('is-paused', paused));
   input.onDevice((d) => {
     if (current) text.data = HINTS[current]!(d);
@@ -137,6 +147,7 @@ export function createHints(deps: UiDeps): Screen {
       if (game.paused) return;
       if (current) {
         left -= dt;
+        if (SHOW_FOR - left >= READ_FOR) mark(current);
         if (left <= 0) hide();
       } else if (pending && game.phase === 'flight') {
         const id = pending;
@@ -146,6 +157,11 @@ export function createHints(deps: UiDeps): Screen {
       if (game.phase !== 'flight') return;
       const s = game.flight();
       if (!s || s.ended) return;
+      // Skip: coming down for a landing after an earlier tumble.
+      if (skipDue && !current && s.t > 3 && s.vy < 0 && s.y < 140 && !s.grounded) {
+        skipDue = false;
+        showHint('skip');
+      }
       // Tilt: right after the catapult lets go.
       tiltTimer += dt;
       if (tiltTimer > 0.6 && !current && !seen('tilt')) showHint('tilt');

@@ -96,9 +96,10 @@ export function startAchievements(deps: { bus: Bus; store: SaveStore; platform: 
     }
   });
 
-  bus.on('pickup', ({ coins, chain }) => {
-    flightCoins += coins;
-    if (flightCoins >= COINS_GOAL) award(ACH.coins100);
+  bus.on('pickup', ({ worth, chain }) => {
+    // Counted as the flight's coin counter shows them (with the rocket's coin value).
+    flightCoins += worth;
+    if (Math.round(flightCoins) >= COINS_GOAL) award(ACH.coins100);
     if (chain >= CHAIN_GOALS.small) award(ACH.chain5);
     if (chain >= CHAIN_GOALS.big) award(ACH.chain10);
   });
@@ -111,10 +112,10 @@ export function startAchievements(deps: { bus: Bus; store: SaveStore; platform: 
     if (to === 'high') award(ACH.high);
   });
 
-  bus.on('flight:end', ({ summary }) => {
+  bus.on('flight:end', ({ summary, payout }) => {
     // The same checks once more from the summary, in case an event was missed.
     if (summary.perfects >= 2) award(ACH.perfectLaunch);
-    if (summary.coinsCollected >= COINS_GOAL) award(ACH.coins100);
+    if (payout.collected >= COINS_GOAL) award(ACH.coins100);
     if (summary.bestChain >= CHAIN_GOALS.small) award(ACH.chain5);
     if (summary.bestChain >= CHAIN_GOALS.big) award(ACH.chain10);
     if (summary.skips >= SKIPS_GOAL) award(ACH.skips5);

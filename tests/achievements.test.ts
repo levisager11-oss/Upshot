@@ -82,7 +82,7 @@ function endFlight(h: Harness, over: Partial<FlightSummary> = {}): void {
 const fire = (h: Harness, perfects: number): void =>
   h.bus.emit('launch:fire', { power: 1, angle: 0.6, speed: 80, perfects });
 const pickup = (h: Harness, coins: number, chain = 0): void =>
-  h.bus.emit('pickup', { kind: chain ? 'ring' : 'coin', x: 0, y: 0, coins, fuel: 0, speed: 0, chain });
+  h.bus.emit('pickup', { kind: chain ? 'ring' : 'coin', x: 0, y: 0, coins, worth: coins, fuel: 0, speed: 0, chain });
 
 interface Case {
   id: string;

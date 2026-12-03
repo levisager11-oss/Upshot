@@ -16,8 +16,8 @@ import {
   aimAngle,
   dragAnchor,
   keyIntent,
+  keyRamp,
   pointerDevice,
-  rampTilt,
   thumbTilt,
   touchZone,
 } from './logic';
@@ -316,7 +316,7 @@ export function createInput(root: HTMLElement): InputSource {
       const dt = lastRead ? Math.min(0.1, (now - lastRead) / 1000) : 0;
       lastRead = now;
       const intent = keyIntent(keys);
-      keyTilt = rampTilt(keyTilt, intent.tilt, dt);
+      keyTilt = keyRamp(keyTilt, intent.tilt, dt);
       if (mode !== 'flight') {
         out.tilt = 0;
         out.boost = false;

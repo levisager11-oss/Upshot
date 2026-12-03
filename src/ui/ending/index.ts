@@ -275,7 +275,11 @@ export function createEnding(deps: UiDeps): Screen {
     if (docking) bus.emit('ui:click', { kind: 'tap' });
     requestSkip();
   });
-  go.addEventListener('click', close);
+  // A tap on the button before it has appeared skips the reveal instead of being swallowed.
+  go.addEventListener('click', () => {
+    if (docking || revealing) requestSkip();
+    else close();
+  });
   // A tap anywhere that is not a button skips (the docking, then the reveal).
   el.addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('button')) return;

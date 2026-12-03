@@ -8,9 +8,11 @@ import { flyWith, makeSave, runCareer, type Career, type FlightRecord, type Skil
 const HIGH: Style = { layer: 'high', pickups: true, flare: true, maxTime: 400 };
 const LOW: Style = { layer: 'low', pickups: true, flare: true, maxTime: 400 };
 const SEEDS = [1, 2, 3, 4, 5, 6];
+/** One level of one track is a small step, so that comparison needs more flights to show through the luck of single flights. */
+const MANY_SEEDS = Array.from({ length: 16 }, (_, i) => i + 1);
 
-function flights(levels: Partial<Levels> | number, body: BodyId, style: Style, o: { docked?: boolean; skill?: Skill } = {}): FlightRecord[] {
-  return SEEDS.map((s) => flyWith(makeSave(levels, body, { docked: o.docked ?? false }), o.skill ?? 'mid', style, 900 + s));
+function flights(levels: Partial<Levels> | number, body: BodyId, style: Style, o: { docked?: boolean; skill?: Skill; seeds?: readonly number[] } = {}): FlightRecord[] {
+  return (o.seeds ?? SEEDS).map((s) => flyWith(makeSave(levels, body, { docked: o.docked ?? false }), o.skill ?? 'mid', style, 900 + s));
 }
 const mean = (list: FlightRecord[], f: (r: FlightRecord) => number): number => list.reduce((a, r) => a + f(r), 0) / list.length;
 const distance = (r: FlightRecord): number => r.result.summary.distance;
@@ -55,9 +57,11 @@ describe('single flights', () => {
   it('nothing is endless or breaks the game, even for pilots abusing one thing', () => {
     for (const abuse of ['skip', 'rings', 'fuel', 'pump'] as const) {
       for (const r of flights(10, 'anvil', { layer: 'mid', pickups: true, flare: true, abuse, maxTime: 600 }, { docked: true, skill: 'high' })) {
+        // Past the spaceport the big fuel cans carry a pilot who grabs every one a long way, but
+        // they thin out, so every flight still ends.
         expect(r.timedOut).toBe(false);
-        expect(r.duration).toBeLessThan(200);
-        expect(distance(r)).toBeLessThan(20000);
+        expect(r.duration).toBeLessThan(300);
+        expect(distance(r)).toBeLessThan(60000);
       }
     }
   });
@@ -93,7 +97,7 @@ describe('tracks', () => {
   it('the top level of every track helps (taking it away costs something)', () => {
     const base = Object.fromEntries(TRACKS.map((t) => [t, 6])) as unknown as Levels;
     const measure = (levels: Levels) => {
-      const list = flights(levels, 'tincan', HIGH);
+      const list = flights(levels, 'tincan', HIGH, { seeds: MANY_SEEDS });
       return {
         distance: mean(list, distance),
         income: mean(list, (r) => r.result.payout.total),

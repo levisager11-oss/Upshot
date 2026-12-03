@@ -31,6 +31,7 @@ export const SHOP = {
   tooDear: (price: string): string => `Needs ${price} coins`,
   select: 'Select',
   selected: 'Flying',
+  inUse: 'Selected',
   buy: 'Buy',
   locked: (region: string): string => `Reach the ${region} first`,
   unlocked: 'New rocket!',

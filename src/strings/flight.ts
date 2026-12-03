@@ -77,7 +77,7 @@ export const RESULTS = {
 export const PAUSE = {
   title: 'Paused',
   resume: 'Resume',
-  giveUp: 'Give up',
+  giveUp: 'End flight',
   settings: 'Settings',
   howto: 'How to play',
   menu: 'Menu',

@@ -7,8 +7,13 @@ export const KEYS_UP: readonly string[] = ['ArrowUp', 'KeyW', 'ArrowLeft', 'KeyA
 export const KEYS_DOWN: readonly string[] = ['ArrowDown', 'KeyS', 'ArrowRight', 'KeyD'];
 export const KEYS_BOOST: readonly string[] = ['Space', 'ShiftLeft', 'ShiftRight', 'KeyX'];
 
-/** Seconds the keyboard tilt takes to go from 0 to full. */
+/** Seconds the keyboard tilt takes to drop from full to 0 when the key is let go (or reversed). */
 export const TILT_RAMP = 0.08;
+/**
+ * Pressing a key builds up tilt over this long, so a short tap is a small nudge of a few degrees
+ * and a held key turns at full rate. Letting go stops within TILT_RAMP.
+ */
+export const TILT_RAMP_IN = 0.25;
 /** Touch tilt pad: pixels of thumb travel that do nothing, and that give full tilt. */
 export const THUMB_DEAD = 6;
 export const THUMB_FULL = 60;
@@ -34,6 +39,12 @@ export function rampTilt(current: number, target: number, dt: number, ramp = TIL
   const step = ramp > 0 ? Math.max(0, dt) / ramp : Infinity;
   if (Math.abs(target - current) <= step) return target;
   return current + Math.sign(target - current) * step;
+}
+
+/** Key tilt: builds up slowly while a key pushes it further (TILT_RAMP_IN), drops quickly otherwise (TILT_RAMP). */
+export function keyRamp(current: number, target: number, dt: number): number {
+  const pushing = target !== 0 && current * target >= 0 && Math.abs(target) > Math.abs(current);
+  return rampTilt(current, target, dt, pushing ? TILT_RAMP_IN : TILT_RAMP);
 }
 
 /**

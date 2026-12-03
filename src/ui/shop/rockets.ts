@@ -110,7 +110,7 @@ export function createRockets(deps: UiDeps, fx: ShopFx): { el: HTMLElement; butt
       let icon = '';
       let text = '';
       switch (state) {
-        case 'selected': icon = icons.check; text = SHOP.selected; card.action.classList.add('is-selected'); break;
+        case 'selected': icon = icons.check; text = SHOP.inUse; card.action.classList.add('is-selected'); break;
         case 'owned': icon = icons.rocket; text = SHOP.select; card.action.classList.add('is-owned'); break;
         case 'ok': icon = icons.coin; text = `${SHOP.buy} ${formatCoins(info.cost)}`; card.action.classList.add('u-btn--gold'); break;
         case 'poor': icon = icons.coin; text = formatCoins(info.cost); card.action.classList.add('is-poor'); break;

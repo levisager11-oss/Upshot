@@ -5,6 +5,8 @@ import {
   THUMB_DEAD,
   THUMB_FULL,
   TILT_RAMP,
+  TILT_RAMP_IN,
+  keyRamp,
   aimAngle,
   dragAnchor,
   keyIntent,
@@ -52,6 +54,24 @@ describe('tilt ramp', () => {
     expect(rampTilt(1, -1, 0.08)).toBeCloseTo(0);
     expect(rampTilt(0.95, 1, 0.05)).toBe(1);
     expect(rampTilt(0.3, 0.3, 0)).toBe(0.3);
+  });
+
+  it('key tilt builds up slowly and lets go quickly, so a tap is a nudge', () => {
+    // A 60 ms tap at 120 Hz, then release: the tilt never gets far and is gone at once.
+    let t = 0;
+    let area = 0;
+    for (let i = 0; i < 7; i++) { t = keyRamp(t, 1, 1 / 120); area += t / 120; }
+    expect(t).toBeLessThan(0.3);
+    for (let i = 0; i < 12; i++) { t = keyRamp(t, 0, 1 / 120); area += t / 120; }
+    expect(t).toBe(0);
+    // Worth less than 0.02 s of full tilt: a couple of degrees.
+    expect(area).toBeLessThan(0.02);
+    // Held, it reaches full tilt after TILT_RAMP_IN.
+    for (let i = 0; i < 31; i++) t = keyRamp(t, 1, 1 / 120);
+    expect(t).toBe(1);
+    expect(TILT_RAMP_IN).toBeGreaterThan(TILT_RAMP);
+    // Reversing drops the old tilt quickly first.
+    expect(keyRamp(1, -1, 0.04)).toBeCloseTo(0.5);
   });
 });
 

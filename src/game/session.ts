@@ -199,7 +199,7 @@ export function createGame(deps: GameDeps): Game {
       if (hit.pickup.kind === 'ring') rings += 1;
       if (hit.fuel > 0) sim.addFuel(hit.fuel);
       if (hit.speed > 0) sim.push(hit.speed);
-      bus.emit('pickup', { kind: hit.pickup.kind, x: hit.pickup.x, y: hit.pickup.y, coins: hit.coins, fuel: hit.fuel, speed: hit.speed, chain: hit.chain });
+      bus.emit('pickup', { kind: hit.pickup.kind, x: hit.pickup.x, y: hit.pickup.y, coins: hit.coins, worth: hit.coins * stats.coinValue, fuel: hit.fuel, speed: hit.speed, chain: hit.chain });
     }
     for (const length of field.drainEndedChains()) bus.emit('chain:end', { length });
 
@@ -208,8 +208,8 @@ export function createGame(deps: GameDeps): Game {
       recordSaid = true;
       bus.emit('record', { distance: bestBefore });
     }
-    // The spaceport's arm catches a rocket that crosses the line in the air, once.
-    if (!store.get().docked && s.x >= DOCK_X && !s.grounded && !s.ended) sim.end('docked');
+    // The spaceport's arm catches a rocket that crosses the line, once (also one that skids across it).
+    if (!store.get().docked && s.x >= DOCK_X && !s.ended) sim.end('docked');
     if (s.ended) finish(s);
   };
 
@@ -264,6 +264,12 @@ export function createGame(deps: GameDeps): Game {
     openMenu() {
       if (phase === 'ending') return;
       if (paused) { paused = false; bus.emit('pause', { paused: false }); }
+      // Leaving in the middle of a flight still counts it: coins, distance and best are kept.
+      if (phase === 'flight' && sim && !sim.state.ended) {
+        sim.end('stopped');
+        finish(sim.state);
+        resultsIn = 0;
+      }
       launch = null;
       sim = null;
       field = null;
@@ -284,7 +290,8 @@ export function createGame(deps: GameDeps): Game {
     flight: () => sim?.state ?? null,
     pickups: () => field,
     stats: () => economy.stats(store.get()),
-    flightCoins: () => coins,
+    // What the grabbed coins pay, as the results will show it.
+    flightCoins: () => Math.round(coins * economy.stats(store.get()).coinValue),
     lastResult: () => result,
     setInsets(change) {
       Object.assign(insets, change);

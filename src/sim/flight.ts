@@ -15,6 +15,8 @@ import type { FlightConfig, FlightSim } from '../core/contracts';
 import type { EndReason, FlightInput, FlightState, RocketStats, SimEvent } from '../core/types';
 import {
   AIR_AT_CEILING,
+  CEILING_DAMP,
+  CEILING_PUSH,
   AIR_AT_HIGH,
   AIR_AT_MID,
   AIR_FLOOR,
@@ -36,6 +38,8 @@ import {
   NEW_LANDING_AFTER,
   NOSE_LIMIT,
   PATH_MIN_SPEED,
+  FREE_ALPHA,
+  GROUND_SETTLE_RATE,
   SETTLE_RATE_GAIN,
   SETTLE_RATE_MIN,
   SLIDE_DRAG,
@@ -155,19 +159,27 @@ export function createFlightSim(config: FlightConfig): FlightSim {
       s.angle -= TUMBLE_SPIN * speed * dt;
     } else {
       const maxTurn = stats.turnRate * dt;
+      // The mouse steers through the same tilt as keys and thumbs (full tilt until the nose is
+      // on the pointer), so no way of steering turns faster or escapes the pull back to the path.
+      let tilt: number;
       if (input.aim !== null && input.aim === input.aim) {
         const want = input.aim > NOSE_LIMIT ? NOSE_LIMIT : input.aim < -NOSE_LIMIT ? -NOSE_LIMIT : input.aim;
-        const d = want - s.angle;
-        s.angle += d > maxTurn ? maxTurn : d < -maxTurn ? -maxTurn : d;
-      } else {
-        let tilt = input.tilt === input.tilt ? input.tilt : 0;
-        tilt = tilt > 1 ? 1 : tilt < -1 ? -1 : tilt;
-        s.angle += tilt * maxTurn;
-        if (pathKnown) {
-          // Ease toward the flight path; backward-Euler form stays stable for any step length.
+        tilt = maxTurn > 0 ? (want - s.angle) / maxTurn : 0;
+      } else tilt = input.tilt === input.tilt ? input.tilt : 0;
+      tilt = tilt > 1 ? 1 : tilt < -1 ? -1 : tilt;
+      s.angle += tilt * maxTurn;
+      if (s.grounded) {
+        // Sliding: the nose lies down onto the slope.
+        const rate = GROUND_SETTLE_RATE * (1 - (tilt < 0 ? -tilt : tilt)) * dt;
+        s.angle += dangleDiff(s.angle, slope) * (rate / (1 + rate));
+      } else if (pathKnown) {
+        // In the air the nose is free near the flight path and pulled back when it strays further
+        // (backward-Euler form, stable for any step length).
+        const off = dangleDiff(s.angle, path);
+        const over = off > FREE_ALPHA ? off - FREE_ALPHA : off < -FREE_ALPHA ? off + FREE_ALPHA : 0;
+        if (over !== 0) {
           const rate = (SETTLE_RATE_MIN + SETTLE_RATE_GAIN * stats.stability) * (1 - (tilt < 0 ? -tilt : tilt)) * dt;
-          const target = s.grounded ? slope : path;
-          s.angle += dangleDiff(s.angle, target) * (rate / (1 + rate));
+          s.angle += over * (rate / (1 + rate));
         }
       }
       if (s.angle > NOSE_LIMIT) s.angle = NOSE_LIMIT;
@@ -177,6 +189,13 @@ export function createFlightSim(config: FlightConfig): FlightSim {
     /* Forces (as accelerations) */
     let ax = 0;
     let ay = -GRAVITY * stats.gravity;
+    // The top of the sky: above the ceiling the rocket is pushed back down, harder the higher it
+    // is, and climbing speed is swallowed. A zoom far above the sky gains nothing; levelling off
+    // under the ceiling is the way to fly high.
+    if (s.y > CEILING) {
+      ay -= CEILING_PUSH * (s.y - CEILING);
+      if (s.vy > 0) ay -= CEILING_DAMP * s.vy;
+    }
     const wantBoost = input.boost && s.fuel > 0 && !s.tumbling;
     if (wantBoost !== s.boosting) {
       s.boosting = wantBoost;

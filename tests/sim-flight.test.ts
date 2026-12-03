@@ -3,7 +3,7 @@ import { CEILING, LAYER_HIGH, SIM_DT } from '../src/core/constants';
 import type { Terrain } from '../src/core/contracts';
 import { createRng } from '../src/core/math';
 import type { FlightInput, FlightState, Levels, RocketStats, SimEvent } from '../src/core/types';
-import { MAX_SPEED } from '../src/data/tuning';
+import { FREE_ALPHA, MAX_SPEED } from '../src/data/tuning';
 import { datan, datan2, dcos, dpow, dsin } from '../src/sim/contact';
 import { createEconomy } from '../src/sim/economy';
 import { airDensity, createFlightSim, enginePowerAt } from '../src/sim/flight';
@@ -64,7 +64,7 @@ describe('flight', () => {
       const glider = sim(stats, launch);
       fly(glider, (s) => {
         const path = Math.atan2(s.vy, s.vx);
-        return { tilt: 0, boost: false, aim: s.vy < 0 ? path + 0.15 : null };
+        return { tilt: 0, boost: false, aim: s.vy < 0 ? path + 0.15 : path };
       });
       expect(glider.state.ended && ballistic.state.ended).toBe(true);
       // The starter is too slow to hold itself up, so its wings help a little; a built-up rocket glides far.
@@ -130,14 +130,36 @@ describe('flight', () => {
     expect(gain(LAYER_HIGH - 5)).toBeGreaterThan(gain(30) * 1.1);
   });
 
-  it('turns the nose with tilt and toward an aim, and settles it along the path without input', () => {
+  it('turns the nose with tilt and toward an aim, and holds it near the flight path and follows the path when it falls away', () => {
     const f = sim(STARTER, { speed: 50, angle: 0, y: 300 });
     f.step(0.25, { tilt: 1, boost: false, aim: null });
     expect(f.state.angle).toBeCloseTo(STARTER.turnRate * 0.25, 6);
     f.step(0.1, { tilt: 0, boost: false, aim: -1 });
     expect(f.state.angle).toBeCloseTo(STARTER.turnRate * 0.15, 6);
-    for (let i = 0; i < 180; i++) f.step(SIM_DT, NONE);
-    expect(Math.abs(f.state.angle - Math.atan2(f.state.vy, f.state.vx))).toBeLessThan(0.1);
+    f.step(0.05, { tilt: -1, boost: false, aim: null });
+    const gap = (): number => Math.abs(f.state.angle - Math.atan2(f.state.vy, f.state.vx));
+    const put = f.state.angle;
+    const before = gap();
+    for (let i = 0; i < 6; i++) f.step(SIM_DT, NONE);
+    // Near the flight path the nose stays exactly where the player put it …
+    expect(before).toBeLessThan(FREE_ALPHA);
+    expect(f.state.angle).toBe(put);
+    // … and when the path falls away under it, it follows, never much further off than the free angle.
+    for (let i = 0; i < 240; i++) {
+      f.step(SIM_DT, NONE);
+      if (!f.state.grounded) expect(gap()).toBeLessThan(FREE_ALPHA + 0.06);
+    }
+    expect(f.state.angle).toBeLessThan(put);
+  });
+
+  it('steers the same through the mouse as through full tilt: no way of steering turns faster', () => {
+    const keys = sim(STARTER, { speed: 50, angle: 0, y: 300 });
+    const mouse = sim(STARTER, { speed: 50, angle: 0, y: 300 });
+    for (let i = 0; i < 12; i++) {
+      keys.step(SIM_DT, { tilt: 1, boost: false, aim: null });
+      mouse.step(SIM_DT, { tilt: 0, boost: false, aim: 1.2 });
+    }
+    expect(mouse.state.angle).toBeCloseTo(keys.state.angle, 6);
   });
 
   it('runs out of fuel, says so once, and glides on', () => {

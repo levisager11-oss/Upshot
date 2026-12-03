@@ -3,7 +3,7 @@
   "slug": "upshot",
   "description": "Fire a home-made rocket from a catapult and fly it as far as you can. Grab fuel, coins and boost rings, skip off the sea, upgrade your rocket and reach the spaceport.",
   "description_de": "Schiess eine selbstgebaute Rakete mit dem Katapult ab und flieg so weit du kannst. Sammle Treibstoff, Münzen und Schubringe, hüpf übers Meer, rüste deine Rakete auf und erreiche den Raumhafen.",
-  "controls": "Space, click or tap to launch. A/D or arrow keys to tilt, Space to boost. Mouse: aim with the pointer, hold to boost. Touch: left thumb tilts, right thumb boosts.",
+  "controls": "Space, click or tap to launch. Keys: A/D, W/S or the arrow keys tilt (left or up lifts the nose), Space boosts, Esc or P pauses, R flies again. Mouse: point where the nose should go, hold the button to boost. Touch: the left thumb tilts, the right thumb boosts.",
   "category": "arcade",
   "engine": "Three.js",
   "version": "1.0",

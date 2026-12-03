@@ -188,9 +188,9 @@ const CASES: Case[] = [
     earn: (h) => endFlight(h, { distance: 20000 }),
   },
   {
-    id: ACH.far50,
-    almost: (h) => endFlight(h, { distance: 49999 }),
-    earn: (h) => endFlight(h, { distance: 50400 }),
+    id: ACH.far30,
+    almost: (h) => endFlight(h, { distance: 29999 }),
+    earn: (h) => endFlight(h, { distance: 30400 }),
   },
 ];
 

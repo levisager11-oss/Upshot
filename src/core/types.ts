@@ -54,6 +54,8 @@ export interface RocketStats {
   skipKeep: number;
   /** 0..1: share of speed kept on a skip off water. */
   waterKeep: number;
+  /** Seconds of fuel a skip puts back in the tank (0 for most bodies; each skip gives a little less). */
+  skipFuel: number;
   /** Steepest impact angle that still skips (rad, between flight path and ground). */
   skipAngle: number;
   /** Pickup reach (m). */

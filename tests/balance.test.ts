@@ -75,8 +75,8 @@ describe('bodies', () => {
     const anvil4 = mean(flights(4, 'anvil', HIGH), distance);
     expect(dart4).toBeGreaterThan(tin4 * 1.2);
     expect((dart4 - tin4) / 4000).toBeGreaterThan((anvil4 - tin4) / 10000);
-    // Late: the anvil goes farthest.
-    const late = Object.fromEntries((['tincan', 'kite', 'dart', 'pebble', 'anvil'] as const).map((b) => [b, mean(flights(8, b, HIGH, { docked: true }), distance)]));
+    // Late on the route: the anvil goes farthest. (Past the spaceport, luck with the big fuel cans decides more than the body.)
+    const late = Object.fromEntries((['tincan', 'kite', 'dart', 'pebble', 'anvil'] as const).map((b) => [b, mean(flights(7, b, HIGH, { docked: true }), distance)]));
     for (const b of ['tincan', 'kite', 'dart', 'pebble'] as const) expect(late.anvil!).toBeGreaterThan(late[b]!);
     // Low along the ground: the pebble skips more and farther.
     const tinLow = flights(5, 'tincan', LOW);
@@ -84,6 +84,8 @@ describe('bodies', () => {
     const skips = (r: FlightRecord): number => r.skipsLand + r.skipsWater;
     expect(mean(pebLow, skips)).toBeGreaterThan(mean(tinLow, skips));
     expect(mean(pebLow, (r) => r.afterTouch)).toBeGreaterThan(mean(tinLow, (r) => r.afterTouch) * 1.2);
+    // And every skip puts fuel back, so it flies clearly farther down there.
+    expect(mean(pebLow, distance)).toBeGreaterThan(mean(tinLow, distance) * 1.3);
   });
 });
 

@@ -155,11 +155,11 @@
       "icon": "🛰️"
     },
     {
-      "id": "fly-50km",
+      "id": "fly-30km",
       "name": "Far, far away",
       "name_de": "Ganz weit weg",
-      "description": "Fly 50 km in one flight.",
-      "description_de": "Flieg 50 km in einem Flug.",
+      "description": "Fly 30 km in one flight.",
+      "description_de": "Flieg 30 km in einem Flug.",
       "icon": "🌠"
     }
   ]

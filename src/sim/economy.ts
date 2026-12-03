@@ -85,6 +85,7 @@ export function createEconomy(): Economy {
       stability: value('stability'),
       skipKeep: value('skipKeep'),
       waterKeep: value('waterKeep'),
+      skipFuel: ROCKETS[body].skipFuel ?? 0,
       skipAngle: value('skipAngle'),
       magnet: value('magnet'),
       coinValue: value('coinValue'),

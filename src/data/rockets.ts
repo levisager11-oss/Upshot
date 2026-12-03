@@ -15,6 +15,8 @@ export interface RocketDef {
   needsRegion: RegionId | null;
   /** Multipliers on the stats; a stat that is not listed stays ×1. */
   mul: Partial<Record<BodyStat, number>>;
+  /** Seconds of fuel each skip puts back in the tank (the Pebble's trick). */
+  skipFuel?: number;
 }
 
 export const ROCKETS: Record<BodyId, RocketDef> = {
@@ -59,6 +61,7 @@ export const ROCKETS: Record<BodyId, RocketDef> = {
       waterKeep: 1.06, // and off water (already high, capped near 0.95)
       skipAngle: 1.8, // still skips at steeper touchdowns
     },
+    skipFuel: 1.5, // and every skip puts this many seconds of fuel back (a little less each time)
   },
 
   /** Huge tank, strong engine, very heavy: slow off the catapult, needs a strong one. */

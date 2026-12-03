@@ -36,7 +36,7 @@ export const ACH = {
   allTracksMax: 'all-tracks-maxed',
   allRockets: 'all-rockets',
   far20: 'fly-20km',
-  far50: 'fly-50km',
+  far30: 'fly-30km',
 } as const;
 
 /** Numbers the achievements ask for. */
@@ -44,7 +44,7 @@ export const PERFECT_STREAK_GOAL = 3;
 export const CHAIN_GOALS = { small: 5, big: 10 } as const;
 export const COINS_GOAL = 100;
 export const SKIPS_GOAL = 5;
-export const DISTANCE_GOALS = { far: 20000, farther: 50000 } as const;
+export const DISTANCE_GOALS = { far: 20000, farther: 30000 } as const;
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
@@ -184,11 +184,11 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description_de: 'Flieg 20 km in einem Flug.',
   },
   {
-    id: ACH.far50,
+    id: ACH.far30,
     name: 'Far, far away',
-    description: 'Fly 50 km in one flight.',
+    description: 'Fly 30 km in one flight.',
     icon: '🌠',
     name_de: 'Ganz weit weg',
-    description_de: 'Flieg 50 km in einem Flug.',
+    description_de: 'Flieg 30 km in einem Flug.',
   },
 ];

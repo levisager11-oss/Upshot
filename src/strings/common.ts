@@ -42,6 +42,6 @@ export const BODY_BLURBS: Record<BodyId, string> = {
   tincan: 'Does a bit of everything.',
   kite: 'Big wings. Floats far, weak engine.',
   dart: 'Strong engine and a big tank. Falls like a stone.',
-  pebble: 'Skips off ground and water like nothing else.',
+  pebble: 'Skips like nothing else, and every skip puts fuel back in the tank.',
   anvil: 'Huge tank and heavy. Needs a strong catapult.',
 };

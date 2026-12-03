@@ -61,7 +61,7 @@ export function startAchievements(deps: { bus: Bus; store: SaveStore; platform: 
     if (TRACKS.every((t) => s.levels[t] >= MAX_LEVEL)) award(ACH.allTracksMax);
     if (BODIES.every((b) => s.bodies.includes(b))) award(ACH.allRockets);
     if (s.best >= DISTANCE_GOALS.far) award(ACH.far20);
-    if (s.best >= DISTANCE_GOALS.farther) award(ACH.far50);
+    if (s.best >= DISTANCE_GOALS.farther) award(ACH.far30);
   };
 
   bus.on('save', () => {
@@ -120,7 +120,7 @@ export function startAchievements(deps: { bus: Bus; store: SaveStore; platform: 
     if (summary.skips >= SKIPS_GOAL) award(ACH.skips5);
     if (summary.reachedHigh) award(ACH.high);
     if (summary.distance >= DISTANCE_GOALS.far) award(ACH.far20);
-    if (summary.distance >= DISTANCE_GOALS.farther) award(ACH.far50);
+    if (summary.distance >= DISTANCE_GOALS.farther) award(ACH.far30);
     if (summary.endReason === 'docked') award(ACH.docked);
     checkSave(store.get());
     flightCoins = 0;

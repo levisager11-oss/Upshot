@@ -63,7 +63,7 @@ Status: approved. The look of models and screens is described in `docs/STYLE.md`
 
 The ground you can touch is gentle everywhere (rolling by at most about 25 m). Big shapes (canyon walls, peaks, towers) stand behind or in front of the play plane as scenery, so nothing blocks the rocket: v1 has no hazards.
 
-**Docking.** The first time the rocket crosses 10 km in the air, the spaceport's arm catches it: short docking animation, "You made it" screen, and **Beyond** unlocks. From then on the spaceport is a landmark you fly past, and after it the six regions repeat in mixed order with pickups thinning out (down to a quarter of normal density by 50 km), so distance has no upper limit.
+**Docking.** The first time the rocket crosses 10 km in the air, the spaceport's arm catches it: short docking animation, "You made it" screen, and **Beyond** unlocks. From then on the spaceport is a landmark you fly past, and after it the six regions repeat in mixed order with pickups thinning out (down to a quarter of normal density by 50 km), and fuel cans past the spaceport that fill four times as much, so distance has no upper limit.
 
 ### Height layers
 
@@ -103,7 +103,7 @@ The HUD's height gauge shows the three layers as coloured bands; the sky also da
 ### Toki
 
 - `toki.score(metres)` at the end of every flight (main list, higher is better). The game also shows the local best.
-- 18 achievements: reach coast, desert, mountains, city; dock at the spaceport; first purchase; perfect launch; three perfect launches in a row; 5-ring chain; 10-ring chain; 100 coins in one flight; 5 skips in one flight; enter the high layer; a track at level 10; every track at level 10; own all rockets; 20 km; 50 km.
+- 18 achievements: reach coast, desert, mountains, city; dock at the spaceport; first purchase; perfect launch; three perfect launches in a row; 5-ring chain; 10-ring chain; 100 coins in one flight; 5 skips in one flight; enter the high layer; a track at level 10; every track at level 10; own all rockets; 20 km; 30 km.
 - `toki.event` for the stats page: `flight`, one per region reached, `docked`.
 - The game loads nothing from other servers (font and music are its own files), has no ads and no tracking.
 

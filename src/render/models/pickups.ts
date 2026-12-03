@@ -5,6 +5,7 @@
  * Draw calls: coins, big coins, fuel cans, rings, halos, glints (6). Nothing is allocated per frame.
  */
 import * as THREE from 'three';
+import { DOCK_X } from '../../core/constants';
 import type { LivePickup } from '../../core/types';
 import type { PickupView, RenderCore } from '../contracts';
 import { ACCENT, HERO_SELF, glow, softDotTexture, toon } from '../style';
@@ -157,9 +158,11 @@ export function createPickupView(core: RenderCore): PickupView {
           p.set(it.x, it.y + bob, 0);
           e.set(Math.sin(t * 1.1 + ph) * 0.12, Math.sin(t * 0.7 + ph) * 0.55 - 0.25, Math.sin(t * 1.8 + ph + 0.8) * 0.16);
           q.setFromEuler(e);
-          s.setScalar(1.2);
+          // Past the spaceport the cans are the big ones (they fill more).
+          const big = it.x >= DOCK_X;
+          s.setScalar(big ? 1.75 : 1.2);
           fuels.mesh.setMatrixAt(nf++, m4.compose(p, q, s));
-          addHalo(it.x, it.y + bob, 9, haloFuel, 0.7);
+          addHalo(it.x, it.y + bob, big ? 13 : 9, haloFuel, big ? 0.85 : 0.7);
         } else {
           const r = Math.max(1, it.radius);
           const pulse = Math.sin(t * 4 + ph);

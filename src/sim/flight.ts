@@ -50,7 +50,7 @@ import {
   TUMBLE_SPIN,
   WING_GLIDE,
 } from '../data/tuning';
-import { dangleDiff, datan2, dcos, dpow, dsin, groundSlope, touchdown, type Velocity } from './contact';
+import { dangleDiff, datan2, dcos, dpow, dsin, fadeAfter, groundSlope, touchdown, type Velocity } from './contact';
 
 /** Air density at height y (1 = sea level). */
 export function airDensity(y: number): number {
@@ -265,6 +265,8 @@ export function createFlightSim(config: FlightConfig): FlightSim {
         s.vx = v.vx;
         s.vy = v.vy;
         if (hit.kind === 'skip') {
+          // Some bodies get fuel back from a skip, a little less each time.
+          if (stats.skipFuel > 0) s.fuel = Math.min(s.fuelCapacity, s.fuel + stats.skipFuel * fadeAfter(s.skips));
           s.skips += 1;
           touchSaid = false;
           airTime = 0;

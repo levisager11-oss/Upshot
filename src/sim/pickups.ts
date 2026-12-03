@@ -4,13 +4,14 @@
  * from the flight's seed, so the layout never depends on the order stretches are made in.
  * update() runs every simulation step and does not allocate once the stretches around the rocket exist.
  */
-import { LAYERS, RING_CHAIN_WINDOW } from '../core/constants';
+import { DOCK_X, LAYERS, RING_CHAIN_WINDOW } from '../core/constants';
 import type { PickupField } from '../core/contracts';
 import { createRng, smoothstep } from '../core/math';
 import type { Rng } from '../core/math';
 import type { FlightState, LayerId, LivePickup, PickupHit, RegionSpan } from '../core/types';
 import {
   FAIR_FUEL_HEIGHT,
+  BEYOND_FUEL,
   FUEL_PER_CAN,
   GROUND_CLEARANCE,
   KEEP_BEHIND,
@@ -355,7 +356,7 @@ export function createPickupField(world: PickupWorld, seed: number): PickupField
           d2 = ex * ex + ey * ey;
         } else d2 = dx * dx + dy * dy;
         if (d2 > TOUCH_REACH * TOUCH_REACH) continue;
-        if (p.kind === 'fuel') hit(p, 0, FUEL_PER_CAN, 0, 0);
+        if (p.kind === 'fuel') hit(p, 0, p.x >= DOCK_X ? FUEL_PER_CAN * BEYOND_FUEL : FUEL_PER_CAN, 0, 0);
         else hit(p, p.value, 0, 0, 0);
       }
     }

@@ -10,6 +10,8 @@ import type { LayerId, PickupKind, RegionId } from '../core/types';
 
 /** Seconds of fuel one can gives. */
 export const FUEL_PER_CAN = 0.6;
+/** Past the spaceport the cans are the big ones: each fills this many times as much, which is what keeps a flight in Beyond going. */
+export const BEYOND_FUEL = 4;
 /** Speed push of the first ring in a chain, added per further ring, and the most a ring can give (m/s). */
 export const RING_PUSH = 8;
 export const RING_PUSH_PER_CHAIN = 1.5;

@@ -10,6 +10,7 @@ import './hud.css';
 import { CEILING, DOCK_X, LAYER_HIGH, LAYER_MID, RING_CHAIN_WINDOW } from '../../core/constants';
 import type { LayerId, RegionSpan } from '../../core/types';
 import { ACHIEVEMENTS } from '../../data/achievements';
+import { ROCKETS } from '../../data/rockets';
 import { REGION_NAMES } from '../../strings/common';
 import { CALLOUT, HUD } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
@@ -246,7 +247,13 @@ export function createHud(deps: UiDeps): Screen {
     if (active && length >= 3) callouts.show(CALLOUT.chainEnd(length), '', 'gold', false);
   });
   bus.on('skip', ({ count }) => {
-    if (active) callouts.show(count > 1 ? CALLOUT.skipN(count) : CALLOUT.skip, '', 'sky', false);
+    if (!active) return;
+    callouts.show(count > 1 ? CALLOUT.skipN(count) : CALLOUT.skip, '', 'sky', false);
+    // A rocket that gets fuel back from a skip: the fuel bar jumps and says so.
+    if ((ROCKETS[store.get().body]?.skipFuel ?? 0) > 0) {
+      pop(fuel, 'hud-bump');
+      callouts.show(CALLOUT.fuelGot, '', 'fuel', true);
+    }
   });
   bus.on('tumble', () => {
     if (active) callouts.show(CALLOUT.tumble, '', 'hot', false);

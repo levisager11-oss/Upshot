@@ -10,7 +10,8 @@
  *   yaw, pitch.
  * The camera is then placed so that the anchor lands exactly on (nx, ny) at that span. In flight
  * the anchor is the rocket itself, so it stays where it is put at any speed; the span grows with
- * speed and height, the pitch tilts down with height so the ground stays in view far below, and
+ * speed and height (low down it also widens to keep the ground in view; higher up the cloud decks,
+ * the haze far below and the darkening sky show the height), and
  * (nx, ny) leave room ahead in the direction of flight.
  *
  * Upright screens: taller framing, rocket in the lower-left third. Wide screens: left of centre.
@@ -120,7 +121,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         const ahead = clamp(r.vx / 25, -1, 1);
         if (mode === 'flight') {
           want.yaw = YAW;
-          want.pitch = lerp(7, 24, smoothstep(40, 700, above)) * DEG;
+          want.pitch = lerp(7, 3, smoothstep(80, 700, above)) * DEG;
           if (portrait) {
             want.nx = -0.4 * ahead;
             want.ny = clamp(-0.32 - 0.26 * sinT, -0.6, 0.2);
@@ -141,7 +142,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         } else {
           // Results: settle around where the rocket stopped, drifting slowly.
           want.yaw = (30 + Math.sin(t * 0.12) * 4 * drift) * DEG;
-          want.pitch = lerp(9, 20, smoothstep(40, 700, above)) * DEG;
+          want.pitch = lerp(9, 5, smoothstep(80, 700, above)) * DEG;
           want.nx = portrait ? 0 : -0.4;
           want.ny = portrait ? -0.5 : -0.4;
           want.span = Math.max(34, Math.min(above * 0.8, 200)) * Math.min(screen, 1.3);

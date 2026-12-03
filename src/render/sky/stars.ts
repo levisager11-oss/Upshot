@@ -31,7 +31,7 @@ void main() {
   vec2 d = gl_PointCoord - 0.5;
   float a = smoothstep( 0.5, 0.15, length( d ) ) * vAlpha;
   if ( a < 0.01 ) discard;
-  gl_FragColor = vec4( uColor * a, 1.0 );
+  gl_FragColor = vec4( uColor * a * 1.3, 1.0 );
   #include <colorspace_fragment>
 }`;
 
@@ -52,7 +52,7 @@ export function createStars(count = 900): Stars {
     const r = Math.sqrt(1 - y * y);
     pos.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3);
     const big = rng.next();
-    size[i] = big > 0.97 ? 3.4 : big > 0.85 ? 2.4 : 1.6;
+    size[i] = big > 0.97 ? 4 : big > 0.85 ? 3 : 2.1;
     phase[i] = rng.next();
   }
   const geo = new THREE.BufferGeometry();

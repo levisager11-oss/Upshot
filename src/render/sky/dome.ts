@@ -19,6 +19,7 @@ uniform vec3 uTop;
 uniform vec3 uMid;
 uniform vec3 uHorizon;
 uniform vec3 uHaze;
+uniform vec3 uGround;
 uniform vec3 uSpace;
 uniform vec3 uSun;
 uniform vec3 uSunDir;
@@ -44,7 +45,7 @@ void main() {
   float tMid = smoothstep( -0.02, band, e );
   float tTop = smoothstep( band * 0.6, 0.95, e );
   vec3 top = mix( uTop, uSpace, uSpaceAmount );
-  vec3 mid = mix( uMid, mix( uTop, uSpace, 0.55 ), uSpaceAmount * 0.85 );
+  vec3 mid = mix( uMid, mix( uSpace, uTop, 0.45 ), uSpaceAmount );
   vec3 col = mix( uHorizon, mid, tMid );
   col = mix( col, top, tTop * tTop * ( 3.0 - 2.0 * tTop ) );
 
@@ -55,6 +56,8 @@ void main() {
 
   // Below the horizon: fade into the haze the ground disappears into.
   col = mix( col, uHaze, smoothstep( 0.0, -0.06, e ) );
+  // Looking down from high up: the land far below, deep in haze.
+  col = mix( col, uGround, smoothstep( -0.03, -0.5, e ) * 0.55 );
 
   // Sun or moon: disc, a tight halo and a wide soft glow.
   float r = acos( clamp( sunDot, -1.0, 1.0 ) );
@@ -79,14 +82,16 @@ void main() {
   // Aurora: soft curtains of light above the horizon, swaying slowly.
   if ( uAurora > 0.001 && e > -0.02 ) {
     float az = atan( dir.x, -dir.z );
-    float base = 0.07 + 0.045 * sin( az * 2.3 + uTime * 0.11 ) + 0.03 * sin( az * 5.1 - uTime * 0.17 );
+    float base = 0.2 + 0.06 * sin( az * 2.3 + uTime * 0.11 ) + 0.035 * sin( az * 5.1 - uTime * 0.17 );
     float h = e - base;
-    float curtain = smoothstep( -0.015, 0.02, h ) * exp( -max( h, 0.0 ) * 6.5 );
+    float curtain = smoothstep( -0.03, 0.03, h ) * exp( -max( h, 0.0 ) * 4.0 );
     float rays = 0.55 + 0.45 * sin( az * 31.0 + sin( az * 7.0 + uTime * 0.3 ) * 2.4 + uTime * 0.2 );
     rays *= 0.7 + 0.3 * sin( az * 13.0 - uTime * 0.23 );
     float span = smoothstep( -1.25, -0.2, az ) * smoothstep( 1.6, 0.5, az );
-    vec3 aur = mix( uAuroraA, uAuroraB, smoothstep( 0.0, 0.22, h ) );
-    col += aur * curtain * rays * span * uAurora * 0.75;
+    vec3 aur = mix( uAuroraA, uAuroraB, smoothstep( 0.02, 0.3, h ) );
+    // Mostly replaces the sky's colour, so the curtains stay green and violet over the dawn glow.
+    float k = curtain * rays * span * uAurora;
+    col = mix( col, aur, k * 0.55 ) + aur * k * 0.25;
   }
 
   // Dither against banding.
@@ -102,6 +107,7 @@ export interface Dome {
     uMid: { value: THREE.Color };
     uHorizon: { value: THREE.Color };
     uHaze: { value: THREE.Color };
+    uGround: { value: THREE.Color };
     uSpace: { value: THREE.Color };
     uSun: { value: THREE.Color };
     uSunDir: { value: THREE.Vector3 };
@@ -122,6 +128,7 @@ export function createDome(): Dome {
     uMid: { value: new THREE.Color() },
     uHorizon: { value: new THREE.Color() },
     uHaze: { value: new THREE.Color() },
+    uGround: { value: new THREE.Color() },
     uSpace: { value: new THREE.Color() },
     uSun: { value: new THREE.Color() },
     uSunDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() },

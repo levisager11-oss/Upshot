@@ -134,18 +134,6 @@ export function puffGeometry(seed: number, balls = 6): THREE.BufferGeometry {
   return merged;
 }
 
-/** A thin streak for high cloud. */
-export function streakGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 4; i++) {
-    const g = new THREE.SphereGeometry(1, 16, 8);
-    g.scale(0.5 - i * 0.08, 0.06, 0.18);
-    g.translate(-0.15 + i * 0.12, 0.02 * i, (i % 2) * 0.06);
-    parts.push(g);
-  }
-  return mergeSimple(parts);
-}
-
 function mergeSimple(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   let vertices = 0;
   const flat = parts.map((p) => {

@@ -12,7 +12,7 @@ import type { World } from '../core/contracts';
 import { clamp01, smoothstep } from '../core/math';
 import type { RenderCore, SkyView } from './contracts';
 import { aimShadow } from './renderer';
-import { CLOUD_DECK, createCloudLayer, puffGeometry, streakGeometry, type CloudLayer } from './sky/clouds';
+import { CLOUD_DECK, createCloudLayer, puffGeometry, type CloudLayer } from './sky/clouds';
 import { createDome } from './sky/dome';
 import { createStars } from './sky/stars';
 import { PALETTES, paletteAt, regionBlend, styleUniforms, type RegionPalette } from './style';
@@ -22,7 +22,9 @@ const SUN_AZIMUTH = (30 * Math.PI) / 180;
 /** Light for shading comes from the camera's side (front-left, above) so faces stay readable. */
 const LIGHT_FROM = new THREE.Vector3(-0.5, 0, 0.8).normalize();
 /** The deep colour of space, mixed into the sky's top as the rocket climbs. */
-const SPACE = 0x050822;
+const SPACE = 0x0a1040;
+/** The violet the aurora's curtains fade into at the top (the base takes the palette's lamp colour). */
+const AURORA_TOP = 0xa98cff;
 
 function luminance(hex: number): number {
   return (((hex >> 16) & 255) * 0.2126 + ((hex >> 8) & 255) * 0.7152 + (hex & 255) * 0.0722) / 255;
@@ -40,11 +42,11 @@ export function createSky(core: RenderCore, world: World): SkyView {
   core.scene.add(dome.mesh, stars.points);
 
   const deck = createCloudLayer(
-    { name: 'deck', count: 34, y: CLOUD_DECK.y, ySpread: 14, z0: -120, z1: -1300, size0: 70, size1: 160, flat: 1, wrap: 3600, fog: 0.85, opacity: 1, wind: 2.5, geometry: puffGeometry(11) },
+    { name: 'deck', count: 34, y: CLOUD_DECK.y, ySpread: 14, z0: -260, z1: -1500, size0: 70, size1: 160, flat: 1, wrap: 3600, fog: 0.85, opacity: 1, wind: 2.5, geometry: puffGeometry(11) },
     101,
   );
   const high = createCloudLayer(
-    { name: 'high', count: 22, y: CLOUD_DECK.high, ySpread: 25, z0: -200, z1: -1800, size0: 220, size1: 420, flat: 1, wrap: 4800, fog: 0.7, opacity: 0.62, wind: 5, geometry: streakGeometry() },
+    { name: 'high', count: 22, y: CLOUD_DECK.high, ySpread: 25, z0: -200, z1: -1800, size0: 160, size1: 320, flat: 0.32, wrap: 4800, fog: 0.7, opacity: 0.7, wind: 5, geometry: puffGeometry(57, 8) },
     202,
   );
   const far = createCloudLayer(
@@ -77,6 +79,7 @@ export function createSky(core: RenderCore, world: World): SkyView {
       u.uMid.value.setHex(pal.skyMid);
       u.uHorizon.value.setHex(pal.skyHorizon);
       u.uHaze.value.setHex(pal.haze);
+      u.uGround.value.setHex(pal.mid).lerp(tmp.setHex(pal.haze), 0.35);
       u.uSpace.value.setHex(SPACE).lerp(tmp.setHex(pal.skyTop), 0.12);
       u.uSun.value.setHex(pal.sun);
       u.uSunSize.value = pal.sunSize * 1.15;
@@ -84,7 +87,7 @@ export function createSky(core: RenderCore, world: World): SkyView {
       u.uSpaceAmount.value = space;
       u.uAurora.value = clamp01(aurora);
       u.uAuroraA.value.setHex(pal.lamp);
-      u.uAuroraB.value.setHex(pal.rim).lerp(tmp.setHex(pal.propA), 0.35);
+      u.uAuroraB.value.setHex(AURORA_TOP).lerp(tmp.setHex(pal.rim), 0.2);
       u.uTime.value = frame.time;
       const el = (discElevation(pal.sunHeight) * Math.PI) / 180;
       sunDir.set(Math.sin(SUN_AZIMUTH) * Math.cos(el), Math.sin(el), -Math.cos(SUN_AZIMUTH) * Math.cos(el));

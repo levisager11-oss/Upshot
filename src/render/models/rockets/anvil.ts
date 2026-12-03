@@ -65,7 +65,7 @@ export function buildAnvil(levels: Levels): RocketModel {
     const chord = 0.72 + t.wings * 0.08;
     for (const side of [1, -1]) {
       const w = slab([[0.3, 0], [0.12, span], [-chord + 0.22, span], [-chord + 0.08, 0]], 0.14, 0.05);
-      p.lit(place(w, { rot: [side * (Math.PI / 2 - 0.4), 0, 0], at: [0.45, -0.28, side * (R - 0.12)] }), t.wings >= 3 ? paint.trim : paint.second);
+      p.lit(place(w, { rot: [side * (Math.PI / 2 - 0.35), 0, 0], at: [0.3, 0.3, side * 0.42] }), t.wings >= 3 ? paint.trim : paint.second);
     }
   }
 
@@ -75,10 +75,10 @@ export function buildAnvil(levels: Levels): RocketModel {
     p.lit(place(slab([[-0.95, 0], [0.8, 0], [1.0, 0.1], [0.85, 0.16], [-0.95, 0.16]], 0.3, 0.05), { at: [0, -R - 0.12, 0] }), ACCENT.metalDark);
   }
   if (t.hull >= 3) {
-    // Curved armour plates on the shoulders, bolted at the corners.
-    for (const [a0, a1] of [[0.55, 1.15], [-1.15, -0.55]] as const) {
+    // A curved armour plate on the belly, bolted at the corners.
+    for (const [a0, a1] of [[Math.PI - 0.85, Math.PI + 0.85]] as const) {
       p.lit(shell([[-0.62, R + 0.05], [-0.6, R + 0.065], [0.3, R + 0.065], [0.32, R + 0.05]], a0, a1, 3), ACCENT.metal);
-      for (const x of [-0.52, 0.22]) for (const a of [a0 + 0.08, a1 - 0.08]) p.lit(place(ball(0.04, 5, 3), { at: [x, Math.cos(a) * (R + 0.07), Math.sin(a) * (R + 0.07)] }), ACCENT.metalDark);
+      for (const x of [-0.52, 0.22]) for (const a of [a0 + 0.1, a1 - 0.1]) p.lit(place(ball(0.04, 5, 3), { at: [x, Math.cos(a) * (R + 0.07), Math.sin(a) * (R + 0.07)] }), ACCENT.metalDark);
     }
   }
   if (t.hull >= 4) p.lit(lathe([[1.2, 0.3], [1.3, 0.26], [1.5, 0.14], [1.62, 0.07], [1.66, 0]], 12), ACCENT.metalDark);

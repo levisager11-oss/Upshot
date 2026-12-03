@@ -214,6 +214,13 @@
   50% { box-shadow: 0 5px 0 var(--hot-dark), 0 8px 18px rgba(120, 30, 20, 0.35), 0 0 0 10px rgba(255, 122, 77, 0); }
 }
 
+/* Upright phones: compact rocket cards (stats in two columns). */
+@media (max-aspect-ratio: 1/1) {
+  .sh-stats { grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  .sh-stat { grid-template-columns: 54px 1fr; gap: 6px; }
+  .sh-bd-art { height: 64px; }
+  .sh-bd { grid-template-columns: 104px 1fr; }
+}
 /* Small phones upright: a bit tighter. */
 @media (max-aspect-ratio: 1/1) and (max-height: 680px) {
   .sh { --sheet-h: 62%; }

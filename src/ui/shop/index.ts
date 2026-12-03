@@ -91,18 +91,16 @@ export function createShop(deps: UiDeps): Screen {
     } else coinNum.textContent = formatCoins(now);
   };
 
+  // Layout offsets, not on-screen rects: the parts may still be sliding in.
   const measure = (): void => {
     if (!visible) return;
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const t = top.getBoundingClientRect();
+    const W = el.clientWidth;
+    const H = el.clientHeight;
+    const topEdge = Math.round(top.offsetTop + top.offsetHeight);
     if (isWide()) {
-      const s = sheet.getBoundingClientRect();
-      const f = fly.getBoundingClientRect();
-      game.setInsets({ left: 0, right: Math.round(W - s.left), top: Math.round(t.bottom), bottom: Math.round(H - f.top) });
+      game.setInsets({ left: 0, right: Math.round(W - sheet.offsetLeft), top: topEdge, bottom: Math.round(H - fly.offsetTop) });
     } else {
-      const s = sheet.getBoundingClientRect();
-      game.setInsets({ left: 0, right: 0, top: Math.round(t.bottom), bottom: Math.round(H - s.top) });
+      game.setInsets({ left: 0, right: 0, top: topEdge, bottom: Math.round(H - sheet.offsetTop) });
     }
   };
 

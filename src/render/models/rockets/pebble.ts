@@ -95,10 +95,10 @@ export function buildPebble(levels: Levels): RocketModel {
     const r = 0.17 + t.tank * 0.02;
     const l = 0.6 + t.tank * 0.08;
     const strap = t.tank >= 3 ? paint.trim : null;
-    if (t.tank === 1 || t.tank >= 4) tank(p, -0.3, 0.46 + r * 0.55, 0, r * 1.1, l, ACCENT.white, paint.main, strap);
+    if (t.tank === 1 || t.tank >= 4) tank(p, t.tank >= 4 ? -0.62 : -0.3, (t.tank >= 4 ? 0.4 : 0.46) + r * 0.55, 0, r * 1.1, l, ACCENT.white, paint.main, strap);
     if (t.tank >= 2) {
       for (const side of [1, -1]) {
-        const [x, y, z] = surface(-0.3, side * 1.3, r * 0.55);
+        const [x, y, z] = surface(-0.2, side * 0.98, r * 0.55);
         tank(p, x, y, z, r * 0.9, l * 1.15, ACCENT.white, paint.main, strap);
       }
     }

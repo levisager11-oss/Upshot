@@ -6,8 +6,8 @@
  *  1. Guess: phones and small tablets start on Medium (Low when the device reports few cores or
  *     little memory), computers on High.
  *  2. Settle: the first ~2.5 s of play are measured (the first 0.4 s are skipped: shaders compile,
- *     chunks build). Under 45 fps steps down (two steps under 24 fps); a Medium guess that runs at a
- *     solid 58+ fps tries High for 1.5 s more and keeps it only if it holds 45 fps. Then the
+ *     chunks build). Under 45 fps steps down (two steps under 24 fps); a guess that runs at a
+ *     solid 58+ fps tries one level up for 1.5 s more and keeps it only if it holds 45 fps. Then the
  *     level is settled.
  *  3. Watch: after settling, a level whose frame rate stays under ~45 fps for 4 s of play steps
  *     down, and a level that was left for being slow is never chosen again, so the level can only
@@ -29,7 +29,7 @@ const ORDER: readonly QualityLevel[] = ['low', 'medium', 'high'];
 const WARMUP = 0.4;
 const SETTLE = 2.5;
 const WATCH = 4;
-/** Frames longer than this are hitches (tab switch, chunk build, GC) and are not counted. */
+/** A frame longer than this, and much longer than the frames before it, is a hitch (chunk build, GC) and is not counted. */
 const HITCH = 0.09;
 const SLOW_FPS = 45;
 const VERY_SLOW_FPS = 24;
@@ -70,6 +70,7 @@ export function createQuality(initial: QualitySetting): Quality & { stats(): Qua
   let sum = 0;
   let frames = 0;
   let lastFps = 0;
+  let typical = 1 / 60;
 
   const resetWindow = (): void => {
     sum = 0;
@@ -110,7 +111,10 @@ export function createQuality(initial: QualitySetting): Quality & { stats(): Qua
     sample(dt) {
       if (setting !== 'auto' || !(dt > 0)) return;
       played += dt;
-      if (dt > HITCH) return;
+      // A single long frame is a hitch; long frames one after another are the real frame rate.
+      const hitch = dt > HITCH && dt > typical * 2.5;
+      typical += (Math.min(dt, 0.25) - typical) * 0.1;
+      if (hitch) return;
       if (!settled && played < WARMUP) return;
       sum += dt;
       frames++;
@@ -121,10 +125,10 @@ export function createQuality(initial: QualitySetting): Quality & { stats(): Qua
         resetWindow();
         if (fps < VERY_SLOW_FPS) stepDown(2);
         else if (fps < SLOW_FPS) stepDown(1);
-        else if (fps >= FAST_FPS && !steppedUp && index() < ceiling && params.level === 'medium') {
-          // One chance to prove it: measure High for another window before settling.
+        else if (fps >= FAST_FPS && !steppedUp && index() < ceiling) {
+          // One chance to prove it: measure the next level up for another window before settling.
           steppedUp = true;
-          apply('high');
+          apply(ORDER[index() + 1]!);
           played = WARMUP + SETTLE - 1.5;
           return;
         }

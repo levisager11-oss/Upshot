@@ -192,8 +192,12 @@ export function createSettings(deps: UiDeps): Screen {
     }
     if (active instanceof HTMLInputElement && active.type === 'range' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return 'native';
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
-      const items = confirming ? [keepBtn, yesBtn] : [music.input, sfx.input, qButtons[QUALITIES.indexOf(store.get().settings.quality)], toggle, resetBtn, close];
-      arrowMove(e, items as HTMLElement[], 'y');
+      if (confirming) return 'stop';
+      // A simple top-to-bottom order: the rows are one column (two on short screens).
+      const items: HTMLElement[] = [close, music.input, sfx.input, qButtons[QUALITIES.indexOf(store.get().settings.quality)], toggle, resetBtn];
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      const n = i < 0 ? 1 : Math.max(0, Math.min(items.length - 1, i + (e.code === 'ArrowDown' ? 1 : -1)));
+      items[n].focus();
       return 'stop';
     }
     if (confirming && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {

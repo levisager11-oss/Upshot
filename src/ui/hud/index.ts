@@ -21,7 +21,7 @@ import { createCallouts } from './callouts';
 const SPEED_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 8h9M2 12h12M3 16h9"/><path d="M14 6l6 6-6 6" stroke-linejoin="round"/></svg>';
 const RING_SVG =
-  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="rgba(10,14,46,.55)" stroke="#0a0e2e" stroke-width="7"/><circle cx="24" cy="24" r="19" fill="none" stroke="rgba(143,230,255,.25)" stroke-width="4"/><circle class="hud-chain__timer" cx="24" cy="24" r="19" fill="none" stroke="#8fe6ff" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/></svg>';
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="rgba(10,14,46,.35)" stroke="#0a0e2e" stroke-width="9"/><circle cx="24" cy="24" r="19" fill="none" stroke="#2b6f93" stroke-width="5"/><circle class="hud-chain__timer" cx="24" cy="24" r="19" fill="none" stroke="#8fe6ff" stroke-width="5.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/></svg>';
 const COIN_SVG = icons.coin;
 
 /** A text node inside an element, so updates change only its data (no new nodes). */
@@ -56,7 +56,7 @@ export function createHud(deps: UiDeps): Screen {
   const beyondText = textIn(beyondLabel);
   const beyondSeg = h('i', { class: 'hud-route__seg hud-route__seg--beyond' });
   const shade = h('i', { class: 'hud-route__shade' });
-  const route = h('div', { class: 'hud-route' }, strip.el, shade, beyondSeg, best, me, port, beyondLabel);
+  const route = h('div', { class: 'hud-route' }, strip.el, shade, beyondSeg, beyondLabel, best, me, port);
 
   /* ── Distance, fuel, coins, speed ── */
   const distNum = h('span', { class: 'hud-dist__num' });
@@ -109,7 +109,7 @@ export function createHud(deps: UiDeps): Screen {
   }
   let flyNext = 0;
 
-  const root = h('div', { class: 'hud u-hidden' }, route, left, chain, alt, callouts.el, flyLayer);
+  const root = h('div', { class: 'hud u-hidden' }, route, left, alt, callouts.el, flyLayer);
   const pauseBtn = button(bus, '', () => game.pause(), { class: 'u-btn--icon hud-pause', icon: icons.pause, label: HUD.pause });
   const pauseWrap = h('div', { class: 'hud-pause-wrap u-hidden' }, pauseBtn);
   deps.root.append(root, pauseWrap);
@@ -340,6 +340,7 @@ export function createHud(deps: UiDeps): Screen {
       }
 
       // Height gauge.
+      if (s.layer !== layer) setLayer(s.layer);
       const a = Math.round(gaugeShare(s.y) * 500);
       if (a !== lastAltShare) {
         lastAltShare = a;

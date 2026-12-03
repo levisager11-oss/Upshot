@@ -251,12 +251,12 @@ export function createResults(deps: UiDeps): Screen {
         if (showTip) {
           show(tip, true);
           if (!i) pop(tip, 'u-drop');
-          window.setTimeout(() => tip.classList.add('is-gone'), 7000);
+          window.setTimeout(() => tip.classList.add('is-gone'), 5500);
           store.update((d) => {
             if (!d.hints.includes('shop')) d.hints.push('shop');
           });
         }
-        again.focus({ preventScroll: true });
+        if (input.device !== 'touch') again.focus({ preventScroll: true });
         insets();
       },
     });

@@ -1,7 +1,7 @@
 /* A tip: a tilted sticker strip with a round coloured icon, dropping in from above. */
 .hint {
   position: absolute; left: 50%; top: 30%; transform: translateX(-50%) rotate(-1.5deg);
-  display: flex; align-items: center; gap: 10px; max-width: min(440px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(440px, calc(100vw - 32px));
   padding: 7px 16px 7px 7px; border-radius: 999px;
   background: linear-gradient(#fffaf0, #ffe9c4); color: #1b2252; border: 3px solid #0a0e2e;
   box-shadow: 0 5px 0 #0a0e2e, 0 12px 26px rgba(8, 10, 40, 0.35);
@@ -9,7 +9,7 @@
   --tone: var(--sky);
 }
 .hint[data-tone='hot'] { --tone: #ff8a5c; }
-.hint[data-tone='fuel'] { --tone: #ff5a4a; }
+.hint[data-tone='fuel'] { --tone: var(--coin); }
 .hint[data-tone='mid'] { --tone: var(--mid); }
 .hint[data-tone='high'] { --tone: var(--high); }
 .hint__icon {

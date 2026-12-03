@@ -28,7 +28,8 @@ function dialSvg(): string {
     <defs><linearGradient id="lb-dial-g" x1="0" y1="1" x2="0.6" y2="0"><stop offset="0" stop-color="#5cc6e8"/><stop offset="1" stop-color="#b79cff"/></linearGradient></defs>
     <path d="${wedge(A0 - 3, A1 + 3, R + 7)}" fill="#0a0e2e"/>
     <path d="${wedge(A0, A1)}" fill="url(#lb-dial-g)"/>
-    <path class="lb-dial__zone" d="" fill="#ffc533"/>
+    <path class="lb-dial__zone" d="" fill="#ffc533" stroke="#0a0e2e" stroke-width="2.5" stroke-linejoin="round"/>
+    <g class="lb-dial__star"><path d="M0 -9l2.6 5.4 6 .8-4.3 4.1 1 5.9L0 14.3l-5.3 2.9 1-5.9-4.3-4.1 6-.8z" transform="translate(0 -3)" fill="#ffc533" stroke="#0a0e2e" stroke-width="2" stroke-linejoin="round"/></g>
     ${ticks}
     <g class="lb-dial__needle">
       <path d="M${CX} ${CY - 5} L${CX + R + 4} ${CY - 1.5} L${CX + R + 4} ${CY + 1.5} L${CX} ${CY + 5} Z" fill="#fff8ec" stroke="#0a0e2e" stroke-width="2.5" stroke-linejoin="round"/>
@@ -66,6 +67,7 @@ export function createLaunchBars(deps: UiDeps): Screen {
     dial);
   const needle = dial.querySelector('.lb-dial__needle') as SVGGElement;
   const zonePath = dial.querySelector('.lb-dial__zone') as SVGPathElement;
+  const dialStar = dial.querySelector('.lb-dial__star') as SVGGElement;
 
   const pops = h('div', { class: 'lb-pops' });
   const el = h('div', { class: 'lb u-hidden' }, prompt, h('div', { class: 'lb-row' }, powerCard, angleCard), pops);
@@ -110,7 +112,9 @@ export function createLaunchBars(deps: UiDeps): Screen {
     powerZone.style.width = `${st.powerZone.width * 100}%`;
     const z0 = A0 + (st.angleZone.center - st.angleZone.width / 2) * (A1 - A0);
     const z1 = A0 + (st.angleZone.center + st.angleZone.width / 2) * (A1 - A0);
-    zonePath.setAttribute('d', wedge(z0, z1));
+    zonePath.setAttribute('d', wedge(z0, z1, R + 9));
+    const mid = (z0 + z1) / 2;
+    dialStar.setAttribute('transform', `translate(${pt(mid, R + 20).replace(' ', ' ')})`);
   };
 
   const applyInsets = (): void => {

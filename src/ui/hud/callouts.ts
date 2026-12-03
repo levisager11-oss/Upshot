@@ -26,7 +26,7 @@ export function createCallouts(): { el: HTMLElement; show(main: string, tag: str
     const main = document.createTextNode('');
     tagEl.append(tag);
     mainEl.append(main);
-    slotEl.style.top = `${i * 25}%`;
+    slotEl.style.top = `${i * 33}%`;
     el.append(slotEl);
     slots.push({ el: slotEl, main, tag, tagEl, anim: null, started: -1 });
   }
@@ -36,7 +36,8 @@ export function createCallouts(): { el: HTMLElement; show(main: string, tag: str
     el,
     show(main, tagText, tone, small) {
       // Use a free slot if there is one, else the one that has been up the longest.
-      let slot: Slot | undefined = slots.find((s) => !s.anim);
+      // The same words already up: replay that one instead of stacking a twin.
+      let slot: Slot | undefined = slots.find((s) => s.anim && s.main.data === main) ?? slots.find((s) => !s.anim);
       if (!slot) slot = slots.reduce((a, b) => (a.started <= b.started ? a : b));
       slot.anim?.cancel();
       slot.main.data = main;

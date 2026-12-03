@@ -32,7 +32,7 @@ export function createPause(deps: UiDeps): Screen {
     // Giving up only makes sense once the rocket is flying.
     giveUp.classList.toggle('u-hidden', game.phase !== 'flight');
     pop(card, 'pz-in');
-    resume.focus({ preventScroll: true });
+    if (deps.input.device !== 'touch') resume.focus({ preventScroll: true });
   };
   bus.on('pause', ({ paused }) => set(paused));
   bus.on('phase', () => {

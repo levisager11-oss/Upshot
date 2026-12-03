@@ -1,0 +1,111 @@
+/* Touch controls (src/input/touch.ts) and what the page must not do while a flight is on. */
+
+/* While launching or flying: no scrolling, zooming, selecting, long-press menus or pull-to-refresh. */
+html[data-play] body {
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.in-touch {
+  --pad-w: 86px; --pad-h: 196px; --knob: 58px; --travel: 34px; --boost: 118px; --edge: 18px;
+  position: fixed; inset: 0; pointer-events: none; display: none; z-index: 0;
+}
+.in-touch.in-on { display: block; }
+/* Short screens (phones held sideways): smaller, so the world stays visible. */
+@media (max-height: 480px) {
+  .in-touch { --pad-w: 76px; --pad-h: 156px; --knob: 48px; --travel: 24px; --boost: 100px; --edge: 14px; }
+  .in-arrow { width: 30px; height: 24px; margin-left: -15px; }
+}
+
+/* ── Tilt pad: a chunky slot with a ball you push up and down ── */
+.in-pad {
+  --t: 0;
+  position: absolute; width: var(--pad-w); height: var(--pad-h);
+  left: calc(var(--safe-l) + var(--edge) + 6px); bottom: calc(var(--safe-b) + var(--edge) + 6px);
+  border-radius: 999px; border: 3px solid #0a0e2e;
+  background: linear-gradient(rgba(42, 52, 112, 0.78), rgba(27, 34, 82, 0.78));
+  box-shadow: 0 6px 0 #0a0e2e, 0 14px 26px rgba(8, 10, 40, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.2);
+  transform: rotate(-2deg);
+  animation: in-slide 0.45s var(--pop) backwards;
+}
+.in-groove {
+  position: absolute; left: 50%; top: 22%; bottom: 22%; width: 12px; margin-left: -6px;
+  border-radius: 999px; background: #0d1238; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+.in-arrow {
+  position: absolute; left: 50%; width: 34px; height: 26px; margin-left: -17px;
+  color: var(--sky); opacity: 0.55; transition: opacity 0.12s, transform 0.12s var(--pop), color 0.12s;
+  filter: drop-shadow(0 2px 0 #0a0e2e);
+}
+.in-arrow svg { width: 100%; height: 100%; display: block; stroke-width: 3.4; }
+.in-arrow--up { top: 6px; }
+.in-arrow--down { bottom: 6px; }
+.in-pad.in-up .in-arrow--up, .in-pad.in-down .in-arrow--down { opacity: 1; color: var(--coin); transform: scale(1.25); }
+.in-pad.in-up .in-arrow--up { transform: translateY(-3px) scale(1.25); }
+.in-pad.in-down .in-arrow--down { transform: translateY(3px) scale(1.25); }
+
+.in-knob {
+  position: absolute; left: 50%; top: 50%; width: var(--knob); height: var(--knob);
+  margin: calc(var(--knob) / -2) 0 0 calc(var(--knob) / -2);
+  border-radius: 50%; border: 3px solid #0a0e2e;
+  background: radial-gradient(circle at 35% 30%, #fff1b8 0 12%, #ffd866 30%, var(--coin) 62%, var(--coin-dark) 100%);
+  box-shadow: 0 5px 0 #0a0e2e, 0 8px 16px rgba(8, 10, 40, 0.4);
+  transform: translateY(calc(var(--t) * var(--travel) * -1));
+  transition: transform 0.05s linear;
+}
+/* Three grip lines on the ball. */
+.in-knob > i {
+  position: absolute; left: 30%; right: 30%; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px;
+  background: rgba(120, 60, 0, 0.55); box-shadow: 0 -7px 0 rgba(120, 60, 0, 0.55), 0 7px 0 rgba(120, 60, 0, 0.55);
+}
+.in-pad:not(.in-held) .in-knob { transition: transform 0.25s var(--pop); }
+.in-pad.in-held { background: linear-gradient(rgba(52, 64, 136, 0.86), rgba(32, 40, 96, 0.86)); }
+.in-pad.in-held .in-knob { box-shadow: 0 3px 0 #0a0e2e, 0 0 0 6px rgba(255, 197, 51, 0.28), 0 8px 16px rgba(8, 10, 40, 0.4); }
+
+/* ── Boost: a big round button with a flame that lights up ── */
+.in-boost {
+  position: absolute; width: var(--boost); height: var(--boost);
+  right: calc(var(--safe-r) + var(--edge)); bottom: calc(var(--safe-b) + var(--edge) + 6px);
+  border-radius: 50%; border: 3px solid #0a0e2e;
+  background: radial-gradient(circle at 40% 30%, #ffb08a 0 10%, #ff8a5c 35%, var(--hot) 70%, var(--hot-dark) 100%);
+  box-shadow: 0 7px 0 #0a0e2e, 0 14px 26px rgba(8, 10, 40, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -6px 0 rgba(120, 20, 10, 0.25);
+  display: grid; place-items: center; opacity: 0.9; filter: saturate(0.85);
+  animation: in-pop 0.45s var(--pop) 0.06s backwards;
+  transition: transform 0.07s ease, box-shadow 0.07s ease, opacity 0.1s;
+}
+.in-flame {
+  width: 60%; height: 60%; display: block;
+  filter: drop-shadow(0 3px 0 rgba(10, 14, 46, 0.7));
+  transform-origin: 50% 85%; transition: transform 0.12s var(--pop), filter 0.1s;
+}
+.in-flame svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.in-flame-out { fill: #ffc533; stroke: #0a0e2e; stroke-width: 1.5; stroke-linejoin: round; transition: fill 0.1s; }
+.in-flame-in { fill: #ffe9a8; transition: fill 0.1s; }
+.in-ring {
+  position: absolute; inset: -12px; border-radius: 50%; border: 4px solid rgba(255, 197, 51, 0);
+  transition: border-color 0.1s;
+}
+.in-boost.in-held {
+  opacity: 1; filter: none; transform: translateY(5px) scale(0.95);
+  box-shadow: 0 2px 0 #0a0e2e, 0 0 34px rgba(255, 170, 60, 0.75), inset 0 3px 0 rgba(255, 255, 255, 0.3), inset 0 -6px 0 rgba(120, 20, 10, 0.25);
+}
+.in-boost.in-held .in-flame {
+  transform: scale(1.2);
+  filter: drop-shadow(0 3px 0 rgba(10, 14, 46, 0.7)) drop-shadow(0 0 8px #ffd866) drop-shadow(0 0 18px #ff8a2a);
+  animation: in-flicker 0.16s ease-in-out infinite alternate;
+}
+.in-boost.in-held .in-ring { border-color: rgba(255, 197, 51, 0.7); animation: in-ring 0.6s ease-out infinite; }
+
+@keyframes in-slide { 0% { transform: translateY(60px) rotate(-2deg); opacity: 0; } 100% { transform: rotate(-2deg); opacity: 1; } }
+@keyframes in-pop { 0% { transform: scale(0.3); opacity: 0; } 100% { transform: scale(1); opacity: 0.9; } }
+.in-boost.in-held .in-flame-out { fill: #ffd866; }
+.in-boost.in-held .in-flame-in { fill: #fffbe8; }
+
+@keyframes in-flicker { from { transform: scale(1.14) rotate(-3deg); } to { transform: scale(1.26) rotate(3deg); } }
+@keyframes in-ring { 0% { transform: scale(0.92); opacity: 1; } 100% { transform: scale(1.18); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .in-pad, .in-boost, .in-boost.in-held .in-flame, .in-boost.in-held .in-ring { animation: none !important; }
+}
+html[data-reduce-motion] .in-pad, html[data-reduce-motion] .in-boost,
+html[data-reduce-motion] .in-boost.in-held .in-flame, html[data-reduce-motion] .in-boost.in-held .in-ring { animation: none !important; }

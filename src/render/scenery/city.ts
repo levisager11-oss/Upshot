@@ -278,7 +278,7 @@ export const city: SceneryProvider = {
       if (fadeAt(x) > 0.3 && rng.chance(0.6)) {
         const xf = x + 12;
         if (!isWet(world, xf) && waterDistance(world, xf, 12) >= 12) {
-          streetLamp(kit, xf, gy(xf, 16), 16.5, 5.6, -1, near, postCol);
+          streetLamp(kit, xf, gy(xf, 16), 16.5, 5.2, -1, near, postCol);
           kit.spill.pool(xf, gy(xf, 13) + 0.06, 14, 5.5, c3.setHex(near.warm).multiplyScalar(0.1));
         }
       }
@@ -424,7 +424,7 @@ export const city: SceneryProvider = {
     }
     for (let x = spec.x0 + 5; x < spec.x1; x += 40) {
       if (isWet(world, x) || waterDistance(world, x, 12) < 12) continue;
-      streetLamp(kit, x, gy(x, 64), 64, 5.5, 1, near, postCol);
+      streetLamp(kit, x, gy(x, 64), 64, 5.0, 1, near, postCol);
       kit.spill.pool(x, gy(x, 66) + 0.06, 67, 6, c3.setHex(near.warm).multiplyScalar(0.1));
     }
     // Beyond the side street: low walls and hedges, sparse.
@@ -651,7 +651,7 @@ function radioMast(kit: Kit, rng: Rng, x: number, z: number, gy: (x: number, z: 
 }
 
 function parkTree(kit: Kit, rng: Rng, x: number, y: number, z: number, col: number, c: CityColors): void {
-  const h = rng.range(3.2, 5);
+  const h = rng.range(3, 4.4);
   kit.solid.box(x, y, z, 0.4, h * 0.5, 0.4, c1.setHex(shade(col, -0.2)));
   const r = rng.range(1.4, 2.2);
   kit.solid.xform(blob(), x, y + h * 0.5 + r * 0.7, z, r, r * 0.9, r, rng.range(0, 6), (ny, out) => out.setHex(col).lerp(c2.setHex(shade(col, 0.25)), Math.max(0, ny)));

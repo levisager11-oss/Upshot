@@ -121,20 +121,24 @@ export const spaceportZone: SceneryProvider = {
     const paintW = c1.setHex(mix(kit.col(mx, 'propB'), kit.col(mx, 'ground'), 0.25)).clone();
     const yellow = c2.setHex(kit.col(mx, 'groundAccent')).clone();
     for (let x = Math.ceil(spec.x0 / 20) * 20; x < spec.x1; x += 20) {
-      if (isWet(world, x) || isWet(world, x + 10)) continue;
+      if (isWet(world, x) || isWet(world, x + 10) || isWet(world, x + 20)) continue;
       kit.solid.rectY(x + 5, gy(x + 5, 0) + 0.05, 0, 10, 0.6, paintW);
-      kit.solid.rectY(x + 10, gy(x + 10, EDGE - 2) + 0.05, EDGE - 2, 20, 0.35, paintW);
-      kit.solid.rectY(x + 10, gy(x + 10, -EDGE + 2) + 0.05, -EDGE + 2, 20, 0.35, paintW);
+      // The side lines in 5 m pieces, each on its own patch of ground, so they hug slopes.
+      for (let k = 0; k < 4; k++) {
+        const sx = x + 2.5 + k * 5;
+        kit.solid.rectY(sx, gy(sx, EDGE - 2) + 0.05, EDGE - 2, 5, 0.35, paintW);
+        kit.solid.rectY(sx, gy(sx, -EDGE + 2) + 0.05, -EDGE + 2, 5, 0.35, paintW);
+      }
     }
     const toDock = (x: number): number => (span.lap === 0 ? smoothstep(DOCK_X - 900, DOCK_X - 60, x) : 0);
     for (let x = Math.ceil(spec.x0 / 15) * 15; x < spec.x1; x += 15) {
-      if (isWet(world, x)) continue;
+      if (isWet(world, x) || isWet(world, x - 1) || isWet(world, x + 1)) continue;
       const near = toDock(x);
       // The "rabbit": a flash that runs along the lights toward x = 10,000 every 2.5 s.
       const phase = (((-x / 300) % 1) + 1) % 1;
       for (const z of [EDGE, -EDGE]) {
         const g = gy(x, z);
-        kit.solid.box(x, g, z, 0.6, 0.35, 0.6, c3.setHex(nc.steel));
+        kit.solid.box(x, g - 0.05, z, 0.6, 0.32, 0.6, c3.setHex(nc.steel));
         kit.light(x, g + 0.45, z, 2.2 + near * 1.6, kit.col(x, 'lamp'), 0, -1, 0.75 + near * 0.4);
         kit.light(x, g + 0.5, z, 4 + near * 3, mix(kit.col(x, 'lamp'), 0xffffff, 0.6), 2.5, phase, 1);
       }

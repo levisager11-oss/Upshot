@@ -1,0 +1,207 @@
+/* Upshot's shared UI look. Every screen builds on these variables and classes. */
+@import '@fontsource-variable/outfit/index.css';
+@import '@fontsource/lilita-one/latin-400.css';
+
+:root {
+  --ink: #141a3c;
+  --ink-2: #1f2757;
+  --panel: rgba(20, 26, 60, 0.82);
+  --panel-solid: #1a2150;
+  --panel-line: rgba(255, 255, 255, 0.14);
+  --text: #fff8ec;
+  --text-dim: #b9c2e8;
+  --coin: #ffc533;
+  --coin-dark: #e08a12;
+  --fuel: #ff5a4a;
+  --hot: #f2583e;
+  --hot-dark: #b9372a;
+  --good: #7be07f;
+  --sky: #8fe6ff;
+  --low: #7be07f;
+  --mid: #8fe6ff;
+  --high: #b79cff;
+  --radius: 18px;
+  --radius-s: 12px;
+  --gap: 12px;
+  --tap: 48px; /* smallest size of anything you tap */
+  --display: 'Lilita One', 'Outfit Variable', system-ui, sans-serif;
+  --pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* overshoots: things land with a bounce */
+  --font: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --shadow: 0 10px 30px rgba(8, 10, 40, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #101538;
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+
+/* The layer all screens live in. It lets taps through to the game except on its children. */
+#ui {
+  position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none;
+  font-size: 16px; line-height: 1.25;
+}
+#ui > * { pointer-events: none; }
+#ui button, #ui a, #ui input, #ui [data-ui] { pointer-events: auto; }
+
+.u-hidden { display: none !important; }
+
+/* A screen that covers the game (menu, shop, results). Children are laid out by the screen. */
+.u-screen {
+  position: absolute; inset: 0; display: flex;
+  padding: calc(var(--safe-t) + 12px) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 12px);
+}
+.u-dim { background: rgba(10, 13, 44, 0.55); pointer-events: auto !important; }
+
+.u-panel {
+  background: var(--panel); border: 1px solid var(--panel-line); border-radius: var(--radius);
+  box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  padding: 16px; pointer-events: auto !important;
+}
+
+.u-title { font-weight: 800; font-size: clamp(22px, 5vmin, 34px); letter-spacing: 0.01em; margin: 0; }
+.u-sub { color: var(--text-dim); font-weight: 500; margin: 0; }
+.u-num { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.u-btn {
+  font: inherit; font-weight: 700; color: var(--text); cursor: pointer;
+  min-height: var(--tap); min-width: var(--tap); padding: 0 18px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: var(--radius-s);
+  background: linear-gradient(#34407f, #29336b); box-shadow: 0 4px 0 #171d47, 0 8px 18px rgba(8, 10, 40, 0.3);
+  transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+  touch-action: manipulation;
+}
+.u-btn:hover { filter: brightness(1.1); }
+.u-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #171d47, 0 3px 8px rgba(8, 10, 40, 0.3); }
+.u-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.u-btn[disabled] { opacity: 0.5; cursor: default; filter: saturate(0.4); }
+.u-btn--primary { background: linear-gradient(#ff7a4d, var(--hot)); box-shadow: 0 4px 0 var(--hot-dark), 0 8px 18px rgba(120, 30, 20, 0.35); font-size: 1.1em; }
+.u-btn--primary:active { box-shadow: 0 1px 0 var(--hot-dark), 0 3px 8px rgba(120, 30, 20, 0.35); }
+.u-btn--gold { background: linear-gradient(#ffd866, var(--coin)); color: #4a2c00; box-shadow: 0 4px 0 var(--coin-dark), 0 8px 18px rgba(120, 80, 0, 0.3); }
+.u-btn--gold:active { box-shadow: 0 1px 0 var(--coin-dark), 0 3px 8px rgba(120, 80, 0, 0.3); }
+.u-btn--ghost { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+.u-btn--icon { padding: 0; width: var(--tap); border-radius: 50%; }
+.u-btn svg { width: 1.3em; height: 1.3em; flex: none; }
+
+.u-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--panel-line); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.u-pill svg { width: 1.15em; height: 1.15em; flex: none; }
+.u-coin { color: var(--coin); }
+
+.u-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.u-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--coin); }
+
+@media (prefers-reduced-motion: reduce) {
+  .u-btn { transition: none; }
+}
+
+/* ───────────── Character: Upshot's UI is a toy box, not a form ─────────────
+   Chunky display type, sticker panels with a thick edge, things that bounce in, numbers that
+   count, buttons that squash. Use these instead of inventing plain boxes. */
+
+/* Big cartoon lettering with a dark sticker outline. For titles, distances, prices. */
+.u-display {
+  font-family: var(--display); font-weight: 400; letter-spacing: 0.02em; line-height: 1; margin: 0;
+  color: var(--text);
+  text-shadow: 0 0.06em 0 #0a0e2e, 0 0.12em 0 rgba(10, 14, 46, 0.55), 0 0 0.6em rgba(255, 180, 80, 0.25);
+  -webkit-text-stroke: 0.035em #0a0e2e; paint-order: stroke fill;
+}
+.u-display--gold { color: var(--coin); }
+.u-display--hot { color: #ff8a5c; }
+.u-display--sky { color: var(--sky); }
+.u-tilt { transform: rotate(-3deg); }
+.u-tilt-r { transform: rotate(2.5deg); }
+
+/* A panel that looks like a thick sticker: bright edge on top, heavy edge below. */
+.u-sticker {
+  background: linear-gradient(#2a3470, #1b2252); border-radius: var(--radius);
+  border: 3px solid #0a0e2e; box-shadow: 0 6px 0 #0a0e2e, 0 14px 30px rgba(8, 10, 40, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.18);
+  padding: 16px; pointer-events: auto !important; position: relative;
+}
+.u-sticker--hot { background: linear-gradient(#ff8a5c, var(--hot)); }
+.u-sticker--gold { background: linear-gradient(#ffe07a, var(--coin)); color: #3d2400; }
+.u-sticker--sky { background: linear-gradient(#b7f1ff, #5cc6e8); color: #0b2a4a; }
+
+/* A slanted ribbon label ("NEW BEST", "MAX", "NEW"). */
+.u-ribbon {
+  display: inline-block; font-family: var(--display); font-size: 0.95em; letter-spacing: 0.04em; padding: 4px 12px 3px;
+  background: var(--coin); color: #3d2400; border: 2px solid #0a0e2e; border-radius: 8px; transform: rotate(-4deg);
+  box-shadow: 0 3px 0 #0a0e2e;
+}
+.u-ribbon--hot { background: #ff6a4a; color: #fff8ec; }
+.u-ribbon--sky { background: var(--sky); color: #0b2a4a; }
+
+/* Chunky progress bar with stripes that move. */
+.u-meter { height: 16px; border-radius: 999px; background: #0d1238; border: 2px solid #0a0e2e; overflow: hidden; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35); }
+.u-meter > i {
+  display: block; height: 100%; border-radius: inherit; background-color: var(--coin);
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 8px, transparent 8px 16px); background-size: 46px 100%;
+  animation: u-stripes 1.2s linear infinite; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18); transition: width 0.35s var(--pop);
+}
+/* Level pips: ten small blocks, filled ones glow. */
+.u-pips { display: flex; gap: 3px; }
+.u-pips > i { flex: 1; height: 10px; border-radius: 3px; background: #0d1238; border: 1.5px solid #0a0e2e; }
+.u-pips > i.on { background: var(--coin); box-shadow: 0 0 8px rgba(255, 197, 51, 0.7); }
+
+/* Motion. Add the class to play it; pop() in dom.ts replays it. */
+.u-pop { animation: u-pop 0.42s var(--pop) both; }
+.u-drop { animation: u-drop 0.5s var(--pop) both; }
+.u-slide-up { animation: u-slide-up 0.45s var(--pop) both; }
+.u-wobble { animation: u-wobble 0.5s ease both; }
+.u-shake { animation: u-shake 0.35s ease both; }
+.u-float { animation: u-float 2.6s ease-in-out infinite; }
+.u-pulse { animation: u-pulse 1.1s ease-in-out infinite; }
+.u-spin-slow { animation: u-spin 9s linear infinite; }
+/* Children appear one after another: set style="--i: n" on each. */
+.u-stagger > * { animation: u-slide-up 0.45s var(--pop) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+/* A streak of light that sweeps across the main button now and then. */
+.u-btn--primary, .u-btn--gold { position: relative; overflow: hidden; font-family: var(--display); font-weight: 400; letter-spacing: 0.03em; border: 3px solid #0a0e2e; }
+.u-btn--primary::after, .u-btn--gold::after {
+  content: ''; position: absolute; inset: -20% auto -20% -60%; width: 40%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent); animation: u-shine 3.2s ease-in-out infinite;
+}
+.u-btn--big { min-height: 64px; font-size: 1.5em; padding: 0 30px; border-radius: 20px; }
+.u-btn:not([disabled]):hover { transform: translateY(-2px) scale(1.03); }
+.u-btn:not([disabled]):active { transform: translateY(3px) scale(0.97); }
+
+/* Bits that fly out of something (coins, stars). Made by burst() in dom.ts. */
+.u-bit { position: fixed; left: 0; top: 0; width: 18px; height: 18px; pointer-events: none; z-index: 50; will-change: transform, opacity; }
+.u-bit svg { width: 100%; height: 100%; display: block; }
+
+@keyframes u-pop { 0% { transform: scale(0.4); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes u-drop { 0% { transform: translateY(-40px) scale(0.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes u-slide-up { 0% { transform: translateY(28px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes u-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg) scale(1.06); } 60% { transform: rotate(4deg) scale(1.03); } }
+@keyframes u-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } }
+@keyframes u-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes u-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes u-spin { to { transform: rotate(360deg); } }
+@keyframes u-stripes { to { background-position: 46px 0; } }
+@keyframes u-shine { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+
+/* Players who ask for less motion (system setting or the game's own switch, which sets
+   data-reduce-motion on <html>) get the same screens without the bouncing. */
+@media (prefers-reduced-motion: reduce) {
+  .u-pop, .u-drop, .u-slide-up, .u-wobble, .u-shake, .u-float, .u-pulse, .u-spin-slow, .u-stagger > *, .u-meter > i, .u-btn--primary::after, .u-btn--gold::after { animation: none !important; }
+}
+html[data-reduce-motion] .u-pop, html[data-reduce-motion] .u-drop, html[data-reduce-motion] .u-slide-up, html[data-reduce-motion] .u-wobble, html[data-reduce-motion] .u-shake,
+html[data-reduce-motion] .u-float, html[data-reduce-motion] .u-pulse, html[data-reduce-motion] .u-spin-slow, html[data-reduce-motion] .u-stagger > *,
+html[data-reduce-motion] .u-meter > i, html[data-reduce-motion] .u-btn--primary::after, html[data-reduce-motion] .u-btn--gold::after { animation: none !important; }

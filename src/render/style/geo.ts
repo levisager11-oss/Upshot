@@ -1,0 +1,282 @@
+/**
+ * Shape helpers for Upshot's models. The way to build a model:
+ *   1. make parts with these helpers (rounded, bevelled, never razor-thin),
+ *   2. colour each part with paint() / paintGradient() (colour lives in the vertices),
+ *   3. merge() all parts that share a material into one geometry,
+ *   4. wrap it in a mesh with toon().
+ * See docs/STYLE.md.
+ */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { toon } from './materials';
+
+export type Hex = number;
+const tmp = new THREE.Color();
+const tmpB = new THREE.Color();
+
+/** Lighter (amount > 0) or darker (amount < 0) version of a colour, -1..1. */
+export function shade(color: Hex, amount: number): Hex {
+  tmp.setHex(color);
+  if (amount >= 0) tmp.lerp(tmpB.setHex(0xffffff), amount);
+  else tmp.lerp(tmpB.setHex(0x101538), -amount);
+  return tmp.getHex();
+}
+
+export function mix(a: Hex, b: Hex, t: number): Hex {
+  return tmp.setHex(a).lerp(tmpB.setHex(b), t).getHex();
+}
+
+function colorAttr(geo: THREE.BufferGeometry): THREE.BufferAttribute {
+  let attr = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
+  if (!attr) {
+    attr = new THREE.BufferAttribute(new Float32Array(geo.getAttribute('position').count * 3), 3);
+    geo.setAttribute('color', attr);
+  }
+  return attr;
+}
+
+/** One flat colour for the whole part. */
+export function paint<T extends THREE.BufferGeometry>(geo: T, color: Hex): T {
+  const attr = colorAttr(geo);
+  tmp.setHex(color);
+  for (let i = 0; i < attr.count; i++) attr.setXYZ(i, tmp.r, tmp.g, tmp.b);
+  return geo;
+}
+
+/**
+ * A colour gradient baked along one axis of the part (in the part's coordinates at the time of
+ * the call, so paint before moving it). Typical: slightly darker below, lighter on top.
+ */
+export function paintGradient<T extends THREE.BufferGeometry>(geo: T, axis: 'x' | 'y' | 'z', from: Hex, to: Hex, ease = 1): T {
+  const pos = geo.getAttribute('position');
+  const attr = colorAttr(geo);
+  const get = axis === 'x' ? (i: number) => pos.getX(i) : axis === 'y' ? (i: number) => pos.getY(i) : (i: number) => pos.getZ(i);
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const v = get(i);
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  const a = new THREE.Color(from);
+  const b = new THREE.Color(to);
+  for (let i = 0; i < pos.count; i++) {
+    let t = hi > lo ? (get(i) - lo) / (hi - lo) : 0;
+    if (ease !== 1) t = Math.pow(t, ease);
+    tmp.copy(a).lerp(b, t);
+    attr.setXYZ(i, tmp.r, tmp.g, tmp.b);
+  }
+  return geo;
+}
+
+/** Colour every vertex with a function of its position and normal. */
+export function paintBy<T extends THREE.BufferGeometry>(geo: T, fn: (p: THREE.Vector3, n: THREE.Vector3, out: THREE.Color) => void): T {
+  const pos = geo.getAttribute('position');
+  const nor = geo.getAttribute('normal');
+  const attr = colorAttr(geo);
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    if (nor) n.fromBufferAttribute(nor, i);
+    fn(p, n, tmp);
+    attr.setXYZ(i, tmp.r, tmp.g, tmp.b);
+  }
+  return geo;
+}
+
+/** Paints stripes or panels: colour `b` where fn says so, the existing colour elsewhere. */
+export function paintWhere<T extends THREE.BufferGeometry>(geo: T, color: Hex, where: (p: THREE.Vector3, n: THREE.Vector3) => boolean): T {
+  const pos = geo.getAttribute('position');
+  const nor = geo.getAttribute('normal');
+  const attr = colorAttr(geo);
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  tmp.setHex(color);
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    if (nor) n.fromBufferAttribute(nor, i);
+    if (where(p, n)) attr.setXYZ(i, tmp.r, tmp.g, tmp.b);
+  }
+  return geo;
+}
+
+export interface Placement {
+  at?: [number, number, number];
+  /** Euler angles in radians, applied in XYZ order. */
+  rot?: [number, number, number];
+  scale?: number | [number, number, number];
+}
+
+const m4 = new THREE.Matrix4();
+const q = new THREE.Quaternion();
+const e = new THREE.Euler();
+const v3 = new THREE.Vector3();
+const s3 = new THREE.Vector3();
+
+/** Moves, turns and scales a part (changes the geometry itself). */
+export function place<T extends THREE.BufferGeometry>(geo: T, p: Placement): T {
+  const sc = p.scale ?? 1;
+  s3.set(...(typeof sc === 'number' ? ([sc, sc, sc] as const) : sc));
+  e.set(...(p.rot ?? ([0, 0, 0] as const)));
+  v3.set(...(p.at ?? ([0, 0, 0] as const)));
+  geo.applyMatrix4(m4.compose(v3, q.setFromEuler(e), s3));
+  return geo;
+}
+
+/**
+ * Joins parts into one geometry (position, normal, colour). Parts without colour become white.
+ * The inputs are disposed.
+ */
+export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const ready = parts.map((part) => {
+    const g = part.index ? part.toNonIndexed() : part;
+    if (g !== part) part.dispose();
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'color') g.deleteAttribute(name);
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    if (!g.getAttribute('color')) paint(g, 0xffffff);
+    g.morphAttributes = {};
+    return g;
+  });
+  const merged = mergeGeometries(ready, false);
+  ready.forEach((g) => g.dispose());
+  if (!merged) throw new Error('merge(): parts could not be joined');
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+/** Hard-edged faces instead of smooth shading (rocks, crystals, cut shapes). */
+export function facet<T extends THREE.BufferGeometry>(geo: T): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  if (g !== geo) geo.dispose();
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A mesh in the house material. */
+export function toonMesh(geo: THREE.BufferGeometry, material: THREE.Material = toon()): THREE.Mesh {
+  return new THREE.Mesh(geo, material);
+}
+
+/* ───────────── Basic shapes ───────────── */
+
+/** A box with rounded edges. `r` is the edge radius; keep it at least 8% of the smallest side. */
+export function roundedBox(w: number, h: number, d: number, r: number, segments = 2): THREE.BufferGeometry {
+  return new RoundedBoxGeometry(w, h, d, segments, Math.min(r, Math.min(w, h, d) / 2 - 1e-4));
+}
+
+/**
+ * A body of revolution around the X axis (the rocket's axis): fuselages, nozzles, tanks, domes.
+ * `profile` lists [x, radius] pairs from tail to nose. Repeat a point to get a crisp edge
+ * there; otherwise the surface is smooth.
+ */
+export function lathe(profile: readonly (readonly [number, number])[], segments = 16): THREE.BufferGeometry {
+  const pts = profile.map(([x, r]) => new THREE.Vector2(Math.max(r, 0), x));
+  // LatheGeometry spins around Y: its "height" is our x. Turn it so the axis is X.
+  const geo = new THREE.LatheGeometry(pts, segments);
+  geo.rotateZ(-Math.PI / 2);
+  return geo;
+}
+
+/** A cylinder along the X axis. */
+export function tube(radiusTail: number, radiusNose: number, length: number, segments = 14, open = false): THREE.BufferGeometry {
+  return new THREE.CylinderGeometry(radiusNose, radiusTail, length, segments, 1, open).rotateZ(-Math.PI / 2);
+}
+
+/** A cylinder standing upright (Y axis): poles, towers, trunks. */
+export function post(radiusTop: number, radiusBottom: number, height: number, segments = 10): THREE.BufferGeometry {
+  return new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments).translate(0, height / 2, 0);
+}
+
+export function ball(radius: number, wide = 14, tall = 10): THREE.BufferGeometry {
+  return new THREE.SphereGeometry(radius, wide, tall);
+}
+
+/** A capsule along the X axis. */
+export function pill(radius: number, length: number, segments = 12): THREE.BufferGeometry {
+  return new THREE.CapsuleGeometry(radius, Math.max(length - radius * 2, 0.001), 5, segments).rotateZ(-Math.PI / 2);
+}
+
+export function donut(radius: number, thickness: number, around = 28, across = 10): THREE.BufferGeometry {
+  return new THREE.TorusGeometry(radius, thickness, across, around);
+}
+
+/**
+ * A flat part with thickness and a bevelled edge: fins, wings, panels, signs. `outline` lists
+ * [x, y] corners; the slab is centred on z = 0 and `thickness` deep. Never thinner than 0.04.
+ */
+export function slab(outline: readonly (readonly [number, number])[], thickness: number, bevel = thickness * 0.35): THREE.BufferGeometry {
+  const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  const depth = Math.max(thickness - bevel * 2, 0.01);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 6 });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
+/** A slab whose outline is a smooth closed curve through the given points (rounded wings, leaves, clouds). */
+export function softSlab(points: readonly (readonly [number, number])[], thickness: number, bevel = thickness * 0.35, detail = 5): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'catmullrom', 0.5);
+  const shape = new THREE.Shape(curve.getPoints(points.length * detail).map((p) => new THREE.Vector2(p.x, p.y)));
+  const depth = Math.max(thickness - bevel * 2, 0.01);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
+/** A cone standing upright with a rounded tip feel (few segments = a stylised tree or peak). */
+export function cone(radius: number, height: number, segments = 8): THREE.BufferGeometry {
+  return new THREE.ConeGeometry(radius, height, segments).translate(0, height / 2, 0);
+}
+
+/** A lumpy rock or boulder: a low-poly ball pushed around by seeded noise, then faceted. */
+export function rock(radius: number, seed: number, detail = 1): THREE.BufferGeometry {
+  const geo = new THREE.IcosahedronGeometry(radius, detail);
+  const pos = geo.getAttribute('position');
+  const p = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    const h = Math.sin(p.x * 12.9898 + p.y * 78.233 + p.z * 37.719 + seed * 1.37) * 43758.5453;
+    const n = (h - Math.floor(h)) * 2 - 1;
+    p.multiplyScalar(1 + n * 0.16);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  return facet(geo);
+}
+
+/** Counts triangles of everything under an object (for the budgets in docs/STYLE.md). */
+export function triangleCount(root: THREE.Object3D): number {
+  let n = 0;
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const g = mesh.geometry;
+    const count = g.index ? g.index.count / 3 : g.getAttribute('position').count / 3;
+    const inst = (mesh as unknown as THREE.InstancedMesh).isInstancedMesh ? (mesh as unknown as THREE.InstancedMesh).count : 1;
+    n += count * inst;
+  });
+  return Math.round(n);
+}
+
+/** Frees the geometries under an object (materials from toon()/glow() are shared: leave them). */
+export function disposeGeometries(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) mesh.geometry.dispose();
+  });
+}
+
+/**
+ * The style's standard paint job for one part: the colour, a touch lighter where the surface
+ * faces up and darker where it faces down, so parts have depth even in flat light.
+ * `amount` 0..1 is how strong that is (default 0.16).
+ */
+export function paintLit<T extends THREE.BufferGeometry>(geo: T, color: Hex, amount = 0.16): T {
+  const light = new THREE.Color(shade(color, amount));
+  const dark = new THREE.Color(shade(color, -amount * 1.25));
+  const base = new THREE.Color(color);
+  return paintBy(geo, (_p, n, out) => {
+    if (n.y >= 0) out.copy(base).lerp(light, n.y);
+    else out.copy(base).lerp(dark, -n.y);
+  });
+}

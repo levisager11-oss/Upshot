@@ -78,6 +78,8 @@ export interface CloudLayerSpec {
   /** Wind (m/s along +x). */
   wind: number;
   geometry: THREE.BufferGeometry;
+  /** A lighter version of the same shape, for Low quality. */
+  lite?: THREE.BufferGeometry;
 }
 
 export interface CloudLayer {
@@ -99,25 +101,35 @@ export interface CloudLayer {
 }
 
 /** A plump puff: a row of balls with a flattened base. Length 1 along x, about 0.45 tall. */
-export function puffGeometry(seed: number, balls = 6): THREE.BufferGeometry {
+export function puffGeometry(seed: number, balls = 6, detail = 2): THREE.BufferGeometry {
   const rng = createRng(seed);
   const parts: THREE.BufferGeometry[] = [];
+  /** x, y, z, radius of every ball, to drop the triangles hidden inside a neighbour. */
+  const spheres: number[] = [];
   for (let i = 0; i < balls; i++) {
     const u = balls === 1 ? 0.5 : i / (balls - 1);
     const middle = 1 - Math.abs(u - 0.5) * 2;
     const r = 0.13 + middle * 0.13 + rng.range(-0.02, 0.03);
-    const g = new THREE.IcosahedronGeometry(r, 2);
-    g.translate(-0.36 + u * 0.72 + rng.range(-0.03, 0.03), r * 0.55 + middle * 0.04 + rng.range(-0.01, 0.03), rng.range(-0.08, 0.08));
+    const g = new THREE.IcosahedronGeometry(r, detail);
+    const x = -0.36 + u * 0.72 + rng.range(-0.03, 0.03);
+    const y = r * 0.55 + middle * 0.04 + rng.range(-0.01, 0.03);
+    const z = rng.range(-0.08, 0.08);
+    g.translate(x, y, z);
+    spheres.push(x, y, z, r);
     parts.push(g);
   }
   // A second smaller row on top for a cauliflower crown.
   for (let i = 0; i < 2; i++) {
     const r = rng.range(0.1, 0.14);
-    const g = new THREE.IcosahedronGeometry(r, 2);
-    g.translate(rng.range(-0.18, 0.18), 0.34 + rng.range(0, 0.04), rng.range(-0.05, 0.05));
+    const g = new THREE.IcosahedronGeometry(r, detail);
+    const x = rng.range(-0.18, 0.18);
+    const y = 0.34 + rng.range(0, 0.04);
+    const z = rng.range(-0.05, 0.05);
+    g.translate(x, y, z);
+    spheres.push(x, y, z, r);
     parts.push(g);
   }
-  const merged = mergeSimple(parts);
+  const merged = dropHidden(mergeSimple(parts), spheres);
   // Flatten the belly: nothing below y = 0.03, and the normals there point down.
   const pos = merged.getAttribute('position') as THREE.BufferAttribute;
   const nor = merged.getAttribute('normal') as THREE.BufferAttribute;
@@ -132,6 +144,38 @@ export function puffGeometry(seed: number, balls = 6): THREE.BufferGeometry {
   }
   merged.computeBoundingSphere();
   return merged;
+}
+
+/** Removes the triangles that lie wholly inside another ball: nobody can see them. */
+function dropHidden(g: THREE.BufferGeometry, spheres: number[]): THREE.BufferGeometry {
+  const pos = g.getAttribute('position').array as Float32Array;
+  const nor = g.getAttribute('normal').array as Float32Array;
+  const inside = (i: number): number => {
+    // Bit mask of the balls this vertex is inside of (not counting the one it lies on).
+    let mask = 0;
+    for (let b = 0; b * 4 < spheres.length; b++) {
+      const dx = pos[i * 3] - spheres[b * 4];
+      const dy = pos[i * 3 + 1] - spheres[b * 4 + 1];
+      const dz = pos[i * 3 + 2] - spheres[b * 4 + 2];
+      const r = spheres[b * 4 + 3] * 0.97;
+      if (dx * dx + dy * dy + dz * dz < r * r) mask |= 1 << b;
+    }
+    return mask;
+  };
+  const keepP: number[] = [];
+  const keepN: number[] = [];
+  for (let t = 0; t < pos.length / 9; t++) {
+    if (inside(t * 3) & inside(t * 3 + 1) & inside(t * 3 + 2)) continue;
+    for (let k = t * 9; k < t * 9 + 9; k++) {
+      keepP.push(pos[k]);
+      keepN.push(nor[k]);
+    }
+  }
+  g.dispose();
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(keepP), 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(keepN), 3));
+  return out;
 }
 
 function mergeSimple(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {

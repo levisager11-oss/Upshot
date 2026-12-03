@@ -42,11 +42,11 @@ export function createSky(core: RenderCore, world: World): SkyView {
   core.scene.add(dome.mesh, stars.points);
 
   const deck = createCloudLayer(
-    { name: 'deck', count: 34, y: CLOUD_DECK.y, ySpread: 14, z0: -260, z1: -1500, size0: 70, size1: 160, flat: 1, wrap: 3600, fog: 0.85, opacity: 1, wind: 2.5, geometry: puffGeometry(11) },
+    { name: 'deck', count: 34, y: CLOUD_DECK.y, ySpread: 14, z0: -260, z1: -1500, size0: 70, size1: 160, flat: 1, wrap: 3600, fog: 0.85, opacity: 1, wind: 2.5, geometry: puffGeometry(11), lite: puffGeometry(11, 6, 1) },
     101,
   );
   const high = createCloudLayer(
-    { name: 'high', count: 22, y: CLOUD_DECK.high, ySpread: 25, z0: -200, z1: -1800, size0: 160, size1: 320, flat: 0.32, wrap: 4800, fog: 0.7, opacity: 0.7, wind: 5, geometry: puffGeometry(57, 8) },
+    { name: 'high', count: 22, y: CLOUD_DECK.high, ySpread: 25, z0: -200, z1: -1800, size0: 160, size1: 320, flat: 0.32, wrap: 4800, fog: 0.7, opacity: 0.7, wind: 5, geometry: puffGeometry(57, 8), lite: puffGeometry(57, 8, 1) },
     202,
   );
   const far = createCloudLayer(
@@ -123,6 +123,8 @@ export function createSky(core: RenderCore, world: World): SkyView {
       const camX = core.camera.position.x;
       for (const l of layers) {
         if (!l.mesh.visible) continue;
+        const shape = lowQ && l.spec.lite ? l.spec.lite : l.spec.geometry;
+        if (l.mesh.geometry !== shape) l.mesh.geometry = shape;
         const c = l.uniforms;
         c.uLight.value.copy(tmp);
         c.uShade.value.setHex(pal.cloudShade);

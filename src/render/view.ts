@@ -234,6 +234,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       pickups.root.visible = !!field;
       if (field) pickups.sync(field.visible(range.x0, range.x1), frameInfo);
       spaceport.root.visible = Math.abs(pose.x - DOCK_X) < core.quality.params.drawDistance + 600;
+      catapult.root.visible = pose.x < START_X + 900;
       if (spaceport.root.visible) spaceport.update(step, time);
       if (rocket) {
         rocketHolder.updateMatrixWorld(true);

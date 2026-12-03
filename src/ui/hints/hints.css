@@ -16,6 +16,7 @@
   flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   background: var(--tone); border: 3px solid #0a0e2e; color: #0a0e2e; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45);
 }
+.hint__glyph { display: grid; }
 .hint__icon svg { width: 22px; height: 22px; }
 .hint__text { text-wrap: balance; }
 .hint.hint-in { animation: hint-in 0.5s var(--pop) both; }

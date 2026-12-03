@@ -256,7 +256,8 @@ export function createResults(deps: UiDeps): Screen {
             if (!d.hints.includes('shop')) d.hints.push('shop');
           });
         }
-        if (input.device !== 'touch') again.focus({ preventScroll: true });
+        // After this key press is over, or Enter would press the button it just landed on.
+        if (input.device !== 'touch') requestAnimationFrame(() => { if (shown) again.focus({ preventScroll: true }); });
         insets();
       },
     });

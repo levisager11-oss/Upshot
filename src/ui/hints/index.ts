@@ -30,7 +30,14 @@ const SHOW_FOR = 5;
 export function createHints(deps: UiDeps): Screen {
   const { bus, game, store, input } = deps;
 
+  // One icon per tip, built once; showing a tip only switches which one is visible.
+  const iconEls = new Map<HintId, HTMLElement>();
   const icon = h('span', { class: 'hint__icon' });
+  for (const id of Object.keys(ICON) as HintId[]) {
+    const i = h('span', { class: 'hint__glyph u-hidden', html: ICON[id] });
+    iconEls.set(id, i);
+    icon.append(i);
+  }
   const text = document.createTextNode('');
   const el = h('div', { class: 'hint u-hidden', role: 'status' }, icon, h('span', { class: 'hint__text' }, text));
   deps.root.append(el);
@@ -66,7 +73,7 @@ export function createHints(deps: UiDeps): Screen {
     current = id;
     left = SHOW_FOR;
     text.data = HINTS[id]!(input.device);
-    icon.innerHTML = ICON[id];
+    for (const [k, i] of iconEls) show(i, k === id);
     el.dataset.tone = TONE[id];
     el.classList.remove('is-out');
     place();

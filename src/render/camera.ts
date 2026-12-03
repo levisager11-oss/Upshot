@@ -86,7 +86,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         want.oy = -3;
         want.nx = portrait ? 0 : 0.18;
         want.ny = portrait ? 0.12 : 0.05;
-        want.span = (portrait ? 30 : 34) * (1 + Math.sin(t * 0.11) * 0.03 * drift);
+        want.span = (portrait ? 21 : 25) * (1 + Math.sin(t * 0.11) * 0.03 * drift);
         break;
       }
       case 'shop': {
@@ -107,7 +107,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         want.oy = portrait ? 14 : 9;
         want.nx = 0;
         want.ny = 0;
-        want.span = (portrait ? 44 : 46) * screen;
+        want.span = (portrait ? 40 : 42) * Math.min(screen, 1.25);
         break;
       }
       case 'flight':
@@ -135,16 +135,16 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
           const tanShort = portrait ? tanY * core.size.aspect : tanY;
           const below = Math.max(0.2, 1 + want.ny);
           const needed = ((above + 6) / (below * tanY)) * tanShort * 2;
-          want.span = Math.max(span, Math.min(needed, span * 1.5));
+          want.span = Math.max(span, Math.min(needed, 58 * screen));
           // Soften the bumps of skips: the camera's height follows a little behind.
           want.oy = clamp(smoothY - r.y, -0.06 * want.span, 0.06 * want.span);
         } else {
           // Results: settle around where the rocket stopped, drifting slowly.
           want.yaw = (30 + Math.sin(t * 0.12) * 4 * drift) * DEG;
           want.pitch = lerp(9, 20, smoothstep(40, 700, above)) * DEG;
-          want.nx = 0;
-          want.ny = portrait ? -0.2 : -0.12;
-          want.span = Math.max(36, Math.min(above * 0.8, 200)) * screen;
+          want.nx = portrait ? 0 : -0.4;
+          want.ny = portrait ? -0.5 : -0.4;
+          want.span = Math.max(34, Math.min(above * 0.8, 200)) * Math.min(screen, 1.3);
         }
         break;
       }
@@ -208,12 +208,12 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     const fog = core.scene.fog as THREE.Fog | null;
     if (fog) {
       const height = Math.max(0, cam.position.y - frame.world.groundHeight(cam.position.x));
-      fog.near = depth * 1.1 + 80 + height * 0.3;
+      fog.near = depth * 1.1 + 120 + height * 0.3;
       fog.far = fog.near + 900 + height * 1.4;
     }
   };
 
-  return {
+  const rig: CameraRig & CameraRigExtras = {
     get mode() {
       return mode;
     },
@@ -299,4 +299,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
       return { x0: x0 - margin, x1: x1 + margin };
     },
   };
+  // Test handle: browser checks reach the rig through `__upshot.core.cameraRig`.
+  Object.defineProperty(core, 'cameraRig', { value: rig, configurable: true });
+  return rig;
 }

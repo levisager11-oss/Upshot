@@ -58,10 +58,13 @@ function start(): void {
 
   game.openMenu();
 
+  // Testing aid: ?slow=0.2 runs everything at a fifth of the speed.
+  const slow = Math.min(4, Math.max(0.02, Number(params.get('slow') ?? 1) || 1));
+  const audioFrame: Parameters<typeof audio.update>[0] = { dt: 0, phase: game.phase, paused: false, flight: null, region: world.regionAt(0) };
   let last = performance.now();
   let acc = 0;
   const frame = (now: number): void => {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.min(0.1, (now - last) / 1000) * slow;
     last = now;
     acc += dt;
     let steps = 0;
@@ -73,7 +76,12 @@ function start(): void {
     if (steps === 6) acc = 0;
     const s = game.flight();
     const inFlight = !!s && (game.phase === 'flight' || game.phase === 'results' || game.phase === 'ending');
-    audio.update({ dt, phase: game.phase, paused: game.paused, flight: inFlight ? s : null, region: world.regionAt(inFlight && s ? s.x : 0) });
+    audioFrame.dt = dt;
+    audioFrame.phase = game.phase;
+    audioFrame.paused = game.paused;
+    audioFrame.flight = inFlight ? s : null;
+    audioFrame.region = world.regionAt(inFlight && s ? s.x : 0);
+    audio.update(audioFrame);
     ui.update(dt);
     view.frame(dt, acc / SIM_DT);
     requestAnimationFrame(frame);

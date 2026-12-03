@@ -85,8 +85,13 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   let spin = 0;
   let time = 0;
 
+  /* The arm needs about three frames to swing up, so it is let go that much before the flight
+   * begins: the rocket rides the cradle up and leaves it at the top instead of jumping there. */
+  const SWING_LEAD = 0.05;
+  let swung = false;
   bus.on('launch:fire', () => {
-    catapult.fire();
+    if (!swung) catapult.fire();
+    swung = true;
     camera.shake(0.5);
   });
   bus.on('skip', (e) => camera.shake(Math.min(0.6, e.speed / 200)));
@@ -95,6 +100,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
     camera.setMode(CAMERA_MODE[to] ?? 'menu');
     if (to === 'launch' || to === 'menu' || to === 'shop') {
       catapult.reset();
+      swung = false;
       vfx.clear();
       spin = 0;
       if (from === 'results' || from === 'ending') chunks.warm(START_X);
@@ -145,6 +151,10 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         catapult.setTension(launch.state.stage === 'power' ? launch.state.power : launch.result()?.power ?? launch.state.power);
         const a = launch.state.stage === 'power' ? 0.5 : launch.state.angle;
         catapult.setAngle(lerp(0.35, 1.22, a));
+        if (!swung && game.fireIn > 0 && game.fireIn <= SWING_LEAD) {
+          swung = true;
+          catapult.fire();
+        }
       }
       catapult.update(step);
 

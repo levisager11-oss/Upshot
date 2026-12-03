@@ -241,6 +241,14 @@ export const city: SceneryProvider = {
         kit.solid.box(xm, WATER_Y - 2, bz, 24, g - WATER_Y + 2.9, 1.6, stone, stoneTop, stone);
       }
     }
+    // Where the river starts or ends (toward the region's borders): a quay wall closes it.
+    for (let x = spec.x0; x < spec.x1; x += 6) {
+      if (riverOn(x) === riverOn(x + 6)) continue;
+      const ex = riverOn(x) ? x + 6 : x;
+      const g = gy(ex, BANK_NEAR + 3);
+      kit.solid.box(ex, WATER_Y - 2, (BANK_NEAR + BANK_FAR) / 2, 2.4, g - WATER_Y + 2.9, BANK_NEAR - BANK_FAR + 1.6, stone, stoneTop, stone);
+      for (const z of [BANK_NEAR - 12, (BANK_NEAR + BANK_FAR) / 2, BANK_FAR + 12]) streetLamp(kit, ex + (riverOn(x) ? 2 : -2), g, z, 6.5, 0, near, postCol);
+    }
     for (let x = spec.x0 + 9; x < spec.x1; x += 30) {
       if (!riverOn(x) || isWet(world, x) || fadeAt(x) < 0.4) continue;
       const g = gy(x, BANK_NEAR + 3);
@@ -372,6 +380,7 @@ export const city: SceneryProvider = {
         const x = spec.x0 + (240 * (i + rng.range(0.1, 0.9))) / count;
         const z = -rng.range(zMin, zMax);
         if (bay && x > bay.x0 - 25 && x < bay.x1 + 25 && z > -440) continue;
+        if (rng.next() > fadeAt(x) + 0.25) continue;
         const f = 0.35 + 0.65 * fadeAt(x);
         const h = rng.range(hMin, hMax) * f;
         const w = rng.range(18, 34);
@@ -656,7 +665,7 @@ function parkTree(kit: Kit, rng: Rng, x: number, y: number, z: number, col: numb
 
 let blobGeo: THREE.BufferGeometry | null = null;
 function blob(): THREE.BufferGeometry {
-  blobGeo ??= markShared(new THREE.IcosahedronGeometry(1, 1).toNonIndexed());
+  blobGeo ??= markShared(new THREE.IcosahedronGeometry(1, 1));
   if (!blobGeo.getAttribute('normal')) blobGeo.computeVertexNormals();
   return blobGeo;
 }

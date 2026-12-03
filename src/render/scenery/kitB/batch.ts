@@ -46,9 +46,11 @@ const UR = 0.4;
 let unitBox: { p: Float32Array; n: Float32Array } | null = null;
 function unitRoundedBox(): { p: Float32Array; n: Float32Array } {
   if (unitBox) return unitBox;
-  const g = new RoundedBoxGeometry(2, 2, 2, 1, UR).toNonIndexed();
+  const r = new RoundedBoxGeometry(2, 2, 2, 1, UR);
+  const g = r.index ? r.toNonIndexed() : r;
   unitBox = { p: (g.getAttribute('position').array as Float32Array).slice(), n: (g.getAttribute('normal').array as Float32Array).slice() };
   g.dispose();
+  r.dispose();
   return unitBox;
 }
 

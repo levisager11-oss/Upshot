@@ -61,7 +61,7 @@ function groundStyle(spec: ChunkSpec): GroundStyle {
       } else if (z > 0 && z < 42) out.copy(dark).lerp(ground, 0.35);
       else {
         // Scrub land in the dark: blue-violet with a touch of green.
-        out.copy(dark).lerp(c3.setHex(0x2f5a6a), 0.3 + noise1(x / 40 + z / 60, 7) * 0.1);
+        out.copy(dark).lerp(c3.setHex(0x2f5a6a), 0.12 + noise1(x / 40 + z / 60, 7) * 0.08);
         out.lerp(ground, smoothstep(-700, -2000, z) * 0.3);
       }
     },
@@ -144,6 +144,17 @@ export const spaceportZone: SceneryProvider = {
       if (isWet(world, x)) continue;
       kit.solid.rectY(x + 3, gy(x, -31) + 0.05, -31, 6, 0.5, yellow);
       kit.solid.rectY(x + 6, gy(x, -61) + 0.05, -61, 12, 0.35, paintW);
+      // Blue taxiway lights along the taxi line.
+      if (x % 36 === 0 && !blocked(x, -33)) kit.light(x, gy(x, -33) + 0.3, -33, 1.8, mix(kit.col(x, 'lamp'), 0x5f7fff, 0.6), 0, -1, 0.9);
+    }
+    // Parking boxes with hazard stripes along the apron.
+    for (let x = Math.ceil(spec.x0 / 48) * 48 + 8; x < spec.x1 - 20; x += 48) {
+      if (isWet(world, x) || blocked(x, -48, 10)) continue;
+      const g = gy(x, -48) + 0.05;
+      kit.solid.rectY(x, g, -40, 18, 0.4, yellow);
+      kit.solid.rectY(x - 9, g, -48, 0.4, 16, yellow);
+      kit.solid.rectY(x + 9, g, -48, 0.4, 16, yellow);
+      for (let k = 0; k < 4; k++) kit.solid.rectY(x - 6 + k * 4, g + 0.01, -54, 2, 2, k % 2 ? paintW : yellow);
     }
 
     /* ── Far: low hills and launch gantries with rockets on their pads ── */
@@ -240,7 +251,7 @@ export const spaceportZone: SceneryProvider = {
       dishAt(tx - 70, -240, 3.2);
       for (let i = 0; i < 4; i++) {
         const x = spec.x0 + 20 + i * 18;
-        if (fadeAt(x) > 0.5) sphereTank(kit, x, gy(x, -95), -95 - (i % 2) * 18, 7, nc);
+        if (fadeAt(x) > 0.5) sphereTank(kit, x, gy(x, -95), -95 - (i % 2) * 18, 5.5, nc);
       }
       trucksAlong(kit.count(3, 2), 40, 70);
       masts(2);

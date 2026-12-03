@@ -237,7 +237,7 @@ export function neon(kit: Kit, x: number, y: number, z: number, size: number, co
 export function streetLamp(kit: Kit, x: number, y: number, z: number, h: number, dir: number, c: CityColors, post: number): void {
   const p = c1.setHex(post);
   kit.solid.box(x, y, z, 0.4, h, 0.4, p);
-  kit.solid.box(x, y + h - 0.3, z + dir * 0.9, 0.35, 0.35, 2.0, p);
+  if (dir !== 0) kit.solid.box(x, y + h - 0.3, z + dir * 0.9, 0.35, 0.35, 2.0, p);
   kit.lit.box(x, y + h - 0.75, z + dir * 1.7, 0.8, 0.45, 0.8, c2.setHex(c.warm));
   kit.light(x, y + h - 0.9, z + dir * 1.7, 5.5, c.warm, 0, -1, 0.85);
 }

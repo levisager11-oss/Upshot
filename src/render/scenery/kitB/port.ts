@@ -124,7 +124,7 @@ export function sphereTank(kit: Kit, x: number, y: number, z: number, r: number,
   const band = new THREE.Color(c.orange);
   kit.add(paintBy(g, (p, n, out) => {
     out.copy(white).lerp(c1.setHex(c.wallTop), Math.max(0, -n.y) * 0.5);
-    if (Math.abs(p.y - (y + r * 1.25)) < r * 0.09) out.copy(band);
+    if (Math.abs(p.y - (y + r * 1.25)) < r * 0.16) out.copy(band);
   }));
 }
 

@@ -2,6 +2,7 @@
 // its look with the upgrade tracks at levels 1, 4, 7 and 10 (common.ts).
 import type { BodyId, Levels } from '../../../core/types';
 import type { RocketModel } from '../../contracts';
+import { buildAnvil } from './anvil';
 import { buildDart } from './dart';
 import { buildKite } from './kite';
 import { buildPebble } from './pebble';
@@ -12,7 +13,7 @@ const BUILDERS: Record<BodyId, (levels: Levels) => RocketModel> = {
   kite: buildKite,
   dart: buildDart,
   pebble: buildPebble,
-  anvil: buildTinCan,
+  anvil: buildAnvil,
 };
 
 export function buildRocket(body: BodyId, levels: Levels): RocketModel {

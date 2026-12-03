@@ -74,9 +74,9 @@ export function porthole(p: Parts, x: number, y: number, z: number, side: number
   // Built facing +z at the origin, then mirrored to the side and tipped up by `tilt`.
   const rot: [number, number, number] = [-side * tilt, side < 0 ? Math.PI : 0, 0];
   const put = (g: THREE.BufferGeometry, dz: number): THREE.BufferGeometry => place(place(g, { at: [0, 0, dz] }), { rot, at: [x, y, z] });
-  p.lit(put(donut(r * 1.1, r * 0.28, 14, 5), 0), trim);
-  p.lit(put(place(ball(r, 10, 6), { scale: [1, 1, 0.35] }), -0.03), ACCENT.glass, 0.3);
-  p.lit(put(place(ball(r * 0.3, 5, 4), { scale: [1, 1, 0.3], at: [-r * 0.3, r * 0.38, 0] }), r * 0.3 - 0.035), 0xffffff, 0);
+  p.lit(put(donut(r * 1.1, r * 0.28, 12, 4), 0), trim);
+  p.lit(put(place(ball(r, 8, 4), { scale: [1, 1, 0.35] }), -0.03), ACCENT.glass, 0.3);
+  p.lit(put(place(ball(r * 0.3, 4, 3), { scale: [1, 1, 0.3], at: [-r * 0.3, r * 0.38, 0] }), r * 0.3 - 0.035), 0xffffff, 0);
 }
 
 /** Where a bell is hot: the glowing disc inside it. */
@@ -102,8 +102,8 @@ export function bell(p: Parts, x: number, y: number, z: number, r: number, l: nu
     [0.07, r * 0.6],
   ];
   const rot: [number, number, number] = [0, tilt[1], tilt[0]];
-  p.lit(place(lathe(profile, 14), { rot, at: [x, y, z] }), ACCENT.dark, 0.3);
-  const ring = place(donut(r * 0.99, Math.max(0.025, r * 0.09), 14, 4), { rot: AROUND_X });
+  p.lit(place(lathe(profile, 12), { rot, at: [x, y, z] }), ACCENT.dark, 0.3);
+  const ring = place(donut(r * 0.99, Math.max(0.025, r * 0.09), 12, 4), { rot: AROUND_X });
   p.lit(place(place(ring, { at: [-l + 0.01, 0, 0] }), { rot, at: [x, y, z] }), rim);
   // The hot disc sits deep in the bell (tilted bells are small burners: close enough).
   return { x: x - l * 0.55 + 0.01, y: y - Math.sin(tilt[0]) * l * 0.5, z: z + Math.sin(tilt[1]) * l * 0.5, r: r * 0.56 };
@@ -113,7 +113,7 @@ export function bell(p: Parts, x: number, y: number, z: number, r: number, l: nu
 export function tank(p: Parts, x: number, y: number, z: number, r: number, l: number, color: Hex, band: Hex, strap: Hex | null): void {
   p.lit(place(pillLow(r, l), { at: [x, y, z] }), color);
   p.lit(place(lathe([[-0.09, r + 0.012], [0.09, r + 0.012]], 12), { at: [x, y, z] }), band);
-  if (strap !== null) for (const dx of [-l * 0.3, l * 0.3]) p.lit(place(donut(r + 0.012, 0.026, 12, 4), { rot: AROUND_X, at: [x + dx, y, z] }), strap);
+  if (strap !== null) for (const dx of [-l * 0.3, l * 0.3]) p.lit(place(donut(r + 0.012, 0.026, 10, 4), { rot: AROUND_X, at: [x + dx, y, z] }), strap);
 }
 
 /** A capsule along X with fewer rings than `pill` (small things at play size need few). */
@@ -160,7 +160,7 @@ export function finish(p: Parts, f: Finish): RocketModel {
   const big: number[] = [];
   for (const h of f.hot) {
     for (const [k, c, dx] of [[1, flame, 0], [0.5, core, -0.012]] as const) {
-      const g = new THREE.CircleGeometry(h.r * k, 14).rotateY(-Math.PI / 2);
+      const g = new THREE.CircleGeometry(h.r * k, 12).rotateY(-Math.PI / 2);
       g.deleteAttribute('uv');
       const pos = g.getAttribute('position');
       const col = new Float32Array(pos.count * 3);

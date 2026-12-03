@@ -191,6 +191,7 @@ export function buildWater(kit: Kit, areas: WaterArea[], paint: (x: number, z: n
     const sx = Math.max(1, Math.ceil(w / 16));
     const sz = Math.max(1, Math.ceil(d / 40));
     const geo = new THREE.PlaneGeometry(w, d, sx, sz).rotateX(-Math.PI / 2);
+    geo.deleteAttribute('normal');
     geo.translate(a.x0 + w / 2, a.y ?? WATER_Y, (a.zNear + a.zFar) / 2);
     const p = geo.getAttribute('position');
     const cols = new Float32Array(p.count * 3);
@@ -199,6 +200,7 @@ export function buildWater(kit: Kit, areas: WaterArea[], paint: (x: number, z: n
       cols.set([c.r, c.g, c.b], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.count * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     geo.deleteAttribute('uv');
     parts.push(geo.toNonIndexed());
     geo.dispose();

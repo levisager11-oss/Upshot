@@ -75,6 +75,29 @@ export class Batch {
     this.c.push3(r, g, b);
   }
 
+  /**
+   * A soft pool of light lying flat at y: bright in the middle, fading to nothing at radius r
+   * (for additive batches: black adds nothing). sx/sz stretch it (reflections on water).
+   */
+  pool(x: number, y: number, z: number, r: number, col: THREE.Color, sx = 1, sz = 1, seg = 10): void {
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2;
+      const a1 = ((i + 1) / seg) * Math.PI * 2;
+      this.vtx(x, y, z, 0, 1, 0, col.r, col.g, col.b);
+      this.vtx(x + Math.cos(a1) * r * sx, y, z + Math.sin(a1) * r * sz, 0, 1, 0, 0, 0, 0);
+      this.vtx(x + Math.cos(a0) * r * sx, y, z + Math.sin(a0) * r * sz, 0, 1, 0, 0, 0, 0);
+    }
+  }
+
+  /** A flat disc facing +z (clock faces, portholes), one colour. */
+  discZ(x: number, y: number, z: number, r: number, col: THREE.Color, seg = 12): void {
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2;
+      const a1 = ((i + 1) / seg) * Math.PI * 2;
+      this.tri(x, y, z, x + Math.cos(a0) * r, y + Math.sin(a0) * r, z, x + Math.cos(a1) * r, y + Math.sin(a1) * r, z, 0, 0, 1, col);
+    }
+  }
+
   /** One triangle with a given normal (counter-clockwise seen from the front). */
   tri(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, nx: number, ny: number, nz: number, col: THREE.Color): void {
     this.vtx(ax, ay, az, nx, ny, nz, col.r, col.g, col.b);

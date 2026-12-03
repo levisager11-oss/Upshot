@@ -125,7 +125,7 @@ export class Kit {
       geo.computeBoundingSphere();
       const pts = new THREE.Points(geo, lightsMaterial());
       pts.renderOrder = 6;
-      pts.onBeforeRender = setPointScale;
+      pts.onBeforeRender = pointScaleHook;
       g.add(named(pts, 'lights'));
     }
     if (this.anims.length) g.userData.anims = this.anims;
@@ -140,7 +140,7 @@ function named<T extends THREE.Object3D>(o: T, name: string): T {
 
 const bufSize = new THREE.Vector2();
 /** Point sizes are in metres: the shader needs the screen's height in pixels per unit of depth. */
-function setPointScale(this: THREE.Points, renderer: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera): void {
+export function pointScaleHook(this: THREE.Points, renderer: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera): void {
   const mat = this.material as THREE.ShaderMaterial;
   renderer.getDrawingBufferSize(bufSize);
   const fov = (camera as THREE.PerspectiveCamera).fov ?? 45;

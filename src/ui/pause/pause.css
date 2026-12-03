@@ -1,0 +1,33 @@
+/* Pause: one tilted sticker in the middle, the flight frozen behind a blue veil. */
+.pz { align-items: center; justify-content: center; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.pz-card {
+  width: min(340px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+  padding: 34px 20px 16px; transform: rotate(-1.5deg); text-align: center;
+}
+.pz-card.pz-in { animation: pz-in 0.45s var(--pop) both; }
+@keyframes pz-in { from { opacity: 0; transform: translateY(-50px) rotate(-8deg) scale(0.85); } to { opacity: 1; transform: rotate(-1.5deg); } }
+.pz-badge {
+  position: absolute; left: 50%; top: -30px; width: 58px; height: 58px; margin-left: -29px; border-radius: 50%;
+  display: grid; place-items: center; background: linear-gradient(#b7f1ff, #5cc6e8); color: #0b2a4a;
+  border: 3px solid #0a0e2e; box-shadow: 0 4px 0 #0a0e2e; transform: rotate(8deg);
+}
+.pz-badge svg { width: 26px; height: 26px; stroke-width: 3.6; }
+.pz-title { font-size: clamp(40px, 11vmin, 56px); transform: rotate(-2deg); margin: 2px 0 4px; }
+.pz-resume { width: 100%; }
+.pz-row { display: flex; gap: 10px; justify-content: center; }
+.pz-round.u-btn { width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 3px solid #0a0e2e; background: linear-gradient(#3a468c, #252e6c); box-shadow: 0 4px 0 #0a0e2e; }
+.pz-round.u-btn svg { width: 26px; height: 26px; }
+.pz-row--end .u-btn { flex: 1; border: 3px solid #0a0e2e; box-shadow: 0 4px 0 #0a0e2e; font-size: 16px; }
+.pz-give.u-btn { background: linear-gradient(#5a3a6e, #3f2758); color: #ffc7b8; }
+.pz-menu.u-btn { background: linear-gradient(#3a468c, #252e6c); }
+.pz-keys { margin: 2px 0 0; font-size: 14px; color: var(--text-dim); font-weight: 600; }
+@media (hover: none) { .pz-keys { display: none; } }
+@media (max-height: 460px) {
+  .pz-card { width: min(520px, 100%); display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 26px 18px 14px; gap: 10px 14px; }
+  .pz-title { grid-column: 1; grid-row: 1; }
+  .pz-resume { grid-column: 2; grid-row: 1; }
+  .pz-row { grid-row: 2; }
+  .pz-keys { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .pz-card.pz-in { animation: none; } }
+html[data-reduce-motion] .pz-card.pz-in { animation: none; }

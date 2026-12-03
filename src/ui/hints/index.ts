@@ -1,6 +1,152 @@
-// STAND-IN (package 12 replaces this folder). Keeps the contract: createHints(deps): Screen.
+/**
+ * One-line tips that appear the first time they matter and never again (remembered in the save).
+ * At most one at a time, placed away from the rocket, gone after a few seconds or once done.
+ * The shop tip lives on the results screen, next to the Shop button.
+ */
+import './hints.css';
+import type { LayerId } from '../../core/types';
+import { HINTS } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
+import { h, pop, show } from '../kit/dom';
+import { icons } from '../kit/icons';
 
-export function createHints(_deps: UiDeps): Screen {
-  return {};
+type HintId = 'power' | 'angle' | 'tilt' | 'boost' | 'fuel' | 'mid' | 'high' | 'skip';
+
+const ICON: Record<HintId, string> = {
+  power: icons.flame,
+  angle: icons.up,
+  tilt: icons.rocket,
+  boost: icons.flame,
+  fuel: icons.fuel,
+  mid: icons.up,
+  high: icons.star,
+  skip: icons.down,
+};
+const TONE: Record<HintId, string> = { power: 'hot', angle: 'sky', tilt: 'sky', boost: 'hot', fuel: 'fuel', mid: 'mid', high: 'high', skip: 'sky' };
+
+/** Seconds a tip stays up. */
+const SHOW_FOR = 5;
+
+export function createHints(deps: UiDeps): Screen {
+  const { bus, game, store, input } = deps;
+
+  const icon = h('span', { class: 'hint__icon' });
+  const text = document.createTextNode('');
+  const el = h('div', { class: 'hint u-hidden', role: 'status' }, icon, h('span', { class: 'hint__text' }, text));
+  deps.root.append(el);
+
+  let current: HintId | null = null;
+  let left = 0;
+  let pending: HintId | null = null;
+  let idleBoost = 0;
+  let tiltTimer = 0;
+
+  const seen = (id: HintId): boolean => store.get().hints.includes(id);
+
+  const place = (): void => {
+    // Two spots: high under the HUD, or lower in the middle. Take the one farther from the rocket.
+    const vh = window.innerHeight;
+    const top = Math.max(vh * 0.27, 150);
+    const low = vh * 0.6;
+    let y = game.phase === 'launch' ? vh * 0.2 : top;
+    const s = game.flight();
+    if (game.phase === 'flight' && s) {
+      const p = game.project(s.x, s.y);
+      if (p && Math.abs(p.y - top) < 90) y = Math.abs(p.y - low) > Math.abs(p.y - top) ? low : top;
+    }
+    el.style.top = `${Math.round(y)}px`;
+  };
+
+  const showHint = (id: HintId): void => {
+    if (seen(id)) return;
+    if (current) {
+      if (current !== id) pending = id;
+      return;
+    }
+    current = id;
+    left = SHOW_FOR;
+    text.data = HINTS[id]!(input.device);
+    icon.innerHTML = ICON[id];
+    el.dataset.tone = TONE[id];
+    el.classList.remove('is-out');
+    place();
+    show(el, true);
+    pop(el, 'hint-in');
+    store.update((d) => {
+      if (!d.hints.includes(id)) d.hints.push(id);
+    });
+  };
+
+  const done = (id: HintId): void => {
+    if (pending === id) pending = null;
+    if (current !== id) return;
+    hide();
+  };
+
+  const hide = (): void => {
+    if (!current) return;
+    current = null;
+    el.classList.add('is-out');
+    window.setTimeout(() => {
+      if (!current) show(el, false);
+    }, 260);
+  };
+
+  bus.on('phase', ({ to }) => {
+    pending = null;
+    idleBoost = 0;
+    tiltTimer = 0;
+    if (current) {
+      current = null;
+      show(el, false);
+    }
+    if (to === 'launch' && !seen('power')) showHint('power');
+  });
+  bus.on('launch:tap', ({ bar }) => {
+    if (bar === 'power') {
+      done('power');
+      showHint('angle');
+    } else done('angle');
+  });
+  bus.on('boost', ({ on }) => {
+    if (on) done('boost');
+  });
+  bus.on('pickup', ({ kind }) => {
+    if (kind === 'fuel') done('fuel');
+  });
+  bus.on('layer', ({ to }: { to: LayerId }) => {
+    if (to === 'mid') showHint('mid');
+    else if (to === 'high') showHint('high');
+  });
+  bus.on('skip', () => showHint('skip'));
+  bus.on('tumble', () => showHint('skip'));
+  bus.on('pause', ({ paused }) => el.classList.toggle('is-paused', paused));
+  input.onDevice((d) => {
+    if (current) text.data = HINTS[current]!(d);
+  });
+
+  return {
+    update(dt) {
+      if (game.paused) return;
+      if (current) {
+        left -= dt;
+        if (left <= 0) hide();
+      } else if (pending && game.phase === 'flight') {
+        const id = pending;
+        pending = null;
+        showHint(id);
+      }
+      if (game.phase !== 'flight') return;
+      const s = game.flight();
+      if (!s || s.ended) return;
+      // Tilt: right after the catapult lets go.
+      tiltTimer += dt;
+      if (tiltTimer > 0.6 && !current && !seen('tilt')) showHint('tilt');
+      // Boost: in the air with fuel, not boosting for a moment.
+      idleBoost = !s.grounded && s.fuel > 0 && !s.boosting ? idleBoost + dt : 0;
+      if (idleBoost > 1.4 && !current && seen('tilt') && !seen('boost')) showHint('boost');
+      // Fuel: the first time it runs low.
+      if (s.fuelCapacity > 0 && s.fuel > 0 && s.fuel / s.fuelCapacity < 0.25 && !seen('fuel') && !current) showHint('fuel');
+    },
+  };
 }

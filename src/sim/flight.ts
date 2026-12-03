@@ -1,24 +1,106 @@
-// STAND-IN (package 1 replaces this file). Keeps the contract: createFlightSim(config): FlightSim.
-// Simple ballistic flight with thrust and drag; any touchdown slides to a stop.
-import { CEILING, LAYER_HIGH, layerAt } from '../core/constants';
+/**
+ * Flight physics: an arcade glider with a rocket engine. Keeps the contract
+ * createFlightSim(config): FlightSim.
+ *
+ * Each step: gravity; thrust along the nose while boosting (fading above LAYER_HIGH to nothing at
+ * CEILING); lift across and drag against the flight path, both scaling with air density and with
+ * the angle between nose and path, so nose a little up glides, nose too high stalls and bleeds
+ * speed, nose down dives. On the ground the rocket skips, tumbles or slides (contact.ts).
+ *
+ * Pure and deterministic: no randomness, no Math.sin/cos/atan2 (see contact.ts), the same inputs
+ * give the same flight on every device. Every number is in src/data/tuning.ts.
+ */
+import { CEILING, LAYER_HIGH, LAYER_MID, layerAt } from '../core/constants';
 import type { FlightConfig, FlightSim } from '../core/contracts';
-import { angleDiff, clamp, clamp01 } from '../core/math';
-import type { FlightState, SimEvent } from '../core/types';
+import type { EndReason, FlightInput, FlightState, RocketStats, SimEvent } from '../core/types';
+import {
+  AIR_AT_CEILING,
+  AIR_AT_HIGH,
+  AIR_AT_MID,
+  AIR_FLOOR,
+  AIR_FLOOR_ABOVE,
+  AIR_SEA_LEVEL,
+  DRAG_BASE,
+  DRAG_BROADSIDE,
+  DRAG_INDUCED,
+  DRAG_K,
+  FUEL_BURN,
+  GRAVITY,
+  LIFT_DENSITY_EXP,
+  LIFT_K,
+  LIFT_SPEED_KNEE,
+  LIFTOFF_ACCEL,
+  MAX_LIFT_ACCEL,
+  MAX_SPEED,
+  MAX_SUBSTEP,
+  NEW_LANDING_AFTER,
+  NOSE_LIMIT,
+  PATH_MIN_SPEED,
+  SETTLE_RATE_GAIN,
+  SETTLE_RATE_MIN,
+  SLIDE_DRAG,
+  SLIDE_FRICTION_LAND,
+  SLIDE_FRICTION_WATER,
+  STALL_ALPHA,
+  STALL_FALLOFF,
+  STALL_LIFT_LEFT,
+  STOP_SPEED,
+  TUMBLE_DRAG,
+  TUMBLE_FRICTION,
+  TUMBLE_SPIN,
+  WING_GLIDE,
+} from '../data/tuning';
+import { dangleDiff, datan2, dcos, dpow, dsin, groundSlope, touchdown, type Velocity } from './contact';
+
+/** Air density at height y (1 = sea level). */
+export function airDensity(y: number): number {
+  if (y <= 0) return AIR_SEA_LEVEL;
+  if (y < LAYER_MID) return AIR_SEA_LEVEL + (AIR_AT_MID - AIR_SEA_LEVEL) * (y / LAYER_MID);
+  if (y < LAYER_HIGH) return AIR_AT_MID + (AIR_AT_HIGH - AIR_AT_MID) * ((y - LAYER_MID) / (LAYER_HIGH - LAYER_MID));
+  if (y < CEILING) return AIR_AT_HIGH + (AIR_AT_CEILING - AIR_AT_HIGH) * ((y - LAYER_HIGH) / (CEILING - LAYER_HIGH));
+  const t = (y - CEILING) / AIR_FLOOR_ABOVE;
+  return t >= 1 ? AIR_FLOOR : AIR_AT_CEILING + (AIR_FLOOR - AIR_AT_CEILING) * t;
+}
+
+/** Engine power at height y: 1 up to LAYER_HIGH, falling linearly to exactly 0 at CEILING. */
+export function enginePowerAt(y: number): number {
+  if (y <= LAYER_HIGH) return 1;
+  if (y >= CEILING) return 0;
+  return (CEILING - y) / (CEILING - LAYER_HIGH);
+}
+
+/** How much the wings lift, by the angle between nose and flight path (−1..1 around the stall). */
+export function liftCoefficient(alpha: number): number {
+  const a = alpha < 0 ? -alpha : alpha;
+  const sign = alpha < 0 ? -1 : 1;
+  if (a <= STALL_ALPHA) return alpha / STALL_ALPHA;
+  let c: number;
+  if (a <= STALL_ALPHA + STALL_FALLOFF) c = 1 - (1 - STALL_LIFT_LEFT) * ((a - STALL_ALPHA) / STALL_FALLOFF);
+  else c = STALL_LIFT_LEFT;
+  // Flying backwards or sideways (past 90°) the wings give less and less.
+  const HALF_PI = 1.5707963267948966;
+  if (a > HALF_PI) c *= (3.141592653589793 - a) / HALF_PI;
+  return sign * c;
+}
+
+const STALL_SIN2 = dsin(STALL_ALPHA) * dsin(STALL_ALPHA);
 
 export function createFlightSim(config: FlightConfig): FlightSim {
-  const { stats, terrain, launch } = config;
+  const stats: RocketStats = config.stats;
+  const terrain = config.terrain;
+  const launch = config.launch;
   const s: FlightState = {
     t: 0,
     x: config.startX,
     y: config.startY,
-    vx: Math.cos(launch.angle) * launch.speed,
-    vy: Math.sin(launch.angle) * launch.speed,
+    vx: dcos(launch.angle) * launch.speed,
+    vy: dsin(launch.angle) * launch.speed,
     angle: launch.angle,
     speed: launch.speed,
     fuel: stats.fuelCapacity,
     fuelCapacity: stats.fuelCapacity,
     boosting: false,
-    enginePower: 1,
+    enginePower: enginePowerAt(config.startY),
     grounded: false,
     tumbling: false,
     layer: layerAt(config.startY),
@@ -29,65 +111,215 @@ export function createFlightSim(config: FlightConfig): FlightSim {
     endReason: null,
   };
   let events: SimEvent[] = [];
+  /** Seconds in the air since the ground was last touched (a new landing after NEW_LANDING_AFTER). */
+  let airTime = 1e9;
+  /** 'touch' was already said for the landing in progress. */
+  let touchSaid = false;
+  const v: Velocity = { vx: 0, vy: 0 };
+  // Induced drag grows with lift² over the wings' size; see WING_GLIDE in tuning.ts.
+  const induced = DRAG_INDUCED * dpow(stats.lift > 0.01 ? stats.lift : 0.01, 2 - 2 * WING_GLIDE);
+
+  const finish = (reason: EndReason): void => {
+    if (s.boosting) {
+      s.boosting = false;
+      events.push({ type: 'boost', on: false });
+    }
+    s.ended = true;
+    s.endReason = reason;
+  };
+
+  const capSpeed = (): void => {
+    const sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+    if (sp > MAX_SPEED) {
+      s.vx *= MAX_SPEED / sp;
+      s.vy *= MAX_SPEED / sp;
+    }
+    if (!(sp === sp)) {
+      // Never happens with sane stats; a broken number must not freeze the game.
+      s.vx = 0;
+      s.vy = 0;
+    }
+  };
+
+  const stepOnce = (dt: number, input: FlightInput): void => {
+    s.t += dt;
+    const rho = airDensity(s.y);
+    s.enginePower = enginePowerAt(s.y);
+    const speed = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+    const pathKnown = speed > PATH_MIN_SPEED;
+    const path = pathKnown ? datan2(s.vy, s.vx) : s.angle;
+    const slope = s.grounded ? groundSlope(terrain, s.x) : 0;
+
+    /* Steering */
+    if (s.tumbling) {
+      s.angle -= TUMBLE_SPIN * speed * dt;
+    } else {
+      const maxTurn = stats.turnRate * dt;
+      if (input.aim !== null && input.aim === input.aim) {
+        const want = input.aim > NOSE_LIMIT ? NOSE_LIMIT : input.aim < -NOSE_LIMIT ? -NOSE_LIMIT : input.aim;
+        const d = want - s.angle;
+        s.angle += d > maxTurn ? maxTurn : d < -maxTurn ? -maxTurn : d;
+      } else {
+        let tilt = input.tilt === input.tilt ? input.tilt : 0;
+        tilt = tilt > 1 ? 1 : tilt < -1 ? -1 : tilt;
+        s.angle += tilt * maxTurn;
+        if (pathKnown) {
+          // Ease toward the flight path; backward-Euler form stays stable for any step length.
+          const rate = (SETTLE_RATE_MIN + SETTLE_RATE_GAIN * stats.stability) * (1 - (tilt < 0 ? -tilt : tilt)) * dt;
+          const target = s.grounded ? slope : path;
+          s.angle += dangleDiff(s.angle, target) * (rate / (1 + rate));
+        }
+      }
+      if (s.angle > NOSE_LIMIT) s.angle = NOSE_LIMIT;
+      else if (s.angle < -NOSE_LIMIT) s.angle = -NOSE_LIMIT;
+    }
+
+    /* Forces (as accelerations) */
+    let ax = 0;
+    let ay = -GRAVITY * stats.gravity;
+    const wantBoost = input.boost && s.fuel > 0 && !s.tumbling;
+    if (wantBoost !== s.boosting) {
+      s.boosting = wantBoost;
+      events.push({ type: 'boost', on: wantBoost });
+    }
+    if (wantBoost) {
+      const burn = FUEL_BURN * dt;
+      const share = s.fuel >= burn ? 1 : s.fuel / burn;
+      s.fuel -= burn * share;
+      if (s.fuel < 1e-9) s.fuel = 0;
+      const a = stats.thrust * s.enginePower * share;
+      ax += a * dcos(s.angle);
+      ay += a * dsin(s.angle);
+      if (s.fuel === 0) events.push({ type: 'fuelEmpty' });
+    }
+    if (pathKnown) {
+      const ux = s.vx / speed;
+      const uy = s.vy / speed;
+      const alpha = s.tumbling ? 0 : dangleDiff(path, s.angle);
+      const cl = liftCoefficient(alpha);
+      const knee = speed < LIFT_SPEED_KNEE ? speed : LIFT_SPEED_KNEE;
+      let lift = LIFT_K * stats.lift * dpow(rho, LIFT_DENSITY_EXP) * speed * knee * cl;
+      if (lift > MAX_LIFT_ACCEL) lift = MAX_LIFT_ACCEL;
+      else if (lift < -MAX_LIFT_ACCEL) lift = -MAX_LIFT_ACCEL;
+      // Past the stall the rocket flies more and more sideways to the air and bleeds speed.
+      const side = dsin(alpha);
+      const broadside = side * side - STALL_SIN2;
+      const shape = DRAG_BASE + induced * cl * cl + (broadside > 0 ? DRAG_BROADSIDE * broadside : 0);
+      let drag = DRAG_K * stats.drag * rho * speed * speed * shape;
+      // Drag can stop the rocket but never push it backwards within one step.
+      if (drag * dt > speed) drag = speed / dt;
+      ax += -uy * lift - ux * drag;
+      ay += ux * lift - uy * drag;
+    }
+
+    if (s.grounded) {
+      /* On the ground: slide or tumble along it, or lift off */
+      const tx = dcos(slope);
+      const ty = dsin(slope);
+      const an = -ty * ax + tx * ay;
+      if (!s.tumbling && an > LIFTOFF_ACCEL) {
+        s.grounded = false;
+        airTime = 0;
+        s.vx += ax * dt;
+        s.vy += ay * dt;
+        capSpeed();
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+      } else {
+        let vt = s.vx * tx + s.vy * ty;
+        vt += (tx * ax + ty * ay) * dt;
+        const avt = vt < 0 ? -vt : vt;
+        const friction = s.tumbling
+          ? TUMBLE_FRICTION + TUMBLE_DRAG * avt
+          : (terrain.surfaceAt(s.x) === 'water' ? SLIDE_FRICTION_WATER : SLIDE_FRICTION_LAND) + SLIDE_DRAG * avt;
+        const loss = friction * dt;
+        vt = avt <= loss ? 0 : vt - (vt < 0 ? -loss : loss);
+        s.vx = vt * tx;
+        s.vy = vt * ty;
+        capSpeed();
+        s.x += s.vx * dt;
+        s.y = terrain.groundHeight(s.x);
+      }
+    } else {
+      /* In the air */
+      airTime += dt;
+      s.vx += ax * dt;
+      s.vy += ay * dt;
+      capSpeed();
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      const ground = terrain.groundHeight(s.x);
+      if (s.y <= ground) {
+        s.y = ground;
+        if (airTime > NEW_LANDING_AFTER) touchSaid = false;
+        v.vx = s.vx;
+        v.vy = s.vy;
+        const hit = touchdown(v, s.x, terrain, stats, s.skips);
+        s.vx = v.vx;
+        s.vy = v.vy;
+        if (hit.kind === 'skip') {
+          s.skips += 1;
+          touchSaid = false;
+          airTime = 0;
+          events.push({ type: 'skip', x: s.x, y: s.y, speed: hit.speed, surface: hit.surface, count: s.skips });
+        } else if (hit.kind === 'tumble') {
+          s.grounded = true;
+          s.tumbling = true;
+          if (s.boosting) {
+            s.boosting = false;
+            events.push({ type: 'boost', on: false });
+          }
+          events.push({ type: 'tumble', x: s.x, y: s.y, speed: hit.speed, surface: hit.surface });
+        } else {
+          s.grounded = true;
+          if (!touchSaid) {
+            touchSaid = true;
+            events.push({ type: 'touch', x: s.x, y: s.y, speed: hit.speed, surface: hit.surface });
+          }
+        }
+      }
+    }
+
+    s.speed = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+    if (s.y > s.maxY) s.maxY = s.y;
+    if (s.speed > s.maxSpeed) s.maxSpeed = s.speed;
+    const layer = layerAt(s.y);
+    if (layer !== s.layer) {
+      events.push({ type: 'layer', from: s.layer, to: layer });
+      s.layer = layer;
+    }
+    if (s.grounded && s.speed < STOP_SPEED && !s.boosting) finish(s.tumbling ? 'tumbled' : 'stopped');
+  };
+
   return {
     state: s,
     step(dt, input) {
-      if (s.ended) return;
-      s.t += dt;
-      const want = input.aim ?? s.angle + input.tilt * stats.turnRate * dt;
-      s.angle += clamp(angleDiff(s.angle, want), -stats.turnRate * dt, stats.turnRate * dt);
-      s.enginePower = 1 - clamp01((s.y - LAYER_HIGH) / (CEILING - LAYER_HIGH));
-      const boosting = input.boost && s.fuel > 0 && !s.grounded;
-      if (boosting !== s.boosting) events.push({ type: 'boost', on: boosting });
-      s.boosting = boosting;
-      if (boosting) {
-        s.fuel = Math.max(0, s.fuel - dt);
-        s.vx += Math.cos(s.angle) * stats.thrust * s.enginePower * dt;
-        s.vy += Math.sin(s.angle) * stats.thrust * s.enginePower * dt;
-        if (s.fuel === 0) events.push({ type: 'fuelEmpty' });
-      }
-      const ground = terrain.groundHeight(s.x);
-      if (s.grounded) {
-        s.vx = Math.max(0, s.vx - 30 * dt);
-        s.vy = 0;
-        s.y = ground;
-      } else {
-        s.vy -= 9.8 * stats.gravity * dt;
-        const drag = 0.0006 * stats.drag * s.speed;
-        s.vx -= s.vx * drag * dt;
-        s.vy -= s.vy * drag * dt;
-      }
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      if (!s.grounded && s.y <= terrain.groundHeight(s.x)) {
-        s.y = terrain.groundHeight(s.x);
-        s.grounded = true;
-        events.push({ type: 'touch', x: s.x, y: s.y, speed: s.speed, surface: terrain.surfaceAt(s.x) });
-      }
-      s.speed = Math.hypot(s.vx, s.vy);
-      s.maxY = Math.max(s.maxY, s.y);
-      s.maxSpeed = Math.max(s.maxSpeed, s.speed);
-      const layer = layerAt(s.y);
-      if (layer !== s.layer) {
-        events.push({ type: 'layer', from: s.layer, to: layer });
-        s.layer = layer;
-      }
-      if (s.grounded && s.speed < 1) {
-        s.ended = true;
-        s.endReason = 'stopped';
-      }
+      if (s.ended || !(dt > 0)) return;
+      const n = dt > MAX_SUBSTEP ? Math.ceil(dt / MAX_SUBSTEP - 1e-9) : 1;
+      const h = dt / n;
+      for (let i = 0; i < n && !s.ended; i++) stepOnce(h, input);
     },
     addFuel(seconds) {
+      if (!(seconds > 0) || s.ended) return;
       s.fuel = Math.min(s.fuelCapacity, s.fuel + seconds);
     },
     push(speed) {
-      const v = Math.max(1, s.speed);
-      s.vx += (s.vx / v) * speed;
-      s.vy += (s.vy / v) * speed;
+      if (!(speed === speed) || s.ended) return;
+      const sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+      if (sp > PATH_MIN_SPEED) {
+        s.vx += (s.vx / sp) * speed;
+        s.vy += (s.vy / sp) * speed;
+      } else {
+        s.vx += dcos(s.angle) * speed;
+        s.vy += dsin(s.angle) * speed;
+      }
+      capSpeed();
+      s.speed = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+      if (s.speed > s.maxSpeed) s.maxSpeed = s.speed;
     },
     end(reason) {
-      s.ended = true;
-      s.endReason = reason;
+      if (s.ended) return;
+      finish(reason);
     },
     drainEvents() {
       const out = events;

@@ -1,18 +1,314 @@
-// STAND-IN (package 12 replaces this folder). Keeps the contract: createResults(deps): Screen.
+/**
+ * Results: a staged reveal. The distance counts up huge, NEW BEST slams in, the coins arrive line
+ * by line and fly into the total, the way to the next region fills in, then the buttons pop up.
+ * A tap anywhere (or Enter) jumps to the end.
+ */
+import './results.css';
+import { DOCK_X, TRACKS } from '../../core/constants';
+import type { FlightResult } from '../../core/types';
+import { REGION_NAMES } from '../../strings/common';
+import { HUD, RESULTS } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
-import { button, formatDistance, h, show } from '../kit/dom';
+import { burst, button, countUp, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
+import { icons } from '../kit/icons';
+import { FLAG_SVG, PORT_SVG, ROCKET_SVG, nextOnRoute, routeSegments, routeShare, splitDistance } from '../hud/route';
+
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc533" stroke="#0a0e2e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const LINE_ICONS = {
+  collected: icons.coin,
+  distance: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fe6ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4-9 10-11 18-10"/><path d="M17 4l4 3-3 4"/></svg>',
+  perfect: STAR,
+  best: FLAG_SVG,
+  region: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20l7-11 4 6 3-4 6 9z" fill="#7be07f" stroke="#0a0e2e" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="6" r="3" fill="#ffc533" stroke="#0a0e2e" stroke-width="2"/></svg>',
+};
+
+interface Step {
+  /** Milliseconds after the previous step. */
+  wait: number;
+  run(instant: boolean): void;
+}
 
 export function createResults(deps: UiDeps): Screen {
-  const text = h('p', { class: 'u-title' });
-  const el = h('div', { class: 'u-screen u-hidden', style: 'align-items:center;justify-content:center' },
-    h('div', { class: 'u-panel', style: 'display:grid;gap:12px;text-align:center' }, text,
-      button(deps.bus, 'Fly again', () => deps.game.startFlight(), { class: 'u-btn--primary' }),
-      button(deps.bus, 'Shop', () => deps.game.openShop())));
+  const { bus, game, store, shop, input } = deps;
+
+  /* Hero: headline, distance, NEW BEST, the way ahead. Floats over the game. */
+  const head = h('p', { class: 'rs-head u-display u-display--hot' });
+  const distNum = h('span', { class: 'rs-dist__num' });
+  const distUnit = h('span', { class: 'rs-dist__unit' });
+  const dist = h('p', { class: 'rs-dist u-display' }, distNum, distUnit);
+  const bestSub = h('span', { class: 'rs-best__sub' });
+  const best = h('div', { class: 'rs-best' }, h('span', { class: 'u-ribbon u-ribbon--hot rs-best__ribbon' }, RESULTS.newBest), bestSub);
+
+  const strip = routeSegments('rs-route');
+  const stripShade = h('i', { class: 'rs-route__shade' });
+  const stripBest = h('div', { class: 'rs-route__mover' }, h('i', { class: 'rs-route__flag', html: FLAG_SVG }));
+  const stripMe = h('div', { class: 'rs-route__mover rs-route__mover--me' }, h('i', { class: 'rs-route__me', html: ROCKET_SVG }));
+  const nextLabel = h('p', { class: 'rs-next__label' });
+  const next = h('div', { class: 'rs-next u-sticker' }, nextLabel,
+    h('div', { class: 'rs-route' }, strip.el, stripShade, stripBest, stripMe, h('i', { class: 'rs-route__port', html: PORT_SVG })));
+
+  const hero = h('div', { class: 'rs-hero' }, head, dist, best, next);
+
+  /* Card: coin lines, total, buttons. */
+  const lines = h('div', { class: 'rs-lines' });
+  const totalNum = h('b', { class: 'rs-total__num u-display u-display--gold' });
+  const totalIcon = h('span', { class: 'rs-total__icon', html: icons.coin });
+  const total = h('div', { class: 'rs-total' }, h('span', { class: 'rs-total__label' }, RESULTS.total), h('span', { class: 'rs-total__val' }, totalIcon, totalNum));
+
+  const again = button(bus, RESULTS.flyAgain, () => game.startFlight(), { class: 'u-btn--primary u-btn--big rs-again', icon: icons.retry, sound: 'confirm' });
+  const shopBtn = button(bus, RESULTS.shop, () => game.openShop(), { class: 'u-btn--gold rs-shop', icon: icons.shop });
+  const badge = h('b', { class: 'rs-badge' });
+  const tip = h('div', { class: 'rs-tip u-hidden' }, RESULTS.shopHint);
+  const shopWrap = h('span', { class: 'rs-shopwrap' }, shopBtn, badge, tip);
+  const menuBtn = button(bus, '', () => game.openMenu(), { class: 'rs-menu', icon: icons.home, label: RESULTS.menu, sound: 'back' });
+  const buttons = h('div', { class: 'rs-buttons' }, again, h('div', { class: 'rs-buttons__row' }, shopWrap, menuBtn));
+  const card = h('div', { class: 'rs-card u-sticker' }, lines, total, buttons);
+
+  const el = h('div', { class: 'rs u-screen u-hidden', 'data-ui': '' }, hero, card);
   deps.root.append(el);
-  deps.bus.on('phase', ({ to }) => {
-    show(el, to === 'results');
-    const r = deps.game.lastResult();
-    if (to === 'results' && r) text.textContent = `${formatDistance(r.summary.distance)} · +${r.payout.total} coins`;
+
+  let steps: Step[] = [];
+  let stepAt = 0;
+  let timer = 0;
+  let finishers: (() => void)[] = [];
+  let revealing = false;
+  let shown = false;
+  let runningTotal = 0;
+
+  const reveal = (node: HTMLElement, cls = 'u-slide-up', instant = false): void => {
+    node.classList.remove('rs-wait');
+    if (!instant && !reducedMotion()) pop(node, cls);
+  };
+  const tick = (step: number): void => bus.emit('ui:count', { step });
+
+  const center = (node: HTMLElement): { x: number; y: number } => {
+    const r = node.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+
+  const runNext = (): void => {
+    if (stepAt >= steps.length) {
+      revealing = false;
+      return;
+    }
+    const step = steps[stepAt++]!;
+    timer = window.setTimeout(() => {
+      step.run(false);
+      runNext();
+    }, reducedMotion() ? 0 : step.wait);
+  };
+
+  const skip = (): void => {
+    if (!revealing) return;
+    window.clearTimeout(timer);
+    for (const f of finishers) f();
+    finishers = [];
+    while (stepAt < steps.length) steps[stepAt++]!.run(true);
+    revealing = false;
+  };
+
+  const build = (r: FlightResult): void => {
+    const s = r.summary;
+    const p = r.payout;
+    const variants = RESULTS.headline[s.endReason];
+    head.textContent = variants[s.seed % variants.length] ?? variants[0]!;
+    el.dataset.end = s.endReason;
+    const [finalNum, unit] = splitDistance(s.distance);
+    const km = unit === 'km';
+    const fmtDist = (v: number): string => (km ? (v / 1000).toFixed(1) : Math.floor(v).toLocaleString('en-US'));
+    distNum.textContent = '0';
+    distUnit.textContent = unit;
+    void finalNum;
+
+    // Best and the way ahead.
+    const gain = r.previousBest > 0 ? s.distance - r.previousBest : 0;
+    bestSub.textContent = gain > 0 ? RESULTS.beatBy(splitDistance(gain).join(' ')) : '';
+    show(best, r.newBest);
+    const bestNow = Math.max(r.previousBest, s.distance);
+    stripBest.style.transform = `translateX(${(routeShare(r.newBest ? r.previousBest : bestNow) * 100).toFixed(2)}%)`;
+    stripBest.classList.toggle('u-hidden', (r.newBest ? r.previousBest : bestNow) <= 0);
+    stripMe.style.transform = 'translateX(0%)';
+    stripShade.style.transform = 'scaleX(1)';
+    const ahead = nextOnRoute(s.distance);
+    if (ahead && s.distance < DOCK_X) {
+      const [n, u] = splitDistance(ahead.at - s.distance);
+      nextLabel.textContent = ahead.id === 'spaceport' ? RESULTS.toSpaceport(`${n} ${u}`) : RESULTS.toNext(`${n} ${u}`, REGION_NAMES[ahead.id]);
+    } else {
+      const span = game.world.regionAt(s.distance);
+      const nextSpan = game.world.regionAt(span.end + 1);
+      const [n, u] = splitDistance(span.end - s.distance);
+      nextLabel.textContent = `${RESULTS.beyond} · ${HUD.nextIn(REGION_NAMES[nextSpan.id], `${n} ${u}`)}`;
+    }
+
+    // Coin lines: the ones worth showing.
+    type Line = { icon: string; label: string; coins: number };
+    const list: Line[] = [
+      { icon: LINE_ICONS.collected, label: RESULTS.lines.collected, coins: p.collected },
+      { icon: LINE_ICONS.distance, label: RESULTS.lines.distance, coins: p.distance },
+    ];
+    if (p.perfect > 0) list.push({ icon: LINE_ICONS.perfect, label: RESULTS.lines.perfect, coins: p.perfect });
+    if (p.best > 0) list.push({ icon: LINE_ICONS.best, label: RESULTS.lines.best, coins: p.best });
+    if (p.regions.length > 2) list.push({ icon: LINE_ICONS.region, label: RESULTS.lines.regions(p.regions.length), coins: p.regions.reduce((a, b) => a + b.coins, 0) });
+    else for (const reg of p.regions) list.push({ icon: LINE_ICONS.region, label: RESULTS.lines.region(REGION_NAMES[reg.region]), coins: reg.coins });
+    const rows = list.map((l) => {
+      const val = h('b', { class: 'rs-line__val' }, '+0');
+      const row = h('div', { class: `rs-line rs-wait${l.icon === LINE_ICONS.region || l.icon === LINE_ICONS.best ? ' rs-line--bonus' : ''}` },
+        h('span', { class: 'rs-line__icon', html: l.icon }), h('span', { class: 'rs-line__label' }, l.label), val);
+      return { row, val, coins: l.coins };
+    });
+    lines.replaceChildren(...rows.map((x) => x.row));
+    runningTotal = 0;
+    totalNum.textContent = '0';
+
+    // Shop badge: upgrades affordable right now.
+    const ready = TRACKS.filter((t) => shop.upgradeState(t) === 'ok').length;
+    badge.textContent = String(ready);
+    show(badge, ready > 0);
+    shopWrap.setAttribute('title', ready > 0 ? RESULTS.shopBadge(ready) : '');
+    shopBtn.setAttribute('aria-label', ready > 0 ? `${RESULTS.shop}: ${RESULTS.shopBadge(ready)}` : RESULTS.shop);
+    const showTip = !store.get().hints.includes('shop');
+    show(tip, false);
+    tip.classList.remove('is-gone');
+
+    for (const n of [head, dist, next, card, total, buttons]) n.classList.add('rs-wait');
+    best.classList.add('rs-wait');
+
+    // The reveal, step by step.
+    steps = [
+      { wait: 120, run: (i) => reveal(head, 'u-drop', i) },
+      {
+        wait: 160,
+        run: (i) => {
+          reveal(dist, 'u-pop', i);
+          if (i) distNum.textContent = fmtDist(s.distance);
+          else finishers.push(countUp(distNum, 0, s.distance, 1100, fmtDist));
+        },
+      },
+    ];
+    if (r.newBest) {
+      steps.push({
+        wait: 1150,
+        run: (i) => {
+          reveal(best, 'rs-slam', i);
+          if (!i) {
+            pop(dist, 'u-wobble');
+            const c = center(best);
+            burst(c.x, c.y, { count: 14, svg: STAR, size: 22, spread: 130 });
+          }
+        },
+      });
+    }
+    steps.push({ wait: r.newBest ? 600 : 1150, run: (i) => { reveal(card, 'u-slide-up', i); reveal(total, 'u-pop', i); } });
+    rows.forEach((row, n) => {
+      steps.push({
+        wait: n === 0 ? 350 : 520,
+        run: (i) => {
+          reveal(row.row, 'u-slide-up', i);
+          const from = runningTotal;
+          runningTotal += row.coins;
+          const to = runningTotal;
+          const fmt = (v: number): string => `+${formatCoins(v)}`;
+          if (i) {
+            row.val.textContent = fmt(row.coins);
+            totalNum.textContent = formatCoins(to);
+            return;
+          }
+          finishers.push(countUp(row.val, 0, row.coins, 420, fmt, tick));
+          if (row.coins > 0) {
+            const a = center(row.val);
+            const b = center(totalIcon);
+            window.setTimeout(() => {
+              if (!revealing) return;
+              burst(a.x, a.y, { count: Math.min(8, 2 + Math.ceil(row.coins / 40)), to: b, spread: 50, size: 20 });
+              finishers.push(countUp(totalNum, from, to, 380, formatCoins));
+              window.setTimeout(() => pop(totalIcon, 'rs-gulp'), 420);
+            }, 300);
+          }
+        },
+      });
+    });
+    steps.push({
+      wait: 650,
+      run: (i) => {
+        totalNum.textContent = formatCoins(p.total);
+        reveal(next, 'u-slide-up', i);
+        const share = routeShare(s.distance);
+        // Let the rocket travel along the strip.
+        const go = (): void => {
+          stripMe.style.transform = `translateX(${(share * 100).toFixed(2)}%)`;
+          stripShade.style.transform = `scaleX(${1 - share})`;
+        };
+        next.classList.toggle('is-instant', i);
+        if (i) go();
+        else requestAnimationFrame(() => requestAnimationFrame(go));
+      },
+    });
+    steps.push({
+      wait: 700,
+      run: (i) => {
+        reveal(buttons, 'u-pop', i);
+        if (ready > 0 && !i) window.setTimeout(() => pop(shopWrap, 'u-wobble'), 300);
+        if (showTip) {
+          show(tip, true);
+          if (!i) pop(tip, 'u-drop');
+          window.setTimeout(() => tip.classList.add('is-gone'), 7000);
+          store.update((d) => {
+            if (!d.hints.includes('shop')) d.hints.push('shop');
+          });
+        }
+        again.focus({ preventScroll: true });
+        insets();
+      },
+    });
+  };
+
+  const insets = (): void => {
+    if (!shown) return;
+    const r = card.getBoundingClientRect();
+    if (window.innerWidth > window.innerHeight) game.setInsets({ right: Math.round(window.innerWidth - r.left), bottom: 0 });
+    else game.setInsets({ bottom: Math.round(window.innerHeight - r.top), right: 0 });
+  };
+
+  bus.on('phase', ({ to }) => {
+    if (to === 'results') {
+      const r = game.lastResult();
+      if (!r) return;
+      window.clearTimeout(timer);
+      finishers = [];
+      shown = true;
+      show(el, true);
+      build(r);
+      stepAt = 0;
+      revealing = true;
+      runNext();
+      requestAnimationFrame(insets);
+    } else if (shown) {
+      shown = false;
+      window.clearTimeout(timer);
+      for (const f of finishers) f();
+      finishers = [];
+      revealing = false;
+      show(el, false);
+      game.setInsets({ right: 0, bottom: 0 });
+    }
   });
+  window.addEventListener('resize', () => requestAnimationFrame(insets));
+
+  // A tap anywhere that is not a button skips the reveal.
+  el.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    skip();
+  });
+  input.onAction((action) => {
+    if (!shown || game.phase !== 'results' || action !== 'confirm') return;
+    if (revealing) {
+      skip();
+      return;
+    }
+    // Enter on a focused button already presses that button.
+    if ((document.activeElement as HTMLElement | null)?.closest?.('.rs button')) return;
+    game.startFlight();
+  });
+
   return {};
 }

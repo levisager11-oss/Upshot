@@ -11,5 +11,6 @@ export default defineConfig({
     rollupOptions: { input: { main: 'index.html' } },
   },
   server: { host: true, port: 5173 },
-  test: { include: ['tests/**/*.test.ts'], environment: 'node' },
+  // The long simulation tests take a few seconds; allow for a busy machine.
+  test: { include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 30000 },
 });

@@ -3,30 +3,171 @@
  * hundreds of small geometries, and lets thousands of windows be written straight in.
  */
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+const WHITE = new THREE.Color(0xffffff);
+const DEEP = new THREE.Color(0x101538);
 
 const va = new THREE.Vector3();
 const vb = new THREE.Vector3();
 const vc = new THREE.Vector3();
 const vn = new THREE.Vector3();
 
+/** A growing Float32Array. */
+class Floats {
+  a = new Float32Array(4096);
+  n = 0;
+  reserve(k: number): void {
+    if (this.n + k <= this.a.length) return;
+    let size = this.a.length * 2;
+    while (size < this.n + k) size *= 2;
+    const b = new Float32Array(size);
+    b.set(this.a.subarray(0, this.n));
+    this.a = b;
+  }
+  push3(x: number, y: number, z: number): void {
+    this.reserve(3);
+    const a = this.a;
+    const n = this.n;
+    a[n] = x;
+    a[n + 1] = y;
+    a[n + 2] = z;
+    this.n = n + 3;
+  }
+  take(): Float32Array {
+    const out = this.a.slice(0, this.n);
+    this.n = 0;
+    return out;
+  }
+}
+
+/** A unit rounded box (size 2, edge radius UR) reused to make rounded boxes of any size. */
+const UR = 0.4;
+let unitBox: { p: Float32Array; n: Float32Array } | null = null;
+function unitRoundedBox(): { p: Float32Array; n: Float32Array } {
+  if (unitBox) return unitBox;
+  const g = new RoundedBoxGeometry(2, 2, 2, 1, UR).toNonIndexed();
+  unitBox = { p: (g.getAttribute('position').array as Float32Array).slice(), n: (g.getAttribute('normal').array as Float32Array).slice() };
+  g.dispose();
+  return unitBox;
+}
+
+const litTmp = new THREE.Color();
+const litHi = new THREE.Color();
+const litLo = new THREE.Color();
+
 export class Batch {
-  private p: number[] = [];
-  private n: number[] = [];
-  private c: number[] = [];
+  private p = new Floats();
+  private n = new Floats();
+  private c = new Floats();
 
   get empty(): boolean {
-    return this.p.length === 0;
+    return this.p.n === 0;
   }
 
   get triangles(): number {
-    return this.p.length / 9;
+    return this.p.n / 9;
+  }
+
+  private vtx(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number): void {
+    this.p.push3(x, y, z);
+    this.n.push3(nx, ny, nz);
+    this.c.push3(r, g, b);
   }
 
   /** One triangle with a given normal (counter-clockwise seen from the front). */
   tri(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, nx: number, ny: number, nz: number, col: THREE.Color): void {
-    this.p.push(ax, ay, az, bx, by, bz, cx, cy, cz);
-    this.n.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    this.c.push(col.r, col.g, col.b, col.r, col.g, col.b, col.r, col.g, col.b);
+    this.vtx(ax, ay, az, nx, ny, nz, col.r, col.g, col.b);
+    this.vtx(bx, by, bz, nx, ny, nz, col.r, col.g, col.b);
+    this.vtx(cx, cy, cz, nx, ny, nz, col.r, col.g, col.b);
+  }
+
+  /**
+   * A box with rounded edges (radius r) centred at (x, y, z), turned by rotY, painted like
+   * paintLit: `top` colour on faces looking up (default a touch lighter), base colour on the
+   * sides, darker below. top may also be given to paint snow on roofs and walls.
+   */
+  roundBox(x: number, y: number, z: number, w: number, h: number, d: number, r: number, color: number, top?: number, rotY = 0, rotZ = 0): void {
+    const u = unitRoundedBox();
+    r = Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01);
+    const k = r / UR;
+    const hx = w / 2 - r;
+    const hy = h / 2 - r;
+    const hz = d / 2 - r;
+    litTmp.setHex(color);
+    litHi.setHex(top ?? color);
+    if (top === undefined) litHi.lerp(WHITE, 0.16);
+    litLo.setHex(color).lerp(DEEP, 0.2);
+    const cy = Math.cos(rotY);
+    const sy = Math.sin(rotY);
+    const cz = Math.cos(rotZ);
+    const sz = Math.sin(rotZ);
+    const P = u.p;
+    const N = u.n;
+    for (let i = 0; i < P.length; i += 3) {
+      const px = P[i]!;
+      const py = P[i + 1]!;
+      const pz = P[i + 2]!;
+      let lx = Math.sign(px) * hx + (px - Math.sign(px) * (1 - UR)) * k;
+      let ly = Math.sign(py) * hy + (py - Math.sign(py) * (1 - UR)) * k;
+      const lz = Math.sign(pz) * hz + (pz - Math.sign(pz) * (1 - UR)) * k;
+      let nx = N[i]!;
+      let ny = N[i + 1]!;
+      const nz0 = N[i + 2]!;
+      // Colour from the normal before turning (so "top" means the box's own top).
+      let cr: number;
+      let cg: number;
+      let cb: number;
+      if (ny >= 0) {
+        const t = top === undefined ? ny : ny > 0.5 ? 1 : 0;
+        cr = litTmp.r + (litHi.r - litTmp.r) * t;
+        cg = litTmp.g + (litHi.g - litTmp.g) * t;
+        cb = litTmp.b + (litHi.b - litTmp.b) * t;
+      } else {
+        cr = litTmp.r + (litLo.r - litTmp.r) * -ny;
+        cg = litTmp.g + (litLo.g - litTmp.g) * -ny;
+        cb = litTmp.b + (litLo.b - litTmp.b) * -ny;
+      }
+      if (rotZ) {
+        const ax = lx * cz - ly * sz;
+        ly = lx * sz + ly * cz;
+        lx = ax;
+        const bx = nx * cz - ny * sz;
+        ny = nx * sz + ny * cz;
+        nx = bx;
+      }
+      const wx = lx * cy + lz * sy;
+      const wz = -lx * sy + lz * cy;
+      const mx = nx * cy + nz0 * sy;
+      const mz = -nx * sy + nz0 * cy;
+      this.vtx(x + wx, y + ly, z + wz, mx, ny, mz, cr, cg, cb);
+    }
+  }
+
+  /**
+   * Appends a shared geometry (non-indexed, with normals) moved to (x, y, z), scaled and turned
+   * about y, coloured per vertex by paint(normal y of the unturned part) without allocating.
+   */
+  xform(src: THREE.BufferGeometry, x: number, y: number, z: number, sx: number, sy: number, sz: number, rotY: number, paint: (ny: number, out: THREE.Color) => void): void {
+    const P = src.getAttribute('position').array as Float32Array;
+    const N = src.getAttribute('normal').array as Float32Array;
+    const cy = Math.cos(rotY);
+    const sn = Math.sin(rotY);
+    for (let i = 0; i < P.length; i += 3) {
+      const lx = P[i]! * sx;
+      const ly = P[i + 1]! * sy;
+      const lz = P[i + 2]! * sz;
+      // Normals of a scaled part: divide by the scale, then normalise.
+      let nx = N[i]! / sx;
+      let ny = N[i + 1]! / sy;
+      let nz = N[i + 2]! / sz;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l;
+      ny /= l;
+      nz /= l;
+      paint(ny, litTmp);
+      this.vtx(x + lx * cy + lz * sn, y + ly, z - lx * sn + lz * cy, nx * cy + nz * sn, ny, -nx * sn + nz * cy, litTmp.r, litTmp.g, litTmp.b);
+    }
   }
 
   /** One triangle with its own face normal; returns the normal (shared vector: copy it to keep). */
@@ -94,23 +235,18 @@ export class Batch {
     const count = idx ? idx.count : pos.count;
     for (let k = 0; k < count; k++) {
       const i = idx ? idx.getX(k) : k;
-      this.p.push(pos.getX(i), pos.getY(i), pos.getZ(i));
-      this.n.push(nor.getX(i), nor.getY(i), nor.getZ(i));
-      if (col) this.c.push(col.getX(i), col.getY(i), col.getZ(i));
-      else this.c.push(1, 1, 1);
+      if (col) this.vtx(pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i), col.getX(i), col.getY(i), col.getZ(i));
+      else this.vtx(pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i), 1, 1, 1);
     }
     geo.dispose();
   }
 
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.c), 3));
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.take(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.take(), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.c.take(), 3));
     g.computeBoundingSphere();
-    this.p = [];
-    this.n = [];
-    this.c = [];
     return g;
   }
 }

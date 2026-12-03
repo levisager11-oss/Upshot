@@ -48,10 +48,23 @@ export function borderFade(world: World, x: number): number {
  * Sampled every 4 m; a pure function of x.
  */
 export function waterDistance(world: World, x: number, reach = 64): number {
-  if (isWet(world, x)) return 0;
-  for (let d = 4; d <= reach; d += 4) if (isWet(world, x - d) || isWet(world, x + d)) return d;
-  return reach;
+  if (world !== wdWorld || wdCache.size > 40000) {
+    wdWorld = world;
+    wdCache.clear();
+  }
+  const xi = Math.round(x);
+  const key = xi * 256 + reach;
+  let d = wdCache.get(key);
+  if (d === undefined) {
+    d = reach;
+    if (isWet(world, xi)) d = 0;
+    else for (let k = 4; k <= reach; k += 4) if (isWet(world, xi - k) || isWet(world, xi + k)) { d = k; break; }
+    wdCache.set(key, d);
+  }
+  return d;
 }
+let wdWorld: World | null = null;
+const wdCache = new Map<number, number>();
 
 export interface GroundStyle {
   /** The region's own ground height off the plane (absolute y). base = planeHeight(x). */

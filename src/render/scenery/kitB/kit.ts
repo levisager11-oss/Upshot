@@ -55,9 +55,18 @@ export class Kit {
     return this.spec.rng;
   }
 
-  /** A palette colour at x as a hex number. */
+  private colCache = new Map<string, Hex>();
+
+  /** A palette colour at x as a hex number (palettes change slowly: cached in 8 m steps). */
   col(x: number, key: PaletteKey): Hex {
-    return colorAt(this.spec.world, x, key, tmpColor).getHex();
+    const xi = Math.round(x / 8);
+    const k = key + xi;
+    let v = this.colCache.get(k);
+    if (v === undefined) {
+      v = colorAt(this.spec.world, xi * 8, key, tmpColor).getHex();
+      this.colCache.set(k, v);
+    }
+    return v;
   }
 
   /** A palette colour at x into `out`. */

@@ -1,7 +1,24 @@
-// STAND-IN (package 3 replaces this file). Keeps the contract: createSaveStore(bus): SaveStore.
-import { SAVE_KEY } from '../core/constants';
+/**
+ * The save: one versioned JSON entry in localStorage (Toki copies it by itself).
+ *
+ * Loading never throws and always ends in a valid save: missing storage (private mode, blocked
+ * cookies), broken JSON, wrong types, unknown fields and out-of-range values are cleaned up
+ * field by field, so one bad value never costs the rest of the progress. Storage that throws on
+ * write is ignored: the game goes on with the save in memory.
+ */
+import { BODIES, MAX_LEVEL, REGION_ORDER, SAVE_KEY, TRACKS } from '../core/constants';
 import type { Bus, SaveStore } from '../core/contracts';
-import type { SaveData } from '../core/types';
+import type { BodyId, Levels, QualitySetting, SaveData, SaveStats, Settings } from '../core/types';
+
+/** The version this code writes. Older saves are brought up to it by MIGRATIONS. */
+export const SAVE_VERSION = 1;
+/** Longest list of achievement ids or hint ids kept, and the longest id. */
+export const MAX_LIST = 64;
+export const MAX_ID_LENGTH = 64;
+/** Coins and distances above this are treated as broken data. */
+const MAX_NUMBER = 1e12;
+const QUALITY: readonly QualitySetting[] = ['auto', 'low', 'medium', 'high'];
+const LAST_REGION = REGION_ORDER.length - 1;
 
 export function freshSave(): SaveData {
   return {
@@ -20,19 +37,141 @@ export function freshSave(): SaveData {
   };
 }
 
-export function createSaveStore(bus: Bus): SaveStore {
-  let data = freshSave();
+type Raw = Record<string, unknown>;
+const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Steps from one version to the next: MIGRATIONS[n] turns a version-n save into version n+1.
+ * Add one here whenever SaveData changes shape, and raise SAVE_VERSION.
+ */
+const MIGRATIONS: Record<number, (raw: Raw) => Raw> = {
+  // Saves written before versions existed (no `v`) have the version-1 shape.
+  0: (raw) => ({ ...raw, v: 1 }),
+};
+
+function migrate(raw: Raw): Raw {
+  let v = typeof raw.v === 'number' && Number.isFinite(raw.v) ? Math.floor(raw.v) : 0;
+  let out = raw;
+  while (v < SAVE_VERSION) {
+    const step = MIGRATIONS[v];
+    out = step ? step(out) : { ...out };
+    v += 1;
+  }
+  // A save from a newer game (v > SAVE_VERSION): keep whatever this version understands.
+  return out;
+}
+
+/** A finite number in [min, max], or `fallback`. */
+function num(v: unknown, fallback: number, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return v < min ? min : v > max ? max : v;
+}
+const int = (v: unknown, fallback: number, min: number, max: number): number => Math.floor(num(v, fallback, min, max));
+const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
+
+function idList(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const item of v) {
+    if (typeof item !== 'string' || item.length === 0 || item.length > MAX_ID_LENGTH || out.includes(item)) continue;
+    out.push(item);
+    if (out.length >= MAX_LIST) break;
+  }
+  return out;
+}
+
+const isBody = (v: unknown): v is BodyId => typeof v === 'string' && (BODIES as readonly string[]).includes(v);
+
+/** Turns anything into a valid save. Never throws. */
+export function cleanSave(input: unknown): SaveData {
+  const fresh = freshSave();
+  if (!isObj(input)) return fresh;
+  const raw = migrate(input);
+
+  const levels = { ...fresh.levels } as Levels;
+  const rawLevels = isObj(raw.levels) ? raw.levels : {};
+  for (const t of TRACKS) levels[t] = int(rawLevels[t], 0, 0, MAX_LEVEL);
+
+  const bodies: BodyId[] = ['tincan'];
+  if (Array.isArray(raw.bodies)) for (const b of raw.bodies) if (isBody(b) && !bodies.includes(b)) bodies.push(b);
+  // Keep the order of BODIES so the hangar and the save agree.
+  bodies.sort((a, b) => BODIES.indexOf(a) - BODIES.indexOf(b));
+  const body = isBody(raw.body) && bodies.includes(raw.body) ? raw.body : 'tincan';
+
+  const docked = bool(raw.docked, false);
+  const farthest = docked ? LAST_REGION : int(raw.farthest, 0, 0, LAST_REGION);
+
+  const rs = isObj(raw.settings) ? raw.settings : {};
+  const settings: Settings = {
+    music: num(rs.music, fresh.settings.music, 0, 1),
+    sfx: num(rs.sfx, fresh.settings.sfx, 0, 1),
+    quality: QUALITY.includes(rs.quality as QualitySetting) ? (rs.quality as QualitySetting) : fresh.settings.quality,
+    reduceMotion: bool(rs.reduceMotion, fresh.settings.reduceMotion),
+  };
+
+  const st = isObj(raw.stats) ? raw.stats : {};
+  const stats: SaveStats = {
+    flights: int(st.flights, 0, 0, MAX_NUMBER),
+    totalDistance: num(st.totalDistance, 0, 0, MAX_NUMBER),
+    totalCoins: int(st.totalCoins, 0, 0, MAX_NUMBER),
+    perfectStreak: int(st.perfectStreak, 0, 0, MAX_NUMBER),
+  };
+
+  return {
+    v: 1,
+    coins: int(raw.coins, 0, 0, MAX_NUMBER),
+    levels,
+    bodies,
+    body,
+    best: num(raw.best, 0, 0, MAX_NUMBER),
+    farthest,
+    docked,
+    achievements: idList(raw.achievements),
+    hints: idList(raw.hints),
+    settings,
+    stats,
+  };
+}
+
+/** localStorage, or null where there is none or touching it throws (private mode, sandboxes). */
+function storage(): Storage | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) data = { ...data, ...(JSON.parse(raw) as SaveData) };
-  } catch { /* no storage, or a broken save: start fresh */ }
+    const s = (globalThis as { localStorage?: Storage }).localStorage;
+    return s && typeof s.getItem === 'function' ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the stored save (a fresh one when there is none or it cannot be read). */
+export function loadSave(): SaveData {
+  try {
+    const raw = storage()?.getItem(SAVE_KEY);
+    return raw ? cleanSave(JSON.parse(raw)) : freshSave();
+  } catch {
+    return freshSave();
+  }
+}
+
+export function createSaveStore(bus: Bus): SaveStore {
+  let data = loadSave();
   const write = (): void => {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* no storage */ }
+    try {
+      storage()?.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch {
+      /* full or blocked storage: keep playing with the save in memory */
+    }
     bus.emit('save', {});
   };
   return {
     get: () => data,
-    update(change) { change(data); write(); },
-    reset() { data = { ...freshSave(), settings: data.settings }; write(); },
+    update(change) {
+      change(data);
+      write();
+    },
+    reset() {
+      data = { ...freshSave(), settings: { ...data.settings } };
+      write();
+    },
   };
 }

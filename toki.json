@@ -8,6 +8,13 @@
   "engine": "Three.js",
   "version": "1.0",
   "folder": "dist",
+  "cover_image": "cover.jpg",
+  "screenshots": [
+    "shot-coast.jpg",
+    "shot-mountains.jpg",
+    "shot-city.jpg",
+    "shot-shop.jpg"
+  ],
   "score_order": "high",
   "score_format": "points",
   "achievements": [

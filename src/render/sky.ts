@@ -53,7 +53,17 @@ export function createSky(core: RenderCore, world: World): SkyView {
     { name: 'far', count: 12, y: 40, ySpread: 30, z0: -2600, z1: -3400, size0: 500, size1: 900, flat: 1, wrap: 9000, fog: 0.55, opacity: 1, wind: 1.5, geometry: puffGeometry(29, 7) },
     303,
   );
-  const layers: CloudLayer[] = [deck, high, far];
+  // Up where the rocket glides near the top of the sky: loose puffs close behind the play
+  // plane, so the high layer has something streaming past instead of an empty gradient.
+  const top = createCloudLayer(
+    { name: 'top', count: 18, y: 860, ySpread: 150, z0: -110, z1: -950, size0: 60, size1: 170, flat: 0.6, wrap: 3000, fog: 0.75, opacity: 0.92, wind: 6, geometry: puffGeometry(83, 5, 1) },
+    404,
+  );
+  const upper = createCloudLayer(
+    { name: 'upper', count: 14, y: 640, ySpread: 70, z0: -160, z1: -1300, size0: 110, size1: 240, flat: 0.5, wrap: 3800, fog: 0.75, opacity: 0.9, wind: 4, geometry: puffGeometry(91, 6, 1) },
+    505,
+  );
+  const layers: CloudLayer[] = [deck, high, far, upper, top];
   for (const l of layers) core.scene.add(l.mesh);
 
   let pal: RegionPalette = { ...PALETTES.meadows };

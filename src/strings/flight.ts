@@ -18,6 +18,7 @@ export const CALLOUT = {
   chainEnd: (n: number) => `Chain ×${n}!`,
   firstRegion: 'New place!',
   record: 'New record!',
+  ceiling: 'Top of the sky!',
   achievement: 'Achievement!',
   fuelEmpty: 'Out of fuel: glide!',
   fuelGot: '+Fuel',

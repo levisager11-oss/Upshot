@@ -229,6 +229,8 @@ export function createHud(deps: UiDeps): Screen {
     );
   };
 
+  /** Flight time at which 'top of the sky' was said (-1 = not yet in this flight). */
+  let topSaidAt = -1;
   bus.on('pickup', (e) => {
     if (!active) return;
     if (e.coins > 0) {
@@ -297,6 +299,13 @@ export function createHud(deps: UiDeps): Screen {
       if (!active) return;
       const s = game.flight();
       if (!s) return;
+
+      // The top of the sky pushes back: say so the first time in a flight.
+      if (s.t < topSaidAt) topSaidAt = -1;
+      if (topSaidAt < 0 && s.y > CEILING + 12) {
+        topSaidAt = s.t;
+        callouts.show(CALLOUT.ceiling, '', 'sky', false);
+      }
 
       // Distance: number and unit as separate text nodes.
       const d = Math.floor(Math.max(0, s.x));

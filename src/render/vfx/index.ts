@@ -183,7 +183,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const c = Math.min(chain, 10);
     const k = 1 + c * 0.12;
     rings.add(x, y, 0, 9, 13 + c * 1.2, 0.5, C.ringGlow, (reduce ? 0.3 : 0.95) * Math.min(1.3, k), 0.22, 0.04, FACING.side);
-    rings.add(x, y, 0, 4, (9 + c * 0.8) * sc, 0.35, C.ringGlow, reduce ? 0.1 : 0.35, 0.14, 0, FACING.camera);
+    rings.add(x, y, 0, 5, (11 + c * 0.8) * sc, 0.4, C.ringGlow, reduce ? 0.12 : 0.6, 0.16, 0, FACING.camera);
     // Forward streaks racing ahead from the rim.
     const n = count(10 + 3 * c);
     const sp = pose.speed * 1.2 + 50;
@@ -221,6 +221,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   };
 
   const splash = (x: number, speed: number, strength: number): void => {
+    const gs = sc * 1.45;
     if (!world) return;
     paletteAt(world, x, pal);
     cA.setHex(pal.foam);
@@ -230,12 +231,12 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const n = count(34 * Math.min(1.3, s));
     for (let i = 0; i < n; i++) {
       const a = rnd(0, Math.PI * 2);
-      const out = rnd(3, 9) * sc;
+      const out = rnd(3, 9) * gs;
       S.reset().color(cA, cB);
       S.x = x + rnd(-2, 2); S.y = 0.4; S.z = Math.sin(a) * 1.5;
-      S.vx = Math.cos(a) * out + pose.vx * rnd(0.15, 0.35); S.vy = rnd(16, 34) * s * Math.sqrt(sc); S.vz = Math.sin(a) * out;
-      S.size0 = rnd(1.2, 2) * sc; S.size1 = 0.7 * sc;
-      S.life = rnd(0.8, 1.2); S.grav = -42; S.drag = 0.4; S.stretch = 0.03; S.maxStretch = 2.5 * sc;
+      S.vx = Math.cos(a) * out + pose.vx * rnd(0.15, 0.35); S.vy = rnd(16, 34) * s * Math.sqrt(gs); S.vz = Math.sin(a) * out;
+      S.size0 = rnd(1.2, 2) * gs; S.size1 = 0.7 * gs;
+      S.life = rnd(0.8, 1.2); S.grav = -42; S.drag = 0.4; S.stretch = 0.03; S.maxStretch = 2.5 * gs;
       S.shape = SHAPE.drop; S.flags = FLAG.sink;
       put(softB);
     }
@@ -243,20 +244,21 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const m = count(10 * Math.min(1.3, s));
     for (let i = 0; i < m; i++) {
       S.reset().color(C.white, cA);
-      S.x = x + rnd(-3, 3) * sc; S.y = rnd(0.5, 2) * sc; S.z = rnd(-2, 2);
-      S.vx = pose.vx * rnd(0.1, 0.3); S.vy = rnd(8, 20) * s * Math.sqrt(sc); S.vz = rnd(-3, 3);
-      S.size0 = 2 * sc; S.size1 = rnd(4.5, 6.5) * sc * Math.min(1.2, s); S.life = rnd(0.6, 0.95);
+      S.x = x + rnd(-3, 3) * gs; S.y = rnd(0.5, 2) * gs; S.z = rnd(-2, 2);
+      S.vx = pose.vx * rnd(0.1, 0.3); S.vy = rnd(8, 20) * s * Math.sqrt(gs); S.vz = rnd(-3, 3);
+      S.size0 = 2 * gs; S.size1 = rnd(4.5, 6.5) * gs * Math.min(1.2, s); S.life = rnd(0.6, 0.95);
       S.alpha = 0.7; S.drag = 2.4; S.grav = -8; S.fadeOut = 1.4;
       S.shape = SHAPE.puff;
       put(softB);
     }
     // Ripples spreading on the surface.
-    const rr = Math.min(1.3, s) * Math.min(sc, 1.8);
-    rings.add(x, 0.2, 0, 2 * sc, 15 * rr, 1.3, cA, reduce ? 0.3 : 0.6, 0.09, 0, FACING.flat);
-    rings.add(x - 3, 0.2, 0, 1 * sc, 9 * rr, 1.1, cA, reduce ? 0.2 : 0.45, 0.12, 0, FACING.flat, 0.22);
+    const rr = Math.min(1.3, s) * Math.min(gs, 1.8);
+    rings.add(x, 0.2, 0, 2 * gs, 15 * rr, 1.3, cA, reduce ? 0.3 : 0.6, 0.09, 0, FACING.flat);
+    rings.add(x - 3, 0.2, 0, 1 * gs, 9 * rr, 1.1, cA, reduce ? 0.2 : 0.45, 0.12, 0, FACING.flat, 0.22);
   };
 
   const dustKick = (x: number, gy: number, speed: number, strength: number, pebbles: boolean): void => {
+    const gs = sc * 1.45;
     if (!world) return;
     dustColor(x, cA);
     cB.copy(cA).lerp(C.white, 0.35);
@@ -264,9 +266,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const n = count(18 * Math.min(1.4, s));
     for (let i = 0; i < n; i++) {
       S.reset().color(cA, cB);
-      S.x = x + rnd(-2, 3) * sc; S.y = gy + rnd(0.3, 1.5); S.z = rnd(-3, 3);
+      S.x = x + rnd(-2, 3) * gs; S.y = gy + rnd(0.3, 1.5); S.z = rnd(-3, 3);
       S.vx = pose.vx * rnd(0.15, 0.45) + rnd(-4, 4); S.vy = rnd(3, 13) * s; S.vz = rnd(-6, 6);
-      S.size0 = rnd(2, 3) * sc; S.size1 = rnd(5.5, 8) * sc * Math.min(1.3, s);
+      S.size0 = rnd(2, 3) * gs; S.size1 = rnd(5.5, 8) * gs * Math.min(1.3, s);
       S.life = rnd(0.8, 1.3); S.drag = 1.8; S.grav = 1.5; S.alpha = 0.92; S.fadeIn = 0.06; S.fadeOut = 1.3;
       S.shape = SHAPE.puff; S.rot = rnd(0, 6);
       put(softB);
@@ -280,7 +282,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.reset().color(i % 3 === 0 ? cC : cB);
       S.x = x + rnd(-1, 2); S.y = gy + 0.6; S.z = rnd(-2, 2);
       S.vx = pose.vx * rnd(0.35, 0.75); S.vy = rnd(10, 24) * s; S.vz = rnd(-5, 5);
-      S.size0 = S.size1 = rnd(0.7, 1.2) * sc;
+      S.size0 = S.size1 = rnd(0.7, 1.2) * gs;
       S.life = rnd(1.1, 1.6); S.grav = -48; S.drag = 0.3; S.fadeIn = 0.01; S.fadeOut = 3;
       S.shape = SHAPE.chunk; S.rot = rnd(0, 6); S.spin = rnd(-12, 12); S.flags = FLAG.bounce;
       put(softB);
@@ -288,6 +290,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   };
 
   const tumble = (x: number, y: number, speed: number, water: boolean): void => {
+    const gs = sc * 1.45;
     if (!world) return;
     const gy = water ? 0 : world.groundHeight(x);
     if (water) splash(x, Math.max(speed, 120), 1.3);
@@ -299,9 +302,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       for (let i = 0; i < n; i++) {
         const d = randDir(0.5);
         S.reset().color(cA, cB.copy(cA).lerp(C.white, 0.4));
-        S.x = x + d.x * 3 * sc; S.y = gy + 2 * sc + Math.abs(d.y) * 3 * sc; S.z = d.z * 3;
+        S.x = x + d.x * 3 * gs; S.y = gy + 2 * gs + Math.abs(d.y) * 3 * gs; S.z = d.z * 3;
         S.vx = d.x * 10 + pose.vx * 0.2; S.vy = Math.abs(d.y) * 9 + 2; S.vz = d.z * 8;
-        S.size0 = 3 * sc; S.size1 = rnd(7, 10) * sc; S.life = rnd(1.1, 1.6); S.drag = 2; S.alpha = 0.9; S.fadeOut = 1.6;
+        S.size0 = 3 * gs; S.size1 = rnd(7, 10) * gs; S.life = rnd(1.1, 1.6); S.drag = 2; S.alpha = 0.9; S.fadeOut = 1.6;
         S.shape = SHAPE.puff;
         put(softB);
       }
@@ -312,7 +315,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.reset().color(pick(DEBRIS));
       S.x = x; S.y = Math.max(gy + 1, y); S.z = rnd(-2, 2);
       S.vx = pose.vx * rnd(0.2, 0.6) + rnd(-8, 8); S.vy = rnd(14, 30); S.vz = rnd(-6, 6);
-      S.size0 = S.size1 = rnd(0.6, 1.2) * sc; S.aspect = rnd(0.5, 1);
+      S.size0 = S.size1 = rnd(0.6, 1.2) * gs; S.aspect = rnd(0.5, 1);
       S.life = rnd(1.3, 1.9); S.grav = -45; S.fadeIn = 0.01; S.fadeOut = 3;
       S.shape = SHAPE.chunk; S.rot = rnd(0, 6); S.spin = rnd(-14, 14); S.flags = FLAG.bounce;
       put(softB);
@@ -322,9 +325,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     for (let i = 0; i < k; i++) {
       const a = (i / k) * Math.PI * 2;
       S.reset().color(C.coin, C.coinLight);
-      S.x = x; S.y = Math.max(gy + 3 * sc, y + 2 * sc); S.z = 2;
-      S.vx = Math.cos(a) * 12 * sc + pose.vx * 0.15; S.vy = 14 * sc + Math.sin(a) * 8 * sc; S.vz = Math.sin(a) * 6;
-      S.size0 = 2.4 * sc; S.size1 = 1.6 * sc; S.life = rnd(1, 1.3); S.drag = 1.6; S.grav = -14; S.fadeOut = 2.5;
+      S.x = x; S.y = Math.max(gy + 3 * gs, y + 2 * gs); S.z = 2;
+      S.vx = Math.cos(a) * 12 * gs + pose.vx * 0.15; S.vy = 14 * gs + Math.sin(a) * 8 * gs; S.vz = Math.sin(a) * 6;
+      S.size0 = 2.4 * gs; S.size1 = 1.6 * gs; S.life = rnd(1, 1.3); S.drag = 1.6; S.grav = -14; S.fadeOut = 2.5;
       S.shape = SHAPE.star; S.spin = rnd(-6, 6); S.occl = 0.9;
       put(glowB);
     }

@@ -1,37 +1,302 @@
-// STAND-IN (package 5 replaces this file). Keeps the contract: createCameraRig(core): CameraRig.
+/**
+ * The camera rig. A perspective camera behind and beside the rocket, turned about 25° from a pure
+ * side view (camera at +z, looking toward +x and -z), so the route ahead shows.
+ *
+ * How a shot is made: each mode gives a few numbers, all of them damped so nothing jerks:
+ *   anchor   the point the shot is about (the rocket, or a point near it), as an offset from the
+ *            rocket, so the camera never lags behind a fast rocket,
+ *   nx, ny   where on screen the anchor sits (-1..1), inside the part the UI leaves free,
+ *   span     how many metres of the play plane fit across the shorter side of that free part,
+ *   yaw, pitch.
+ * The camera is then placed so that the anchor lands exactly on (nx, ny) at that span. In flight
+ * the anchor is the rocket itself, so it stays where it is put at any speed; the span grows with
+ * speed and height, the pitch tilts down with height so the ground stays in view far below, and
+ * (nx, ny) leave room ahead in the direction of flight.
+ *
+ * Upright screens: taller framing, rocket in the lower-left third. Wide screens: left of centre.
+ */
 import * as THREE from 'three';
-import { damp } from '../core/math';
+import { DOCK_X } from '../core/constants';
+import { clamp, clamp01, damp, lerp, smoothstep } from '../core/math';
 import type { Insets } from '../core/types';
-import type { CameraMode, CameraRig, RenderCore } from './contracts';
+import type { CameraMode, CameraRig, FrameInfo, RenderCore } from './contracts';
 
-export function createCameraRig(core: RenderCore): CameraRig {
+const DEG = Math.PI / 180;
+const YAW = 25 * DEG;
+
+interface Shot {
+  ox: number;
+  oy: number;
+  nx: number;
+  ny: number;
+  span: number;
+  yaw: number;
+  pitch: number;
+}
+
+export interface CameraRigExtras {
+  /** The current mode, and the span (m) of the last frame. For tests and the docking sequence. */
+  readonly mode: CameraMode;
+  readonly span: number;
+}
+
+export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
   const cam = core.camera;
   let mode: CameraMode = 'menu';
-  let dist = 60;
-  const target = new THREE.Vector3();
-  const v = new THREE.Vector3();
+  const insets: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+  const cur: Shot = { ox: 0, oy: 0, nx: 0, ny: 0, span: 30, yaw: YAW, pitch: 8 * DEG };
+  const want: Shot = { ...cur };
   let first = true;
+  let lastX = 0;
+  let lastY = 0;
+  let smoothY = 0;
+  let shakeAmount = 0;
+  let shakeTime = 0;
+  let reduceMotion = false;
+  let external = false;
+  let depth = 30;
+  const written = new THREE.Vector3();
+
+  const fwd = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  const anchor = new THREE.Vector3();
+  const look = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  /** The shot each mode wants, from the rocket and the screen. */
+  const aim = (frame: FrameInfo): void => {
+    const r = frame.rocket;
+    const portrait = core.size.portrait;
+    const shortPx = Math.min(core.size.width, core.size.height);
+    // Bigger screens see more of the world, not just a bigger rocket.
+    const screen = clamp(shortPx / 420, 1, 1.6);
+    const t = frame.time;
+    const drift = reduceMotion ? 0 : 1;
+    want.ox = 0;
+    want.oy = 0;
+    switch (mode) {
+      case 'menu': {
+        // Beauty shot of the rocket on its catapult, slowly drifting.
+        want.yaw = (34 + Math.sin(t * 0.13) * 7 * drift) * DEG;
+        want.pitch = (7 + Math.sin(t * 0.09) * 2 * drift) * DEG;
+        want.ox = -5;
+        want.oy = -3;
+        want.nx = portrait ? 0 : 0.18;
+        want.ny = portrait ? 0.12 : 0.05;
+        want.span = (portrait ? 30 : 34) * (1 + Math.sin(t * 0.11) * 0.03 * drift);
+        break;
+      }
+      case 'shop': {
+        want.yaw = 32 * DEG;
+        want.pitch = 7 * DEG;
+        want.ox = 0;
+        want.oy = 0;
+        want.nx = 0;
+        want.ny = 0;
+        want.span = 13;
+        break;
+      }
+      case 'launch': {
+        // The catapult and the sky it throws into.
+        want.yaw = 28 * DEG;
+        want.pitch = 6 * DEG;
+        want.ox = portrait ? 8 : 18;
+        want.oy = portrait ? 14 : 9;
+        want.nx = 0;
+        want.ny = 0;
+        want.span = (portrait ? 44 : 46) * screen;
+        break;
+      }
+      case 'flight':
+      case 'results': {
+        const ground = frame.world.groundHeight(r.x);
+        const above = Math.max(0, r.y - ground);
+        const speed = Math.min(r.speed, 400);
+        const sp = Math.max(r.speed, 1);
+        const sinT = clamp(r.vy / sp, -1, 1);
+        const ahead = clamp(r.vx / 25, -1, 1);
+        if (mode === 'flight') {
+          want.yaw = YAW;
+          want.pitch = lerp(7, 24, smoothstep(40, 700, above)) * DEG;
+          if (portrait) {
+            want.nx = -0.4 * ahead;
+            want.ny = clamp(-0.32 - 0.26 * sinT, -0.6, 0.2);
+          } else {
+            want.nx = -0.34 * ahead;
+            want.ny = clamp(-0.1 - 0.3 * sinT, -0.45, 0.3);
+          }
+          let span = (30 + 0.16 * speed + 0.025 * Math.min(above, 1200)) * screen;
+          if (reduceMotion) span = lerp(span, 40 * screen, 0.4);
+          // Low down, widen a little so the ground under the rocket stays in the picture.
+          const tanY = Math.tan((cam.fov * DEG) / 2);
+          const tanShort = portrait ? tanY * core.size.aspect : tanY;
+          const below = Math.max(0.2, 1 + want.ny);
+          const needed = ((above + 6) / (below * tanY)) * tanShort * 2;
+          want.span = Math.max(span, Math.min(needed, span * 1.5));
+          // Soften the bumps of skips: the camera's height follows a little behind.
+          want.oy = clamp(smoothY - r.y, -0.06 * want.span, 0.06 * want.span);
+        } else {
+          // Results: settle around where the rocket stopped, drifting slowly.
+          want.yaw = (30 + Math.sin(t * 0.12) * 4 * drift) * DEG;
+          want.pitch = lerp(9, 20, smoothstep(40, 700, above)) * DEG;
+          want.nx = 0;
+          want.ny = portrait ? -0.2 : -0.12;
+          want.span = Math.max(36, Math.min(above * 0.8, 200)) * screen;
+        }
+        break;
+      }
+      case 'dock': {
+        // Rocket and spaceport together.
+        const mx = (r.x + DOCK_X) / 2;
+        const my = (r.y + 90) / 2;
+        want.ox = mx - r.x;
+        want.oy = my - r.y;
+        want.yaw = 22 * DEG;
+        want.pitch = 6 * DEG;
+        want.nx = 0;
+        want.ny = 0.05;
+        want.span = Math.max(300, Math.abs(r.x - DOCK_X) * 1.3 + 80, Math.abs(r.y - 90) * 1.3);
+        break;
+      }
+    }
+  };
+
+  const place = (frame: FrameInfo): void => {
+    const r = frame.rocket;
+    const w = core.size.width;
+    const h = core.size.height;
+    // The part of the screen the UI leaves free, in NDC.
+    const L = clamp(insets.left, 0, w * 0.7);
+    const R = w - clamp(insets.right, 0, w * 0.7);
+    const T = clamp(insets.top, 0, h * 0.7);
+    const B = h - clamp(insets.bottom, 0, h * 0.7);
+    const fx = Math.max(0.2, (R - L) / w);
+    const fy = Math.max(0.2, (B - T) / h);
+    const cx = ((L + R) / w) - 1;
+    const cy = 1 - ((T + B) / h);
+    const tanY = Math.tan((cam.fov * DEG) / 2);
+    const tanX = tanY * cam.aspect;
+    depth = cur.span / (2 * Math.min(fx * tanX, fy * tanY));
+    const nx = cx + cur.nx * fx;
+    const ny = cy + cur.ny * fy;
+
+    fwd.set(Math.sin(cur.yaw) * Math.cos(cur.pitch), -Math.sin(cur.pitch), -Math.cos(cur.yaw) * Math.cos(cur.pitch));
+    right.crossVectors(fwd, UP).normalize();
+    up.crossVectors(right, fwd);
+    anchor.set(r.x + cur.ox, r.y + cur.oy, 0);
+    cam.position.copy(anchor).addScaledVector(fwd, -depth).addScaledVector(right, -nx * depth * tanX).addScaledVector(up, -ny * depth * tanY);
+
+    if (shakeAmount > 0.001) {
+      const s = shakeAmount * shakeAmount * depth * 0.018;
+      cam.position.addScaledVector(right, Math.sin(shakeTime * 47) * s + Math.sin(shakeTime * 31) * s * 0.5);
+      cam.position.addScaledVector(up, Math.sin(shakeTime * 53 + 1) * s + Math.sin(shakeTime * 23) * s * 0.4);
+    }
+    look.copy(cam.position).add(fwd);
+    cam.up.copy(UP);
+    cam.lookAt(look);
+    if (shakeAmount > 0.001) cam.rotateZ(Math.sin(shakeTime * 37) * shakeAmount * 0.012);
+    cam.near = Math.max(0.5, depth * 0.08);
+    cam.far = 9000;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    written.copy(cam.position);
+
+    // Haze that suits the distance: clear around the rocket, deep far away and far below.
+    const fog = core.scene.fog as THREE.Fog | null;
+    if (fog) {
+      const height = Math.max(0, cam.position.y - frame.world.groundHeight(cam.position.x));
+      fog.near = depth * 1.1 + 80 + height * 0.3;
+      fog.far = fog.near + 900 + height * 1.4;
+    }
+  };
+
   return {
-    setMode(m) { mode = m; },
+    get mode() {
+      return mode;
+    },
+    get span() {
+      return cur.span;
+    },
+    setMode(m) {
+      if (m === mode) return;
+      mode = m;
+      external = false;
+    },
     update(frame) {
       const r = frame.rocket;
-      const close = mode === 'menu' || mode === 'shop' || mode === 'launch';
-      const want = close ? 22 : 70 + Math.min(r.speed, 200) * 0.5 + Math.min(r.y, 600) * 0.12;
-      dist = first ? want : damp(dist, want * (core.size.portrait ? 1.5 : 1), 2, frame.dt);
-      const lead = close ? 0 : dist * (core.size.portrait ? 0.08 : 0.3);
-      target.set(r.x + lead, Math.max(r.y, dist * 0.18), 0);
-      const yaw = close ? 0.5 : 0.42;
-      cam.position.set(target.x - Math.sin(yaw) * dist, target.y + dist * 0.12, Math.cos(yaw) * dist);
-      cam.lookAt(target);
+      reduceMotion = frame.reduceMotion;
+      const dt = frame.dt;
+      const fov = core.size.portrait ? 50 : 40;
+      if (cam.fov !== fov) cam.fov = fov;
+      if (cam.aspect !== core.size.aspect) cam.aspect = core.size.aspect;
+
+      // The docking sequence may drive the camera itself: once it does, leave it alone.
+      if (mode === 'dock' && !first && cam.position.distanceToSquared(written) > 1e-6) external = true;
+      if (external) {
+        cam.updateMatrixWorld();
+        return;
+      }
+
+      // A jump (back to the catapult, a debug start) is a cut, not a swoop.
+      const jumped = first || Math.abs(r.x - lastX) > 400 || Math.abs(r.y - lastY) > 300;
+      lastX = r.x;
+      lastY = r.y;
+      smoothY = jumped ? r.y : damp(smoothY, r.y, 7, dt);
+      aim(frame);
+      if (jumped) Object.assign(cur, want);
+      else {
+        const rate = reduceMotion ? 1.4 : 2.6;
+        cur.ox = damp(cur.ox, want.ox, rate, dt);
+        cur.oy = damp(cur.oy, want.oy, mode === 'flight' ? 6 : rate, dt);
+        cur.nx = damp(cur.nx, want.nx, 1.6, dt);
+        cur.ny = damp(cur.ny, want.ny, 1.6, dt);
+        cur.yaw = damp(cur.yaw, want.yaw, rate, dt);
+        cur.pitch = damp(cur.pitch, want.pitch, 1.2, dt);
+        // Zooming out is quick enough to keep up with a boost, zooming in is gentle.
+        cur.span = damp(cur.span, want.span, want.span > cur.span ? (reduceMotion ? 1.2 : 2.2) : reduceMotion ? 0.5 : 0.9, dt);
+      }
       first = false;
+      shakeTime += dt;
+      shakeAmount *= Math.exp(-6 * dt);
+      if (reduceMotion) shakeAmount = 0;
+      place(frame);
     },
-    shake() { /* none in the stand-in */ },
-    setInsets(_insets: Insets) { /* ignored in the stand-in */ },
+    shake(amount) {
+      if (reduceMotion) return;
+      shakeAmount = clamp01(Math.max(shakeAmount, amount));
+    },
+    setInsets(next) {
+      Object.assign(insets, next);
+    },
     project(x, y) {
-      v.set(x, y, 0).project(cam);
-      if (v.z > 1 || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) return null;
+      v.set(x, y, 0).applyMatrix4(cam.matrixWorldInverse);
+      if (v.z >= -cam.near) return null;
+      v.applyMatrix4(cam.projectionMatrix);
+      if (v.x < -1.001 || v.x > 1.001 || v.y < -1.001 || v.y > 1.001) return null;
       return { x: (v.x * 0.5 + 0.5) * core.size.width, y: (-v.y * 0.5 + 0.5) * core.size.height };
     },
-    visibleRange() { return { x0: target.x - dist * 2.5, x1: target.x + dist * 4 }; },
+    visibleRange() {
+      // Where the four screen corners' rays meet the play plane z = 0.
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      const p = cam.position;
+      for (let i = 0; i < 4; i++) {
+        dir.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0.5).unproject(cam).sub(p);
+        let x: number;
+        if (dir.z < -1e-4 && p.z > 0) {
+          const k = -p.z / dir.z;
+          x = p.x + dir.x * Math.min(k, 6000);
+        } else x = p.x + Math.sign(dir.x || 1) * 3000;
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+      }
+      x0 = Math.max(x0, p.x - 3000);
+      x1 = Math.min(x1, p.x + 4000);
+      const margin = (x1 - x0) * 0.12 + 20;
+      return { x0: x0 - margin, x1: x1 + margin };
+    },
   };
 }

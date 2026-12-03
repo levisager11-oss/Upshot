@@ -14,7 +14,9 @@ const MAX_DECODED = 3;
 /** Schedule the next loop pass this long before it starts (s). */
 const LOOKAHEAD = 1.5;
 const RETRY_FIRST = 20_000;
-const RETRY_MAX = 300_000;
+/** After this many failed tries a track is given up for the session (each try of a missing file
+ * makes the browser log a failed request, which we keep rare). */
+const MAX_TRIES = 4;
 
 /** Equal-power fade curves for the loop overlap (made once). */
 const CURVE_N = 64;
@@ -53,6 +55,8 @@ export interface MusicDeps {
   /** Wall clock in ms (for retries). */
   now?: () => number;
   fetch?: typeof fetch;
+  /** Loop overlap of a track in seconds (default LOOP_OVERLAP). */
+  overlap?: (name: string) => number | undefined;
 }
 
 function decode(ctx: BaseAudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
@@ -73,7 +77,7 @@ export class MusicPlayer {
   private readonly used: string[] = [];
   private readonly loading = new Set<string>();
   private readonly retryAt = new Map<string, number>();
-  private readonly retryWait = new Map<string, number>();
+  private readonly tries = new Map<string, number>();
   private current: Playing | null = null;
   private readonly fading: Playing[] = [];
   private wanted: string | null = null;
@@ -156,7 +160,7 @@ export class MusicPlayer {
   private schedulePass(p: Playing, when: number, first: boolean): void {
     const ctx = this.deps.ctx;
     const d = p.buffer.duration;
-    const o = Math.min(LOOP_OVERLAP, d / 4);
+    const o = Math.min(this.deps.overlap?.(p.name) ?? LOOP_OVERLAP, d / 4);
     const src = ctx.createBufferSource();
     src.buffer = p.buffer;
     const g = ctx.createGain();
@@ -225,9 +229,10 @@ export class MusicPlayer {
     if (!f) return;
     this.loading.add(name);
     const fail = (): void => {
-      const wait = Math.min(RETRY_MAX, (this.retryWait.get(name) ?? RETRY_FIRST / 2) * 2);
-      this.retryWait.set(name, wait);
-      this.retryAt.set(name, this.now() + wait);
+      const n = (this.tries.get(name) ?? 0) + 1;
+      this.tries.set(name, n);
+      // 20 s, 40 s, 80 s, then not again until the page is loaded anew.
+      this.retryAt.set(name, n >= MAX_TRIES ? Infinity : this.now() + RETRY_FIRST * 2 ** (n - 1));
     };
     f(this.deps.url(name))
       .then((res) => {
@@ -239,7 +244,7 @@ export class MusicPlayer {
       .then((data) => decode(this.deps.ctx, data))
       .then((buf) => {
         this.retryAt.delete(name);
-        this.retryWait.delete(name);
+        this.tries.delete(name);
         this.remember(name, buf);
       })
       .catch(fail)

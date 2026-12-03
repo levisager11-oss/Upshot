@@ -15,8 +15,8 @@ export interface LiveInput {
   y: number;
 }
 
-const ENGINE_LEVEL = 0.16;
-const WIND_LEVEL = 0.2;
+const ENGINE_LEVEL = 0.075;
+const WIND_LEVEL = 0.1;
 /** Smoothing time constant (s) of every ramp. */
 const TAU = 0.07;
 /** Parameters are touched at most this often (s). */

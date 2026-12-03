@@ -15,6 +15,15 @@ import { createMixer, type Mixer } from './synth';
 /** Music files, served from public/music/. */
 export const MUSIC_TRACKS = ['menu', 'meadows', 'coast', 'desert', 'mountains', 'city', 'spaceport'] as const;
 
+/**
+ * How the loop works: a pass plays the whole file from 0; the next pass starts at the file's
+ * (length − overlap) point, and for `overlap` seconds the end of one pass fades out while the start
+ * of the next fades in (equal power). So the loop length is (file length − overlap): cut each file
+ * so that is a whole number of bars and its last `overlap` seconds continue the music naturally.
+ * Default overlap: 3 s (LOOP_OVERLAP); a track that needs another overlap gets it here, in seconds.
+ */
+export const MUSIC_LOOP_OVERLAP: Partial<Record<(typeof MUSIC_TRACKS)[number], number>> = {};
+
 /** How loud the music sits under the effects (at full slider). */
 const MUSIC_LEVEL = 0.5;
 const SFX_LEVEL = 1;
@@ -96,7 +105,7 @@ export function createAudio(deps: { bus: Bus; store: SaveStore }): AudioDirector
         ctx,
         mixer,
         sfx: new SfxPlayer(ctx, mixer),
-        music: new MusicPlayer({ ctx, dest: mixer.music, url: (name) => `${base}music/${name}.mp3` }),
+        music: new MusicPlayer({ ctx, dest: mixer.music, url: (name) => `${base}music/${name}.mp3`, overlap: (name) => MUSIC_LOOP_OVERLAP[name as (typeof MUSIC_TRACKS)[number]] }),
         live: null,
         quietSince: 0,
       };

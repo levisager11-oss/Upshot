@@ -181,7 +181,7 @@ const fx: Record<SfxName, Fx> = {
   /** a: speed. A hiss on water. */
   touchWater(o, t, a) {
     const k = 0.4 + 0.6 * clamp01(a / 80);
-    return noise(o, t, { gain: 0.16 * k, type: 'bandpass', freq: 3000, to: 1400, sweep: 0.4, q: 0.7, attack: 0.02, decay: 0.45 }) - t;
+    return noise(o, t, { gain: 0.3 * k, type: 'bandpass', freq: 3000, to: 1400, sweep: 0.4, q: 0.7, attack: 0.02, decay: 0.45 }) - t;
   },
 
   /** a: speed, b: 1 on water. A tumbling clatter and a comic wobble. */
@@ -293,7 +293,7 @@ const fx: Record<SfxName, Fx> = {
   /* ───── UI ───── */
 
   clickTap(o, t) {
-    return tone(o, t, { freq: deg(12), to: deg(10), glide: 0.03, shape: 'sine', gain: 0.18, attack: 0.001, decay: 0.05 }) - t;
+    return tone(o, t, { freq: deg(12), to: deg(10), glide: 0.03, shape: 'sine', gain: 0.24, attack: 0.001, decay: 0.05 }) - t;
   },
   clickConfirm(o, t) {
     tone(o, t, { freq: deg(10), shape: 'bell', gain: 0.15, attack: 0.002, decay: 0.12 });
@@ -309,7 +309,7 @@ const fx: Record<SfxName, Fx> = {
   },
   /** a: step of the count. A tiny tick climbing in pitch. */
   count(o, t, a) {
-    return tone(o, t, { freq: deg(countDegree(a)), shape: 'sine', gain: 0.1, attack: 0.001, decay: 0.045 }) - t;
+    return tone(o, t, { freq: deg(countDegree(a)), shape: 'sine', gain: 0.16, attack: 0.001, decay: 0.045 }) - t;
   },
   /** Ka-ching with a sparkle. */
   purchase(o, t) {

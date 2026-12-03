@@ -8,7 +8,6 @@ export const MENU = {
   settings: 'Settings',
   best: 'Best',
   coins: 'Coins',
-  noBest: 'No flights yet',
   route: 'Your route',
   farthest: 'Farthest',
   goal: 'Goal: the Spaceport, 10 km away',
@@ -37,7 +36,6 @@ export const SHOP = {
   unlocked: 'New rocket!',
   coinsLabel: 'Coins',
   stats: { speed: 'Launch', engine: 'Engine', tank: 'Tank', glide: 'Glide', skip: 'Skip' },
-  yours: 'Your rocket',
 };
 
 export const SETTINGS = {
@@ -49,8 +47,6 @@ export const SETTINGS = {
   qualities: { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High' },
   motion: 'Reduce motion',
   motionNote: 'Less bouncing and shaking.',
-  on: 'On',
-  off: 'Off',
   reset: 'Reset progress',
   resetTitle: 'Start over?',
   resetText: 'All coins, upgrades, rockets and your best distance are gone for good. Your settings stay.',
@@ -69,8 +65,6 @@ export const HOWTO = {
   launch: {
     title: 'Launch',
     text: 'Tap to stop the power bar, tap again to set the angle. Hit the glowing zones for a bonus.',
-    tap1: '1',
-    tap2: '2',
   },
   fly: {
     title: 'Fly',
@@ -83,12 +77,14 @@ export const HOWTO = {
   },
   layers: {
     title: 'Pick your height',
+    text: 'Climb or dive: each height has its own air and its own pickups.',
     high: 'Thin air: fast and far. The engine fades.',
     mid: 'Fuel cans and boost rings.',
     low: 'Thick air, lots of coins.',
   },
   pickups: {
     title: 'Grab stuff',
+    text: 'Fly into things to grab them. The magnet pulls coins in.',
     coin: 'Coins',
     coinText: 'Buy upgrades',
     fuel: 'Fuel',
@@ -105,6 +101,5 @@ export const HOWTO = {
   shop: {
     title: 'Upgrade',
     text: 'Spend your coins in the shop, then fly farther. The Spaceport is 10 km away.',
-    goal: '10 km',
   },
 };

@@ -87,8 +87,8 @@ export function createHowto(deps: UiDeps): Screen {
   const cards = [
     card(0, HOWTO.launch.title, ART_LAUNCH, h('p', { class: 'ht-text' }, HOWTO.launch.text)),
     card(1, HOWTO.fly.title, ART_FLY, controls, flyText),
-    card(2, HOWTO.layers.title, layers),
-    card(3, HOWTO.pickups.title, pickups),
+    card(2, HOWTO.layers.title, layers, h('p', { class: 'ht-text' }, HOWTO.layers.text)),
+    card(3, HOWTO.pickups.title, pickups, h('p', { class: 'ht-text' }, HOWTO.pickups.text)),
     card(4, HOWTO.skip.title, ART_SKIP, skipTags, h('p', { class: 'ht-text' }, HOWTO.skip.text)),
     card(5, HOWTO.shop.title, ART_SHOP, h('p', { class: 'ht-text' }, HOWTO.shop.text)),
   ];

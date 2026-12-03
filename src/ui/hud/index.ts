@@ -267,14 +267,13 @@ export function createHud(deps: UiDeps): Screen {
     callouts.show(CALLOUT.fuelEmpty, '', 'hot', false);
     pop(fuel, 'u-shake');
   });
-  bus.on('region', ({ span, first }: { span: RegionSpan; first: boolean }) => {
+  bus.on('region', ({ span }: { span: RegionSpan }) => {
     if (!active) return;
     if (span.lap === 0) {
       strip.segments.forEach((s, i) => s.classList.toggle('is-here', i === span.index));
       const seg = strip.segments[span.index];
       if (seg) pop(seg, 'hud-seg-flash');
     }
-    if (first) callouts.show(CALLOUT.firstRegion, REGION_NAMES[span.id], 'gold', true);
   });
   bus.on('layer', ({ to }) => {
     if (active) setLayer(to);

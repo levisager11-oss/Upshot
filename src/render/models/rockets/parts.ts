@@ -117,7 +117,7 @@ export function tank(p: Parts, x: number, y: number, z: number, r: number, l: nu
 }
 
 /** A capsule along X with fewer rings than `pill` (small things at play size need few). */
-export function pillLow(r: number, l: number, segments = 12): THREE.BufferGeometry {
+export function pillLow(r: number, l: number, segments = 10): THREE.BufferGeometry {
   const body = Math.max(l - r * 2, 0.001);
   return new THREE.CapsuleGeometry(r, body, 3, segments).rotateZ(-Math.PI / 2);
 }

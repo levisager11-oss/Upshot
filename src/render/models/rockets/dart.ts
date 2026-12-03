@@ -8,9 +8,9 @@ import { ACCENT, BODY_PAINT, lathe, place, shade, slab, softSlab, type Hex } fro
 import { tiersOf } from './common';
 import { type Hot, Parts, TAU, bell, finish, porthole, seam, shell } from './parts';
 
-const R = 0.23;
+const R = 0.26;
 /** Tail to nose: a straight tube, then a long ogive nose. */
-const BODY: [number, number][] = [[-1.24, 0.19], [-1.14, R], [0.4, R], [0.72, 0.218], [1.0, 0.185], [1.25, 0.135], [1.46, 0.08], [1.6, 0.03], [1.65, 0]];
+const BODY: [number, number][] = [[-1.24, 0.21], [-1.14, R], [0.4, R], [0.72, 0.245], [1.0, 0.2], [1.25, 0.14], [1.44, 0.08], [1.57, 0.03], [1.61, 0]];
 
 /** Body radius at x (follows BODY). */
 function radiusAt(x: number): number {
@@ -84,15 +84,15 @@ export function buildDart(levels: Levels): RocketModel {
   }
 
   /* ── Hull: metal needle tip, a keel, bands ── */
-  if (t.hull >= 1) p.lit(lathe([[1.42, 0.09], [1.55, 0.05], [1.66, 0.016], [1.72, 0]], 10), ACCENT.metal);
+  if (t.hull >= 1) p.lit(lathe([[1.38, 0.1], [1.52, 0.05], [1.63, 0.016], [1.68, 0]], 10), ACCENT.metal);
   if (t.hull >= 2) p.lit(place(slab([[-0.7, 0], [0.5, 0], [0.75, 0.1], [-0.7, 0.1]], 0.08, 0.025), { at: [0, -R - 0.07, 0] }), ACCENT.metalDark);
   if (t.hull >= 3) for (const x of [-0.6, 0.35]) seam(p, x, R + 0.01, ACCENT.metal, 0.03);
 
   /* ── Engine: an oversized bell; side burners, then four ── */
   const bellR = 0.37 + t.engine * 0.03;
-  const bellL = 0.5 + t.engine * 0.04;
+  const bellL = 0.48 + t.engine * 0.03;
   const rim = t.engine >= 3 ? paint.trim : shade(paint.second, 0.25);
-  p.lit(lathe([[-1.32, 0.17], [-1.24, 0.2]], 12), paint.second);
+  p.lit(lathe([[-1.32, 0.19], [-1.24, 0.22]], 12), paint.second);
   const hot: Hot[] = [bell(p, -1.28, 0, 0, bellR, bellL, rim)];
   if (t.engine >= 2) {
     const s = 0.38 + (t.engine - 2) * 0.06;

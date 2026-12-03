@@ -4,13 +4,14 @@ import type { BodyId, Levels } from '../../../core/types';
 import type { RocketModel } from '../../contracts';
 import { buildDart } from './dart';
 import { buildKite } from './kite';
+import { buildPebble } from './pebble';
 import { buildTinCan } from './tincan';
 
 const BUILDERS: Record<BodyId, (levels: Levels) => RocketModel> = {
   tincan: buildTinCan,
   kite: buildKite,
   dart: buildDart,
-  pebble: buildTinCan,
+  pebble: buildPebble,
   anvil: buildTinCan,
 };
 

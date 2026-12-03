@@ -6,6 +6,7 @@
 import type * as THREE from 'three';
 import type { Rng } from '../core/math';
 import type { World } from '../core/contracts';
+import type { Bus } from '../core/events';
 import type {
   BodyId,
   Insets,
@@ -202,6 +203,8 @@ export interface SpaceportModel {
   root: THREE.Object3D;
   /** Local position where the arm holds a docked rocket. */
   dockPoint: THREE.Vector3;
+  /** Follows the middle of the arm's claw while it moves: read its world position to carry the rocket. */
+  hold: THREE.Object3D;
   /** 0 = arm waiting, 1 = arm closed around the rocket and swung in to the big rocket. */
   setDock(t: number): void;
   update(dt: number, time: number): void;
@@ -233,6 +236,7 @@ export type { Insets, QualitySetting };
 
 export interface DockingContext {
   core: RenderCore;
+  bus: Bus;
   camera: CameraRig;
   spaceport: SpaceportModel;
   /** Where the arm holds the rocket, in world space. */

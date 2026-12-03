@@ -94,6 +94,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
     swung = true;
     camera.shake(0.5);
   });
+  bus.on('dock:skip', () => sequence?.skip());
   bus.on('skip', (e) => camera.shake(Math.min(0.6, e.speed / 200)));
   bus.on('tumble', () => camera.shake(0.9));
   bus.on('phase', ({ from, to }) => {
@@ -112,6 +113,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       sequenceDone = false;
       sequence = createDocking({
         core,
+        bus,
         camera,
         spaceport,
         dock: dockWorld,

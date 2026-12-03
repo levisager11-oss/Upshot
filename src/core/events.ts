@@ -55,6 +55,8 @@ export interface GameEvents {
   'ui:open': { panel: 'settings' | 'howto' };
   /** The docking animation has finished; the ending screen may appear. */
   'dock:done': Record<string, never>;
+  /** The player asked to skip the docking animation (sent by the ending screen). */
+  'dock:skip': Record<string, never>;
 }
 
 type Handler<T> = (payload: T) => void;

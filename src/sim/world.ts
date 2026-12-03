@@ -1,82 +1,98 @@
-// STAND-IN (package 2 replaces this file). Keeps the contract: createWorld(): World.
-// Flat ground, water on the coast, a thin sprinkle of pickups.
-import { DOCK_X, LAYER_HIGH, LAYER_MID, RING_CHAIN_WINDOW, ROUTE } from '../core/constants';
-import type { PickupField, World } from '../core/contracts';
-import { createRng } from '../core/math';
-import type { LivePickup, PickupHit, RegionSpan } from '../core/types';
+/**
+ * The world: which region lies where (the route, then Beyond's shuffled laps), the ground and its
+ * water, and the pickups of each flight. Pure and deterministic; createWorld(): World is the contract.
+ */
+import { REGION_ORDER, ROUTE } from '../core/constants';
+import type { World } from '../core/contracts';
+import { createRng, hash2 } from '../core/math';
+import type { RegionSpan } from '../core/types';
+import { DENSITY_FLOOR, DENSITY_FLOOR_AT, DENSITY_FULL_UNTIL, LAP_LENGTH, LAP_SHUFFLE_SALT } from '../data/regions';
+import { createPickupField, densityAt } from './pickups';
+import { createTerrain } from './terrain';
+import type { Layout } from './terrain';
+
+/** Length of each region (the same in every lap), by route index. */
+const LENGTHS: readonly number[] = ROUTE.map((r) => r.end - r.start);
+
+/**
+ * The order of route indices in a lap. Lap 0 is the route; every later lap is a shuffle that depends
+ * only on the lap number and never starts with the region the lap before ended with.
+ */
+function createLapOrders(): (lap: number) => readonly number[] {
+  const orders: number[][] = [REGION_ORDER.map((_, i) => i)];
+  return (lap) => {
+    while (orders.length <= lap) {
+      const n = orders.length;
+      const rng = createRng(hash2(n, LAP_SHUFFLE_SALT));
+      const order = REGION_ORDER.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = rng.int(0, i);
+        [order[i], order[j]] = [order[j]!, order[i]!];
+      }
+      const prevLast = orders[n - 1]![order.length - 1]!;
+      if (order[0] === prevLast) {
+        const j = rng.int(1, order.length - 1);
+        [order[0], order[j]] = [order[j]!, order[0]!];
+      }
+      orders.push(order);
+    }
+    return orders[lap]!;
+  };
+}
 
 export function createWorld(): World {
-  const regionAt = (x: number): RegionSpan => {
-    const lap = x < DOCK_X ? 0 : Math.floor(x / DOCK_X);
-    const local = x < 0 ? 0 : x - lap * DOCK_X;
-    const i = Math.max(0, ROUTE.findIndex((r) => local < r.end));
-    const r = ROUTE[i]!;
-    return { id: r.id, index: i, start: r.start + lap * DOCK_X, end: r.end + lap * DOCK_X, lap };
+  const orderOf = createLapOrders();
+  /** The six spans of each lap, made once and reused (regionAt never allocates after that). */
+  const laps: RegionSpan[][] = [];
+  const lapSpans = (lap: number): RegionSpan[] => {
+    let spans = laps[lap];
+    if (!spans) {
+      spans = [];
+      let x = lap * LAP_LENGTH;
+      for (const index of orderOf(lap)) {
+        const length = LENGTHS[index]!;
+        spans.push(Object.freeze({ id: REGION_ORDER[index]!, index, start: x, end: x + length, lap }) as RegionSpan);
+        x += length;
+      }
+      laps[lap] = spans;
+    }
+    return spans;
   };
+
+  const regionAt = (x: number): RegionSpan => {
+    if (!(x > 0)) return lapSpans(0)[0]!;
+    const lap = Math.floor(x / LAP_LENGTH);
+    const spans = lapSpans(lap);
+    for (let i = 0; i < spans.length - 1; i++) if (x < spans[i]!.end) return spans[i]!;
+    return spans[spans.length - 1]!;
+  };
+
+  const position = (span: RegionSpan): number => lapSpans(span.lap).indexOf(span);
+  const layout: Layout = {
+    spanAt: regionAt,
+    before(span) {
+      const i = position(span);
+      if (i > 0) return lapSpans(span.lap)[i - 1]!;
+      if (span.lap === 0) return null;
+      const prev = lapSpans(span.lap - 1);
+      return prev[prev.length - 1]!;
+    },
+    after(span) {
+      const i = position(span);
+      const spans = lapSpans(span.lap);
+      return i < spans.length - 1 ? spans[i + 1]! : lapSpans(span.lap + 1)[0]!;
+    },
+  };
+
+  const terrain = createTerrain(layout);
+  const pickupDensity = (x: number): number => densityAt(x, DENSITY_FULL_UNTIL, DENSITY_FLOOR_AT, DENSITY_FLOOR);
+
   const world: World = {
     regionAt,
-    groundHeight: () => 0,
-    surfaceAt: (x) => (regionAt(x).id === 'coast' ? 'water' : 'land'),
-    pickupDensity: (x) => (x < DOCK_X ? 1 : Math.max(0.25, 1 - ((x - DOCK_X) / 40000) * 0.75)),
-    createPickupField(seed): PickupField {
-      const cells = new Map<number, LivePickup[]>();
-      let nextId = 1;
-      let chain = 0;
-      let chainTime = 0;
-      let bestChain = 0;
-      let ended: number[] = [];
-      const cell = (c: number): LivePickup[] => {
-        let list = cells.get(c);
-        if (!list) {
-          list = [];
-          const rng = createRng(seed).fork(c);
-          const x0 = c * 100;
-          if (x0 >= 60) {
-            for (let i = 0; i < 6; i++) list.push({ id: nextId++, kind: 'coin', x: x0 + i * 12, y: 30 + rng.range(0, LAYER_MID - 40), value: 1, taken: false, group: -1, order: -1, radius: 0 });
-            if (rng.chance(0.5)) list.push({ id: nextId++, kind: 'fuel', x: x0 + rng.range(0, 100), y: rng.range(LAYER_MID, LAYER_HIGH), value: 0, taken: false, group: -1, order: -1, radius: 0 });
-            if (rng.chance(0.4)) list.push({ id: nextId++, kind: 'ring', x: x0 + rng.range(0, 100), y: rng.range(LAYER_MID, LAYER_HIGH), value: 0, taken: false, group: c, order: 0, radius: 9 });
-          }
-          cells.set(c, list);
-        }
-        return list;
-      };
-      const out: LivePickup[] = [];
-      return {
-        get chain() { return chain; },
-        get chainTime() { return chainTime; },
-        get bestChain() { return bestChain; },
-        update(state, dt, magnet): PickupHit[] {
-          const hits: PickupHit[] = [];
-          if (chain > 0) {
-            chainTime -= dt;
-            if (chainTime <= 0) { ended.push(chain); chain = 0; }
-          }
-          const c0 = Math.floor((state.x - 60) / 100);
-          for (let c = c0; c <= c0 + 1; c++) {
-            for (const p of cell(c)) {
-              if (p.taken) continue;
-              const reach = p.kind === 'ring' ? p.radius : 4 + magnet;
-              if (Math.hypot(p.x - state.x, p.y - state.y) > reach) continue;
-              p.taken = true;
-              if (p.kind === 'ring') {
-                chain += 1;
-                chainTime = RING_CHAIN_WINDOW;
-                bestChain = Math.max(bestChain, chain);
-                hits.push({ pickup: p, coins: chain, fuel: 0, speed: 12 + chain * 2, chain });
-              } else if (p.kind === 'fuel') hits.push({ pickup: p, coins: 0, fuel: 3, speed: 0, chain: 0 });
-              else hits.push({ pickup: p, coins: p.value, fuel: 0, speed: 0, chain: 0 });
-            }
-          }
-          return hits;
-        },
-        visible(x0, x1) {
-          out.length = 0;
-          for (let c = Math.floor(x0 / 100); c <= Math.floor(x1 / 100); c++) for (const p of cell(c)) if (!p.taken) out.push(p);
-          return out;
-        },
-        drainEndedChains() { const e = ended; ended = []; return e; },
-      };
-    },
+    groundHeight: terrain.groundHeight,
+    surfaceAt: terrain.surfaceAt,
+    pickupDensity,
+    createPickupField: (seed) => createPickupField(world, seed),
   };
   return world;
 }

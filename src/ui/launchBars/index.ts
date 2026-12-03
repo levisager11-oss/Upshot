@@ -168,7 +168,7 @@ export function createLaunchBars(deps: UiDeps): Screen {
     valEl.textContent = bar === 'power' ? `${Math.round(value * 100)}%` : `${Math.round(A0 + value * (A1 - A0))}°`;
     pop(valEl, 'u-pop');
     pop(card, perfect ? 'lb-slam' : 'lb-lock');
-    say(perfect ? LAUNCH.perfect : LAUNCH.good, perfect, bar === 'power' ? powerTrack : dial);
+    say(perfect ? LAUNCH.perfect : LAUNCH.good, perfect, card);
     setStage(bar === 'power' ? 'angle' : 'done');
   });
 

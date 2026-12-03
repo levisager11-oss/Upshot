@@ -17,7 +17,7 @@
 .pz-row { display: flex; gap: 10px; justify-content: center; }
 .pz-round.u-btn { width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 3px solid #0a0e2e; background: linear-gradient(#3a468c, #252e6c); box-shadow: 0 4px 0 #0a0e2e; }
 .pz-round.u-btn svg { width: 26px; height: 26px; }
-.pz-row--end .u-btn { flex: 1; border: 3px solid #0a0e2e; box-shadow: 0 4px 0 #0a0e2e; font-size: 16px; }
+.pz-row--end .u-btn { flex: 1; border: 3px solid #0a0e2e; box-shadow: 0 4px 0 #0a0e2e; font-size: 16px; white-space: nowrap; padding: 0 12px; }
 .pz-give.u-btn { background: linear-gradient(#5a3a6e, #3f2758); color: #ffc7b8; }
 .pz-menu.u-btn { background: linear-gradient(#3a468c, #252e6c); }
 .pz-keys { margin: 2px 0 0; font-size: 14px; color: var(--text-dim); font-weight: 600; }

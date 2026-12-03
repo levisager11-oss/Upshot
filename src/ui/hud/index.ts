@@ -21,7 +21,7 @@ import { createCallouts } from './callouts';
 const SPEED_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 8h9M2 12h12M3 16h9"/><path d="M14 6l6 6-6 6" stroke-linejoin="round"/></svg>';
 const RING_SVG =
-  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="rgba(10,14,46,.35)" stroke="#0a0e2e" stroke-width="9"/><circle cx="24" cy="24" r="19" fill="none" stroke="#2b6f93" stroke-width="5"/><circle class="hud-chain__timer" cx="24" cy="24" r="19" fill="none" stroke="#8fe6ff" stroke-width="5.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/></svg>';
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#0a0e2e" stroke-width="10"/><circle cx="24" cy="24" r="19" fill="none" stroke="#2b6f93" stroke-width="5"/><circle cx="24" cy="24" r="13" fill="none" stroke="rgba(143,230,255,.35)" stroke-width="2"/><circle class="hud-chain__timer" cx="24" cy="24" r="19" fill="none" stroke="#8fe6ff" stroke-width="5.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/></svg>';
 const COIN_SVG = icons.coin;
 
 /** A text node inside an element, so updates change only its data (no new nodes). */

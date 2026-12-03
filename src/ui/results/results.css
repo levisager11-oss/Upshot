@@ -6,7 +6,7 @@
 }
 .rs-wait { visibility: hidden; }
 /* Lines still to come show as empty dashed slots, like tickets waiting to be filled. */
-.rs-line.rs-wait { visibility: visible; background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.1); }
+.rs-card:not(.rs-wait) .rs-line.rs-wait { visibility: visible; background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.1); }
 .rs-line.rs-wait > * { visibility: hidden; }
 
 .rs-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; max-width: 520px; text-align: center; padding-top: 4px; }
@@ -79,12 +79,12 @@
 .rs-menu.u-btn { width: 54px; min-height: 54px; padding: 0; border: 3px solid var(--edge); box-shadow: 0 4px 0 var(--edge); background: linear-gradient(#3a468c, #252e6c); }
 .rs-menu.u-btn svg { width: 24px; height: 24px; }
 .rs-tip {
-  position: absolute; left: -4px; bottom: calc(100% + 12px); z-index: 2; transform: rotate(-2deg);
-  padding: 8px 14px; border-radius: 14px; background: #fffaf0; color: #1b2252; font-weight: 800; font-size: 15px;
-  border: 3px solid var(--edge); box-shadow: 0 4px 0 var(--edge); width: max-content; max-width: 230px; pointer-events: none; transition: opacity 0.4s;
+  position: absolute; right: 24px; bottom: calc(100% - 10px); z-index: 2; transform: rotate(-2deg);
+  padding: 4px 12px; border-radius: 10px; background: #fffaf0; color: #1b2252; font-weight: 800; font-size: 14px;
+  border: 3px solid var(--edge); box-shadow: 0 3px 0 var(--edge); white-space: nowrap; pointer-events: none; transition: opacity 0.4s;
 }
-.rs-tip::after { content: ''; position: absolute; left: 30px; top: 100%; border: 9px solid transparent; border-top-color: var(--edge); }
 .rs-tip.is-gone { opacity: 0; }
+.rs-tip--side { display: none; }
 .rs-buttons { flex-direction: column-reverse; }
 
 /* Sideways phones and desktops: hero left, card right. */
@@ -93,8 +93,30 @@
   .rs-hero { align-items: flex-start; text-align: left; max-width: 46%; align-self: flex-start; padding-top: 2vh; }
   .rs-best { align-items: flex-start; }
   .rs-card { width: min(440px, 48%); }
-  .rs-tip { left: auto; right: -4px; }
-  .rs-tip::after { left: auto; right: 30px; }
+  /* Beside the card, pointing at the Shop button. */
+  .rs-tip {
+    left: auto; right: calc(100% + 22px); bottom: auto; top: 50%; transform: translateY(-50%) rotate(-2deg);
+    padding: 8px 14px; font-size: 15px; border-radius: 14px; white-space: normal; width: max-content; max-width: 190px;
+  }
+  .rs-tip::after { content: ''; position: absolute; left: 100%; top: 50%; margin-top: -9px; border: 9px solid transparent; border-left-color: var(--edge); }
+}
+/* Big screens: a bigger card. */
+@media (min-width: 1000px) and (min-height: 700px) {
+  .rs-card { width: 540px; padding: 20px 22px 22px; gap: 14px; }
+  .rs-line { min-height: 42px; }
+  .rs-line__icon { width: 32px; height: 32px; }
+  .rs-line__label { font-size: 20px; }
+  .rs-line__val { font-size: 28px; }
+  .rs-total__num { font-size: 52px; }
+  .rs-total__icon { width: 44px; height: 44px; }
+  .rs-total__label { font-size: 22px; }
+  .rs-shop.u-btn { min-height: 64px; font-size: 1.4em; }
+  .rs-menu.u-btn { width: 64px; min-height: 64px; }
+  .rs-again.u-btn--big { min-height: 76px; font-size: 1.8em; }
+  .rs-next { width: 520px; }
+  .rs-next__label { font-size: 26px; }
+  .rs-route { height: 22px; }
+  .rs-tip { font-size: 18px; max-width: 240px; }
 }
 /* Short sideways phones: everything in tighter. */
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
@@ -115,6 +137,13 @@
   .rs-buttons__row { flex: 1; }
   .rs-shop.u-btn { min-height: 52px; font-size: 1.05em; padding: 0 10px; }
   .rs-menu.u-btn { width: 52px; min-height: 52px; }
+  .rs-shopwrap .rs-tip { display: none; }
+  .rs-tip--side {
+    display: block; position: relative; left: auto; bottom: auto; top: auto; right: auto; align-self: flex-end; margin-top: 6px;
+    transform: rotate(-2deg); white-space: nowrap; max-width: none; padding: 6px 12px; font-size: 15px;
+  }
+  .rs-tip--side::after { content: ''; position: absolute; left: 100%; top: 50%; margin-top: -9px; border: 9px solid transparent; border-left-color: var(--edge); }
+  .rs-tip--side.u-hidden { display: none; }
 }
 /* Short upright phones. */
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) {

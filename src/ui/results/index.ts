@@ -47,7 +47,9 @@ export function createResults(deps: UiDeps): Screen {
   const next = h('div', { class: 'rs-next u-sticker' }, nextLabel,
     h('div', { class: 'rs-route' }, strip.el, stripShade, stripBest, stripMe, h('i', { class: 'rs-route__port', html: PORT_SVG })));
 
-  const hero = h('div', { class: 'rs-hero' }, head, dist, best, next);
+  // On short sideways phones the Shop button shares a row with Fly again, so the tip sits in the hero there.
+  const tipSide = h('div', { class: 'rs-tip rs-tip--side u-hidden' }, RESULTS.shopHint);
+  const hero = h('div', { class: 'rs-hero' }, head, dist, best, next, tipSide);
 
   /* Card: coin lines, total, buttons. */
   const lines = h('div', { class: 'rs-lines' });
@@ -167,8 +169,10 @@ export function createResults(deps: UiDeps): Screen {
     shopWrap.setAttribute('title', ready > 0 ? RESULTS.shopBadge(ready) : '');
     shopBtn.setAttribute('aria-label', ready > 0 ? `${RESULTS.shop}: ${RESULTS.shopBadge(ready)}` : RESULTS.shop);
     const showTip = !store.get().hints.includes('shop');
-    show(tip, false);
-    tip.classList.remove('is-gone');
+    for (const t of [tip, tipSide]) {
+      show(t, false);
+      t.classList.remove('is-gone');
+    }
 
     for (const n of [head, dist, next, card, total, buttons]) n.classList.add('rs-wait');
     best.classList.add('rs-wait');
@@ -249,9 +253,11 @@ export function createResults(deps: UiDeps): Screen {
         reveal(buttons, 'u-pop', i);
         if (ready > 0 && !i) window.setTimeout(() => pop(shopWrap, 'u-wobble'), 300);
         if (showTip) {
-          show(tip, true);
-          if (!i) pop(tip, 'u-drop');
-          window.setTimeout(() => tip.classList.add('is-gone'), 5500);
+          for (const t of [tip, tipSide]) {
+            show(t, true);
+            if (!i) pop(t, 'u-drop');
+            window.setTimeout(() => t.classList.add('is-gone'), 5500);
+          }
           store.update((d) => {
             if (!d.hints.includes('shop')) d.hints.push('shop');
           });

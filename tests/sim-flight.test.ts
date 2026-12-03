@@ -64,10 +64,11 @@ describe('flight', () => {
       const glider = sim(stats, launch);
       fly(glider, (s) => {
         const path = Math.atan2(s.vy, s.vx);
-        return { tilt: 0, boost: false, aim: s.vy < 0 ? path + 0.08 : null };
+        return { tilt: 0, boost: false, aim: s.vy < 0 ? path + 0.15 : null };
       });
       expect(glider.state.ended && ballistic.state.ended).toBe(true);
-      expect(glider.state.x).toBeGreaterThan(ballistic.state.x * 1.2);
+      // The starter is too slow to hold itself up, so its wings help a little; a built-up rocket glides far.
+      expect(glider.state.x).toBeGreaterThan(ballistic.state.x * (stats === STARTER ? 1.08 : 1.5));
       expect(glider.state.t).toBeGreaterThan(ballistic.state.t);
     }
   });
@@ -122,7 +123,7 @@ describe('flight', () => {
     const noWeight = { ...TOP, gravity: 0, lift: 0 };
     const gain = (y: number): number => {
       const f = sim(noWeight, { speed: 60, angle: 0, y });
-      for (let i = 0; i < 120; i++) f.step(SIM_DT, { tilt: 0, boost: true, aim: 0 });
+      for (let i = 0; i < 360; i++) f.step(SIM_DT, { tilt: 0, boost: true, aim: 0 });
       expect(f.state.enginePower).toBe(1);
       return f.state.speed - 60;
     };

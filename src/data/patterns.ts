@@ -9,15 +9,22 @@ import type { LayerId, PickupKind, RegionId } from '../core/types';
 /* ───────────── What pickups give ───────────── */
 
 /** Seconds of fuel one can gives. */
-export const FUEL_PER_CAN = 2.5;
+export const FUEL_PER_CAN = 0.6;
 /** Speed push of the first ring in a chain, added per further ring, and the most a ring can give (m/s). */
-export const RING_PUSH = 14;
-export const RING_PUSH_PER_CHAIN = 2;
-export const RING_PUSH_MAX = 30;
+export const RING_PUSH = 8;
+export const RING_PUSH_PER_CHAIN = 1.5;
+export const RING_PUSH_MAX = 16;
+/**
+ * Above this speed (m/s) a ring's push shrinks as 1/speed, so each ring adds the same energy
+ * however fast the rocket goes (see ringPush in src/sim/pickups.ts).
+ */
+export const RING_PUSH_SPEED = 50;
+/** Coins a ring pays per place in its chain (the third ring in a row pays 3 × this). */
+export const RING_COINS = 8;
 /** Ring opening radius range (m); the rocket is drawn about 9 m long. */
 export const RING_RADIUS: readonly [number, number] = [9, 10];
 /** Worth of a big coin (only in the high layer). */
-export const BIG_COIN_VALUE = 5;
+export const BIG_COIN_VALUE = 30;
 
 /* ───────────── Collecting ───────────── */
 
@@ -98,11 +105,11 @@ export const PATTERNS = {
   fuelPair: { kind: 'fuel', layer: 'mid', count: [2, 2], spacing: [40, 60], height: [180, 400], shape: 'arc', rise: [0, 15], value: 0 },
   /** 3 to 6 rings along a gentle curve; spacing keeps each within reach of RING_CHAIN_WINDOW at 60 m/s. */
   ringChain: { kind: 'ring', layer: 'mid', count: [3, 6], spacing: [60, 95], height: [190, 400], shape: 'curve', rise: [-35, 35], value: 0 },
-  midCoins: { kind: 'coin', layer: 'mid', count: [6, 9], spacing: [10, 12], height: [180, 400], shape: 'arc', rise: [15, 30], value: 1 },
+  midCoins: { kind: 'coin', layer: 'mid', count: [8, 12], spacing: [10, 12], height: [180, 400], shape: 'arc', rise: [15, 30], value: 1 },
 
   /* High layer: few, but worth it. */
-  bigCoin: { kind: 'coin', layer: 'high', count: [1, 1], spacing: [0, 0], height: [480, 900], shape: 'line', rise: [0, 0], value: 5 },
-  bigCoinTrio: { kind: 'coin', layer: 'high', count: [3, 3], spacing: [30, 40], height: [480, 880], shape: 'arc', rise: [10, 25], value: 5 },
+  bigCoin: { kind: 'coin', layer: 'high', count: [1, 1], spacing: [0, 0], height: [480, 900], shape: 'line', rise: [0, 0], value: BIG_COIN_VALUE },
+  bigCoinTrio: { kind: 'coin', layer: 'high', count: [3, 3], spacing: [30, 40], height: [480, 880], shape: 'arc', rise: [10, 25], value: BIG_COIN_VALUE },
   highFuel: { kind: 'fuel', layer: 'high', count: [1, 1], spacing: [0, 0], height: [480, 850], shape: 'line', rise: [0, 0], value: 0 },
   highRing: { kind: 'ring', layer: 'high', count: [1, 2], spacing: [70, 90], height: [480, 850], shape: 'curve', rise: [-15, 15], value: 0 },
 } as const satisfies Record<string, PatternDef>;
@@ -130,37 +137,37 @@ export const REGION_MIX: Record<RegionId, RegionMix> = {
   // Friendly start: arcs and lines to learn on, a fair share of fuel.
   meadows: {
     low: { patterns: [['coinLine', 3], ['coinArc', 4], ['coinWave', 2], ['coinStairs', 2], ['coinClimb', 1], ['lowFuel', 1]], gap: [30, 70] },
-    mid: { patterns: [['fuel', 4], ['fuelPair', 1], ['ringChain', 3], ['midCoins', 1]], gap: [60, 140] },
+    mid: { patterns: [['fuel', 4], ['fuelPair', 1], ['ringChain', 3], ['midCoins', 4]], gap: [60, 140] },
     high: { patterns: [['bigCoin', 3], ['bigCoinTrio', 1], ['highFuel', 1], ['highRing', 1]], gap: [160, 320] },
   },
   // Long low lines just above the sea, made for skipping.
   coast: {
     low: { patterns: [['seaLine', 6], ['coinWave', 2], ['coinArc', 1], ['coinDive', 1], ['lowFuel', 1]], gap: [25, 60] },
-    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 3], ['midCoins', 1]], gap: [70, 150] },
+    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 3], ['midCoins', 4]], gap: [70, 150] },
     high: { patterns: [['bigCoin', 3], ['bigCoinTrio', 1], ['highFuel', 1], ['highRing', 1]], gap: [180, 340] },
   },
   // Dune waves and dives; fuel is a bit scarcer, rings a bit more common.
   desert: {
     low: { patterns: [['coinWave', 4], ['coinDive', 2], ['coinLine', 2], ['coinArc', 2], ['coinClimb', 1], ['lowFuel', 1]], gap: [30, 70] },
-    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 4], ['midCoins', 1]], gap: [70, 150] },
+    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 4], ['midCoins', 4]], gap: [70, 150] },
     high: { patterns: [['bigCoin', 3], ['bigCoinTrio', 1], ['highFuel', 1], ['highRing', 1]], gap: [170, 330] },
   },
   // Climbing country: stairs and climbs up into the middle, more up high.
   mountains: {
     low: { patterns: [['coinStairs', 3], ['coinClimb', 3], ['coinArc', 2], ['coinLine', 1], ['lowFuel', 1]], gap: [30, 70] },
-    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 3], ['midCoins', 2]], gap: [60, 140] },
+    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 3], ['midCoins', 5]], gap: [60, 140] },
     high: { patterns: [['bigCoin', 3], ['bigCoinTrio', 2], ['highFuel', 1], ['highRing', 1]], gap: [130, 260] },
   },
   // Straight lines and stairs like rooftops; lots of ring chains between the towers.
   city: {
     low: { patterns: [['coinLine', 4], ['coinStairs', 3], ['coinDive', 1], ['coinWave', 1], ['coinClimb', 1], ['lowFuel', 1]], gap: [30, 70] },
-    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 5], ['midCoins', 1]], gap: [60, 130] },
+    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 5], ['midCoins', 4]], gap: [60, 130] },
     high: { patterns: [['bigCoin', 3], ['bigCoinTrio', 1], ['highFuel', 1], ['highRing', 1]], gap: [170, 330] },
   },
   // The final run: climbs and ring chains that pull you up, the richest sky.
   spaceport: {
     low: { patterns: [['coinClimb', 3], ['coinArc', 2], ['coinLine', 2], ['lowFuel', 1]], gap: [30, 70] },
-    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 5], ['midCoins', 1]], gap: [60, 130] },
+    mid: { patterns: [['fuel', 3], ['fuelPair', 1], ['ringChain', 5], ['midCoins', 4]], gap: [60, 130] },
     high: { patterns: [['bigCoin', 3], ['bigCoinTrio', 2], ['highFuel', 1], ['highRing', 2]], gap: [120, 240] },
   },
 };

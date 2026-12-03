@@ -48,9 +48,9 @@ export const GRAVITY = 13;
  * thinner through the middle, clearly thin above LAYER_HIGH, and thinnest at and above CEILING.
  */
 export const AIR_SEA_LEVEL = 1;
-export const AIR_AT_MID = 0.85;
-export const AIR_AT_HIGH = 0.55;
-export const AIR_AT_CEILING = 0.22;
+export const AIR_AT_MID = 0.8;
+export const AIR_AT_HIGH = 0.5;
+export const AIR_AT_CEILING = 0.2;
 /** Above the ceiling the air keeps thinning to this floor, reached at CEILING + AIR_FLOOR_ABOVE. */
 export const AIR_FLOOR = 0.12;
 export const AIR_FLOOR_ABOVE = 600;
@@ -58,17 +58,17 @@ export const AIR_FLOOR_ABOVE = 600;
  * Lift follows density to this power (drag follows it 1:1). Below 1, thin air loses less lift than
  * drag: high up is fast and far, though the wings still hold less than low down.
  */
-export const LIFT_DENSITY_EXP = 0.75;
+export const LIFT_DENSITY_EXP = 0.5;
 
 /* ───────────── Lift ───────────── */
 
 /** Lift (m/s²) per unit of lift coefficient at density 1, lift ×1 and speed 1 m/s (see LIFT_SPEED_KNEE). */
-export const LIFT_K = 0.03;
+export const LIFT_K = 0.0075;
 /**
  * Lift grows with speed² up to this speed and only linearly above it, so the rocket stays
  * controllable at 150+ m/s instead of whipping around on the slightest pull (arcade, not real).
  */
-export const LIFT_SPEED_KNEE = 45;
+export const LIFT_SPEED_KNEE = 160;
 /** Angle between nose and flight path at which the wings give their most lift (stall angle). */
 export const STALL_ALPHA = 20 * DEG;
 /** Past the stall, lift falls off over this much more angle … */
@@ -81,12 +81,12 @@ export const MAX_LIFT_ACCEL = 45;
 /* ───────────── Drag ───────────── */
 
 /** Drag (m/s²) per (m/s)² at density 1 and drag ×1, flying straight along the nose. */
-export const DRAG_K = 0.0012;
+export const DRAG_K = 0.000457;
 /**
  * Drag share that is always there (the body), and the share that grows with the lift the wings
  * make (× lift coefficient², scaled by the wings, see WING_GLIDE). The best glide (distance per
  * height lost) is LIFT_K / (2 · DRAG_K · √(DRAG_INDUCED · DRAG_BASE)) in thick air for the
- * starter: about 2.7. It is reached at √(GRAVITY / (2 · DRAG_K · best glide)) ≈ 47 m/s; better
+ * starter: about 2.1. It is reached at √(GRAVITY / (2 · DRAG_K · best glide)) ≈ 82 m/s (faster than its catapult, so it sinks early on); better
  * wings glide farther but slower, thin air glides farther and faster.
  */
 export const DRAG_BASE = 1;
@@ -95,7 +95,7 @@ export const DRAG_INDUCED = 15.3;
  * How much bigger wings (stats.lift) improve the best glide: it grows with lift^WING_GLIDE
  * (0 = wings only lift, 0.5 = like real wings). With 0.3, lift ×2.5 glides about 30 % farther.
  */
-export const WING_GLIDE = 0.3;
+export const WING_GLIDE = 0.45;
 /** Extra drag once the nose is past the stall angle (× how much further sin² of nose against path goes): stalls bleed speed. */
 export const DRAG_BROADSIDE = 12;
 

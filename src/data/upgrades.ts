@@ -12,7 +12,7 @@ import type { TrackId } from '../core/types';
  * Each level's gain is this share of the previous level's gain. 1 would be a straight line;
  * 0.9 makes level 1 worth about 2.6× as much as level 10.
  */
-export const TRACK_GAIN_RATIO: number = 0.9;
+export const TRACK_GAIN_RATIO: number = 0.94;
 
 /** Stats a track can move. These are the RocketStats fields before the body is applied. */
 export type TrackStat =
@@ -36,28 +36,28 @@ export interface TrackDef {
 }
 
 /** Price of each level compared with the one before. */
-export const PRICE_GROWTH = 1.55;
+export const PRICE_GROWTH = 1.6;
 
 export const TRACK_DEFS: Record<TrackId, TrackDef> = {
   /** Speed off the catapult (m/s). */
-  catapult: { basePrice: 30, stats: { launchSpeed: { from: 45, to: 135 } } },
+  catapult: { basePrice: 40, stats: { launchSpeed: { from: 45, to: 135 } } },
   /** Acceleration while boosting (m/s²). */
-  engine: { basePrice: 35, stats: { thrust: { from: 14, to: 40 } } },
+  engine: { basePrice: 46, stats: { thrust: { from: 14, to: 40 } } },
   /** Seconds of boost in a full tank. */
-  tank: { basePrice: 30, stats: { fuelCapacity: { from: 2, to: 10 } } },
+  tank: { basePrice: 40, stats: { fuelCapacity: { from: 2, to: 10 } } },
   /** Lift multiplier (1 = starter). */
-  wings: { basePrice: 35, stats: { lift: { from: 1, to: 2.5 } } },
+  wings: { basePrice: 46, stats: { lift: { from: 1, to: 3 } } },
   /** Nose turn rate (rad/s) and how firmly the nose settles into the flight direction (0..1). */
-  fins: { basePrice: 25, stats: { turnRate: { from: 1.6, to: 3.1 }, stability: { from: 0.4, to: 0.7 } } },
+  fins: { basePrice: 34, stats: { turnRate: { from: 1.6, to: 3.1 }, stability: { from: 0.4, to: 0.7 } } },
   /** Speed kept on skips off land and water, and the steepest touchdown that still skips (rad). */
   hull: {
-    basePrice: 30,
+    basePrice: 37,
     stats: { skipKeep: { from: 0.55, to: 0.75 }, waterKeep: { from: 0.7, to: 0.9 }, skipAngle: { from: 0.3, to: 0.5 } },
   },
   /** Pickup reach (m). */
-  magnet: { basePrice: 20, stats: { magnet: { from: 2, to: 17 } } },
+  magnet: { basePrice: 28, stats: { magnet: { from: 2, to: 16 } } },
   /** Multiplier on all coin income. */
-  value: { basePrice: 45, stats: { coinValue: { from: 1, to: 3 } } },
+  value: { basePrice: 59, stats: { coinValue: { from: 1, to: 2.5 } } },
 };
 
 /**
@@ -90,18 +90,18 @@ export const STAT_LIMITS: Record<TrackStat | 'drag' | 'gravity', { min: number; 
 /* ───────────── Flight payout (all of it is multiplied by the rocket's coin value) ───────────── */
 
 /** Coins per metre flown: 1 per 10 m, so even a bad flight buys something. */
-export const DISTANCE_COINS_PER_METRE = 0.1;
+export const DISTANCE_COINS_PER_METRE = 0.035;
 /** Coins per perfect tap at launch (two taps per launch). */
 export const PERFECT_TAP_COINS = 5;
 /** A new personal best pays this once, plus BEST_COINS_PER_METRE for every metre beyond the old best. */
-export const BEST_BONUS_COINS = 15;
-export const BEST_COINS_PER_METRE = 0.02;
+export const BEST_BONUS_COINS = 100;
+export const BEST_COINS_PER_METRE = 0.05;
 /** One-time bonus for reaching a route region for the first time (later regions pay more). */
 export const REGION_BONUS_COINS = {
   meadows: 0,
-  coast: 100,
-  desert: 200,
-  mountains: 350,
-  city: 550,
-  spaceport: 800,
+  coast: 80,
+  desert: 150,
+  mountains: 250,
+  city: 400,
+  spaceport: 600,
 } as const;

@@ -25,6 +25,8 @@ import {
   REGION_MIX,
   RING_PUSH,
   RING_PUSH_MAX,
+  RING_PUSH_SPEED,
+  RING_COINS,
   RING_CURVE_SLOPE,
   RING_PUSH_PER_CHAIN,
   RING_RADIUS,
@@ -322,7 +324,7 @@ export function createPickupField(world: PickupWorld, seed: number): PickupField
           chain = chain > 0 ? chain + 1 : 1;
           chainTime = RING_CHAIN_WINDOW;
           if (chain > bestChain) bestChain = chain;
-          hit(p, chain, 0, Math.min(RING_PUSH_MAX, RING_PUSH + (chain - 1) * RING_PUSH_PER_CHAIN), chain);
+          hit(p, chain * RING_COINS, 0, ringPush(chain, state.speed), chain);
           continue;
         }
         let dx = p.x - x;
@@ -399,6 +401,16 @@ export function createPickupField(world: PickupWorld, seed: number): PickupField
 }
 
 const EMPTY_ITEMS: readonly LivePickup[] = [];
+
+/**
+ * A ring's push (m/s) for the chain length so far and the rocket's speed. Up to RING_PUSH_SPEED
+ * it is the full push; above it the push shrinks so that every ring adds the same energy
+ * (speed × push stays put): a fast rocket cannot feed itself on rings for ever.
+ */
+export function ringPush(chain: number, speed: number): number {
+  const push = Math.min(RING_PUSH_MAX, RING_PUSH + (Math.max(1, chain) - 1) * RING_PUSH_PER_CHAIN);
+  return speed > RING_PUSH_SPEED ? (push * RING_PUSH_SPEED) / speed : push;
+}
 
 /** pickupDensity: 1 up to `full`, easing down to `floor` at `floorAt`, flat after. */
 export function densityAt(x: number, full: number, floorAt: number, floor: number): number {

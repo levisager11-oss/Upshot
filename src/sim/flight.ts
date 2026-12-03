@@ -199,12 +199,19 @@ export function createFlightSim(config: FlightConfig): FlightSim {
       const cl = liftCoefficient(alpha);
       const knee = speed < LIFT_SPEED_KNEE ? speed : LIFT_SPEED_KNEE;
       let lift = LIFT_K * stats.lift * dpow(rho, LIFT_DENSITY_EXP) * speed * knee * cl;
-      if (lift > MAX_LIFT_ACCEL) lift = MAX_LIFT_ACCEL;
-      else if (lift < -MAX_LIFT_ACCEL) lift = -MAX_LIFT_ACCEL;
+      // The wings' drag follows the lift they really give: when the pull is capped, so is its drag.
+      let clUsed = cl;
+      if (lift > MAX_LIFT_ACCEL) {
+        clUsed = (cl * MAX_LIFT_ACCEL) / lift;
+        lift = MAX_LIFT_ACCEL;
+      } else if (lift < -MAX_LIFT_ACCEL) {
+        clUsed = (cl * -MAX_LIFT_ACCEL) / lift;
+        lift = -MAX_LIFT_ACCEL;
+      }
       // Past the stall the rocket flies more and more sideways to the air and bleeds speed.
       const side = dsin(alpha);
       const broadside = side * side - STALL_SIN2;
-      const shape = DRAG_BASE + induced * cl * cl + (broadside > 0 ? DRAG_BROADSIDE * broadside : 0);
+      const shape = DRAG_BASE + induced * clUsed * clUsed + (broadside > 0 ? DRAG_BROADSIDE * broadside : 0);
       let drag = DRAG_K * stats.drag * rho * speed * speed * shape;
       // Drag can stop the rocket but never push it backwards within one step.
       if (drag * dt > speed) drag = speed / dt;

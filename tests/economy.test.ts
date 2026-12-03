@@ -32,13 +32,13 @@ describe('tracks', () => {
     expect(lo.launchSpeed).toBeCloseTo(45); expect(hi.launchSpeed).toBeCloseTo(135);
     expect(lo.thrust).toBeCloseTo(14); expect(hi.thrust).toBeCloseTo(40);
     expect(lo.fuelCapacity).toBeCloseTo(2); expect(hi.fuelCapacity).toBeCloseTo(10);
-    expect(lo.lift).toBeCloseTo(1); expect(hi.lift).toBeCloseTo(2.5);
+    expect(lo.lift).toBeCloseTo(1); expect(hi.lift).toBeCloseTo(3);
     expect(lo.turnRate).toBeCloseTo(1.6); expect(hi.turnRate).toBeCloseTo(3.1);
     expect(lo.skipKeep).toBeCloseTo(0.55); expect(hi.skipKeep).toBeCloseTo(0.75);
     expect(lo.waterKeep).toBeCloseTo(0.7); expect(hi.waterKeep).toBeCloseTo(0.9);
     expect(lo.skipAngle).toBeCloseTo(0.3); expect(hi.skipAngle).toBeCloseTo(0.5);
-    expect(lo.magnet).toBeCloseTo(2); expect(hi.magnet).toBeCloseTo(17);
-    expect(lo.coinValue).toBeCloseTo(1); expect(hi.coinValue).toBeCloseTo(3);
+    expect(lo.magnet).toBeCloseTo(2); expect(hi.magnet).toBeCloseTo(16);
+    expect(lo.coinValue).toBeCloseTo(1); expect(hi.coinValue).toBeCloseTo(2.5);
     expect(lo.drag).toBe(1); expect(lo.gravity).toBe(1);
   });
 
@@ -184,7 +184,7 @@ describe('prices and effects', () => {
     }
     expect(eco.trackEffect('catapult', 0, 'tincan').text).toBe('45 m/s');
     expect(eco.trackEffect('tank', 10, 'tincan').text).toBe('10.0 s');
-    expect(eco.trackEffect('value', 10, 'tincan').text).toBe('×3.0');
+    expect(eco.trackEffect('value', 10, 'tincan').text).toBe('×2.5');
     expect(eco.trackEffect('magnet', 0, 'tincan').text).toBe('2 m');
   });
 });
@@ -215,8 +215,8 @@ describe('payout', () => {
     expect(p.distance).toBeGreaterThan(plain.distance);
   });
 
-  it('pays 1 coin per 10 m at the start', () => {
-    expect(eco.payout(summary({ distance: 1234, coinsCollected: 0 }), { ...freshSave(), best: 99999 }).distance).toBe(123);
+  it('pays 3.5 coins per 100 m at the start', () => {
+    expect(eco.payout(summary({ distance: 1234, coinsCollected: 0 }), { ...freshSave(), best: 99999 }).distance).toBe(43);
   });
 
   it('one-time bonuses are paid once', () => {
@@ -303,10 +303,10 @@ describe('shop', () => {
     expect(shop.buyBody('dart')).toBe(false);
     save.coins = 5000;
     expect(shop.buyBody('kite')).toBe(true);
-    expect(save.coins).toBe(3500);
+    expect(save.coins).toBe(3200);
     expect(save.bodies).toEqual(['tincan', 'kite']);
     expect(save.body).toBe('kite');
-    expect(events).toEqual(['body kite 1500', 'select kite']);
+    expect(events).toEqual(['body kite 1800', 'select kite']);
     expect(shop.bodyState('kite')).toBe('selected');
     expect(shop.bodyState('tincan')).toBe('owned');
     expect(shop.buyBody('kite')).toBe(false);

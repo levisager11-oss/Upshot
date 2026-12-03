@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { layerAt, RING_CHAIN_WINDOW, SIM_DT } from '../src/core/constants';
 import type { FlightState, LivePickup, PickupHit } from '../src/core/types';
-import { MIN_COINS_PER_STRETCH, STRETCH } from '../src/data/patterns';
-import { createPickupField } from '../src/sim/pickups';
+import { BIG_COIN_VALUE, FUEL_PER_CAN, MIN_COINS_PER_STRETCH, RING_COINS, STRETCH } from '../src/data/patterns';
+import { createPickupField, ringPush } from '../src/sim/pickups';
 import type { PickupFieldImpl } from '../src/sim/pickups';
 import { createWorld } from '../src/sim/world';
 
@@ -98,7 +98,7 @@ describe('layout', () => {
         count[key] = (count[key] ?? 0) + 1;
         all++;
         if (p.value > 1) expect(layerAt(p.y)).toBe('high');
-        if (layerAt(p.y) === 'high' && p.kind === 'coin') expect(p.value).toBe(5);
+        if (layerAt(p.y) === 'high' && p.kind === 'coin') expect(p.value).toBe(BIG_COIN_VALUE);
         if (p.kind === 'ring') { expect(p.radius).toBeGreaterThanOrEqual(9); expect(p.radius).toBeLessThanOrEqual(10); }
       }
     }
@@ -199,9 +199,9 @@ describe('collecting', () => {
     const got: PickupHit[] = [];
     for (const r of chain) got.push(...fly(f, s, r.x + 1, r.y, 120).filter((h) => h.pickup.kind === 'ring'));
     expect(got.map((h) => h.chain)).toEqual(chain.map((_, i) => i + 1));
-    expect(got.map((h) => h.coins)).toEqual(chain.map((_, i) => i + 1));
+    expect(got.map((h) => h.coins)).toEqual(chain.map((_, i) => (i + 1) * RING_COINS));
     for (let i = 1; i < got.length; i++) expect(got[i]!.speed).toBeGreaterThan(got[i - 1]!.speed);
-    expect(got[0]!.speed).toBe(14);
+    expect(got[0]!.speed).toBeCloseTo(ringPush(1, 120), 9);
     expect(f.chain).toBe(chain.length);
     expect(f.bestChain).toBe(chain.length);
     expect(f.chainTime).toBeGreaterThan(0);
@@ -256,7 +256,7 @@ describe('collecting', () => {
     g.update(s, SIM_DT, 0);
     const b = fly(g, s, fuel.x + 100, fuel.y - 3, 400);
     const hit = b.find((h) => h.pickup.id === fuel.id)!;
-    expect(hit.fuel).toBe(2.5);
+    expect(hit.fuel).toBe(FUEL_PER_CAN);
     expect(hit.coins).toBe(0);
   });
 

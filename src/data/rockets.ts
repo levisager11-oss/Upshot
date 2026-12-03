@@ -23,14 +23,14 @@ export const ROCKETS: Record<BodyId, RocketDef> = {
 
   /** Big wings, light, floats far; the engine and tank are weak. */
   kite: {
-    cost: 1500,
+    cost: 1800,
     needsRegion: 'coast',
     mul: {
-      lift: 1.6, // much more lift
-      gravity: 0.8, // lighter
-      drag: 1.12, // the big wings catch air
-      thrust: 0.7, // weak engine
-      fuelCapacity: 0.9,
+      lift: 2.0, // much more lift
+      gravity: 0.75, // lighter
+      drag: 1.05, // the big wings catch air
+      thrust: 0.75, // weak engine
+      fuelCapacity: 0.95,
       turnRate: 1.1,
     },
   },
@@ -40,11 +40,11 @@ export const ROCKETS: Record<BodyId, RocketDef> = {
     cost: 4000,
     needsRegion: 'desert',
     mul: {
-      thrust: 1.35, // strong engine
-      fuelCapacity: 1.35, // big tank
+      thrust: 1.3, // strong engine
+      fuelCapacity: 1.3, // big tank
       lift: 0.6, // little lift
-      gravity: 1.25, // heavy
-      drag: 0.8, // slim and slippery
+      gravity: 1.3, // heavy
+      drag: 0.9, // slim and slippery
       turnRate: 0.9,
       stability: 1.15,
     },
@@ -52,26 +52,26 @@ export const ROCKETS: Record<BodyId, RocketDef> = {
 
   /** Round and hard: skips off land and water far better; average otherwise. */
   pebble: {
-    cost: 9000,
+    cost: 6500,
     needsRegion: 'mountains',
     mul: {
-      skipKeep: 1.22, // keeps much more speed per skip off land
+      skipKeep: 1.45, // keeps much more speed per skip off land
       waterKeep: 1.06, // and off water (already high, capped near 0.95)
-      skipAngle: 1.4, // still skips at steeper touchdowns
+      skipAngle: 1.8, // still skips at steeper touchdowns
     },
   },
 
   /** Huge tank, strong engine, very heavy: slow off the catapult, needs a strong one. */
   anvil: {
-    cost: 18000,
+    cost: 10000,
     needsRegion: 'city',
     mul: {
-      fuelCapacity: 1.8, // huge tank
-      thrust: 1.3, // strong engine
-      gravity: 1.4, // very heavy
-      launchSpeed: 0.8, // slow off the catapult
-      lift: 0.85,
-      drag: 0.9,
+      fuelCapacity: 1.75, // huge tank
+      thrust: 1.25, // strong engine
+      gravity: 1.55, // very heavy
+      launchSpeed: 0.75, // slow off the catapult
+      lift: 0.9,
+      drag: 0.95,
       turnRate: 0.85,
       stability: 1.2,
     },

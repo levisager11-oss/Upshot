@@ -62,14 +62,14 @@ export function buildDart(levels: Levels): RocketModel {
 
   /* ── Wings: swept delta wings mid-body that grow ── */
   if (t.wings >= 1) {
-    const span = 0.28 + t.wings * 0.15;
+    const span = 0.3 + t.wings * 0.17;
     const chord = 0.9 + t.wings * 0.1;
     for (const side of [1, -1]) {
       const w = slab([[0.2, 0], [0.2 - chord * 0.75, span], [-chord + 0.12, span * 1.04], [-chord, span * 0.92], [-chord + 0.05, 0]], 0.06, 0.022);
-      p.lit(place(w, { rot: [side * (Math.PI / 2 - 0.25), 0, 0], at: [0.05, -0.06, side * (R - 0.06)] }), t.wings >= 3 ? paint.second : paint.main);
+      p.lit(place(w, { rot: [side * (Math.PI / 2 - 0.42), 0, 0], at: [0.05, -0.06, side * (R - 0.06)] }), t.wings >= 3 ? paint.trim : paint.main);
       if (t.wings >= 3) {
-        const tip: [number, number, number] = [0.25 - chord * 0.75 - 0.12, -0.06 + Math.sin(0.25) * span, side * (R - 0.06 + Math.cos(0.25) * span)];
-        p.lit(place(lathe([[-0.28, 0.02], [-0.22, 0.05], [0.1, 0.05], [0.22, 0]], 6), { at: tip }), paint.trim);
+        const tip: [number, number, number] = [0.25 - chord * 0.75 - 0.12, -0.06 + Math.sin(0.42) * span, side * (R - 0.06 + Math.cos(0.42) * span)];
+        p.lit(place(lathe([[-0.28, 0.02], [-0.22, 0.05], [0.1, 0.05], [0.22, 0]], 6), { at: tip }), paint.second);
       }
     }
   }

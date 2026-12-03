@@ -33,7 +33,7 @@ export function buildKite(levels: Levels): RocketModel {
   p.lit(place(ball(0.06, 6, 4), { scale: [1, 0.5, 1], at: [0.48, 0.38, 0.1] }), 0xffffff, 0);
 
   /* ── Wings: fabric bays over a spar and ribs, tilted up (dihedral) ── */
-  const span = 1.42 + t.wings * 0.13;
+  const span = 1.55 + t.wings * 0.12;
   const c0 = 1.2 + t.wings * 0.05;
   const c1 = 0.4 + t.wings * 0.03;
   const bays = t.wings >= 2 ? 4 : 3;

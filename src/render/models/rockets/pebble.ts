@@ -81,12 +81,12 @@ export function buildPebble(levels: Levels): RocketModel {
 
   /* ── Wings: round paddles at the rim that grow ── */
   if (t.wings >= 1) {
-    const span = 0.3 + t.wings * 0.17;
+    const span = 0.34 + t.wings * 0.19;
     const chord = 0.6 + t.wings * 0.08;
     for (const side of [1, -1]) {
-      const [x, , z] = surface(-0.05, side * Math.PI / 2, -0.12);
-      const w = softSlab([[chord * 0.4, 0], [chord * 0.3, span * 0.7], [0, span], [-chord * 0.5, span * 0.85], [-chord * 0.6, 0]], 0.09, 0.03, 3);
-      p.lit(place(w, { rot: [side * (Math.PI / 2 - 0.32), 0, 0], at: [x, 0, z] }), t.wings >= 3 ? paint.trim : paint.main);
+      const [x, , z] = surface(-0.3, side * Math.PI / 2, -0.12);
+      const w = softSlab([[chord * 0.4, 0], [chord * 0.3, span * 0.7], [0, span], [-chord * 0.5, span * 0.85], [-chord * 0.6, 0]], 0.12, 0.04, 3);
+      p.lit(place(w, { rot: [side * (Math.PI / 2 - 0.5), 0, 0], at: [x, 0.02, z] }), t.wings >= 3 ? paint.second : paint.main);
     }
   }
 

@@ -14,7 +14,7 @@
  * the haze far below and the darkening sky show the height), and
  * (nx, ny) leave room ahead in the direction of flight.
  *
- * Upright screens: taller framing, rocket in the lower-left third. Wide screens: left of centre.
+ * Upright screens: taller framing, rocket left of the middle and above the thumbs. Wide screens: left of centre.
  */
 import * as THREE from 'three';
 import { DOCK_X } from '../core/constants';
@@ -24,6 +24,10 @@ import type { CameraMode, CameraRig, FrameInfo, RenderCore } from './contracts';
 
 const DEG = Math.PI / 180;
 const YAW = 25 * DEG;
+/** Length of a rocket in the world (m), for sizing it on screen. */
+const ROCKET_LENGTH = 12;
+/** The most the rocket is drawn bigger than life when the camera backs off. */
+const HERO_MAX = 1.7;
 
 interface Shot {
   ox: number;
@@ -56,6 +60,9 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
   let reduceMotion = false;
   let external = false;
   let depth = 30;
+  let base = 40;
+  let controls = 0;
+  let hero = 1;
   const written = new THREE.Vector3();
 
   const fwd = new THREE.Vector3();
@@ -67,6 +74,15 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
   const dir = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0);
 
+  /**
+   * The span (m across the shorter side) at which the rocket has the size it should have on
+   * screen: about 20% of a phone's short side, a little less of a big screen's.
+   */
+  const flightBase = (): number => {
+    const shortPx = Math.min(core.size.width, core.size.height);
+    return (shortPx * ROCKET_LENGTH) / (52 + 0.07 * shortPx);
+  };
+
   /** The shot each mode wants, from the rocket and the screen. */
   const aim = (frame: FrameInfo): void => {
     const r = frame.rocket;
@@ -74,6 +90,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     const shortPx = Math.min(core.size.width, core.size.height);
     // Bigger screens see more of the world, not just a bigger rocket.
     const screen = clamp(shortPx / 420, 1, 1.6);
+    base = flightBase();
     const t = frame.time;
     const drift = reduceMotion ? 0 : 1;
     want.ox = 0;
@@ -120,23 +137,28 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         const sinT = clamp(r.vy / sp, -1, 1);
         const ahead = clamp(r.vx / 25, -1, 1);
         if (mode === 'flight') {
-          want.yaw = YAW;
+          // Fast: the camera swings a little behind the rocket and backs off, so more of the way
+          // ahead shows. The rocket is drawn bigger to make up for it (heroScale).
+          const fast = smoothstep(30, 170, speed);
+          const faster = smoothstep(200, 380, speed);
+          want.yaw = (portrait ? lerp(25, 36, fast) : lerp(25, 30, fast)) * DEG;
           want.pitch = lerp(7, 3, smoothstep(80, 700, above)) * DEG;
-          if (portrait) {
-            want.nx = -0.4 * ahead;
-            want.ny = clamp(-0.32 - 0.26 * sinT, -0.6, 0.2);
-          } else {
-            want.nx = -0.34 * ahead;
-            want.ny = clamp(-0.1 - 0.3 * sinT, -0.45, 0.3);
-          }
-          let span = (30 + 0.16 * speed + 0.025 * Math.min(above, 1200)) * screen;
-          if (reduceMotion) span = lerp(span, 40 * screen, 0.4);
+          // The thumbs cover the bottom on phones: place the rocket in what is left above them.
+          // (Sideways the thumbs are in the corners and the middle stays free, so less is needed.)
+          const lift = clamp(controls / core.size.height, 0, 0.5) * (portrait ? 1 : 0.3);
+          const ny0 = portrait ? clamp(-0.25 - 0.26 * sinT, -0.6, 0.2) : clamp(-0.1 - 0.3 * sinT, -0.45, 0.3);
+          want.nx = (portrait ? -0.42 : -0.36) * ahead;
+          want.ny = lift + ny0 * (1 - lift);
+          let span = base * (1 + (portrait ? 1 : 0.55) * fast + (portrait ? 0.6 : 0.35) * faster);
+          if (reduceMotion) span = lerp(span, base * 1.5, 0.4);
           // Low down, widen a little so the ground under the rocket stays in the picture.
           const tanY = Math.tan((cam.fov * DEG) / 2);
           const tanShort = portrait ? tanY * core.size.aspect : tanY;
           const below = Math.max(0.2, 1 + want.ny);
           const needed = ((above + 6) / (below * tanY)) * tanShort * 2;
-          want.span = Math.max(span, Math.min(needed, 58 * screen));
+          // (Higher up the ground cannot be kept anyway: the clouds, the haze and the gauge show the height.)
+          const keep = 1 - smoothstep(base * 1.3, base * 2.2, needed);
+          want.span = Math.max(span, lerp(span, Math.min(needed, base * 1.3), keep));
           // Soften the bumps of skips: the camera's height follows a little behind.
           want.oy = clamp(smoothY - r.y, -0.06 * want.span, 0.06 * want.span);
         } else {
@@ -170,10 +192,12 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     const w = core.size.width;
     const h = core.size.height;
     // The part of the screen the UI leaves free, in NDC.
-    const L = clamp(insets.left, 0, w * 0.7);
-    const R = w - clamp(insets.right, 0, w * 0.7);
-    const T = clamp(insets.top, 0, h * 0.7);
-    const B = h - clamp(insets.bottom, 0, h * 0.7);
+    // In flight the HUD floats over the picture: the whole screen is the stage.
+    const whole = mode === 'flight';
+    const L = whole ? 0 : clamp(insets.left, 0, w * 0.7);
+    const R = w - (whole ? 0 : clamp(insets.right, 0, w * 0.7));
+    const T = whole ? 0 : clamp(insets.top, 0, h * 0.7);
+    const B = h - (whole ? 0 : clamp(insets.bottom, 0, h * 0.7));
     const fx = Math.max(0.2, (R - L) / w);
     const fy = Math.max(0.2, (B - T) / h);
     const cx = ((L + R) / w) - 1;
@@ -209,8 +233,8 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     const fog = core.scene.fog as THREE.Fog | null;
     if (fog) {
       const height = Math.max(0, cam.position.y - frame.world.groundHeight(cam.position.x));
-      fog.near = depth * 1.1 + 120 + height * 0.3;
-      fog.far = fog.near + 900 + height * 1.4;
+      fog.near = depth * 1.2 + 220 + height * 0.5;
+      fog.far = fog.near + 1500 + height * 2.2;
     }
   };
 
@@ -261,6 +285,8 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         cur.span = damp(cur.span, want.span, want.span > cur.span ? (reduceMotion ? 1.2 : 2.2) : reduceMotion ? 0.5 : 0.9, dt);
       }
       first = false;
+      const wantHero = mode === 'flight' ? clamp(cur.span / base, 1, HERO_MAX) : 1;
+      hero = jumped ? wantHero : damp(hero, wantHero, 3, dt);
       shakeTime += dt;
       shakeAmount *= Math.exp(-6 * dt);
       if (reduceMotion) shakeAmount = 0;
@@ -272,6 +298,12 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     },
     setInsets(next) {
       Object.assign(insets, next);
+    },
+    setControls(bottom) {
+      controls = bottom;
+    },
+    get heroScale() {
+      return hero;
     },
     project(x, y) {
       v.set(x, y, 0).applyMatrix4(cam.matrixWorldInverse);

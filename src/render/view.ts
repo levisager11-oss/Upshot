@@ -178,6 +178,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         if (s.tumbling) spin -= step * Math.min(14, 2 + s.speed * 0.25);
         rocketHolder.position.set(pose.x, pose.y, 0);
         rocketHolder.rotation.set(0, 0, pose.angle + spin);
+        rocketHolder.scale.setScalar(HERO_SCALE * camera.heroScale);
       } else {
         catapult.cradle.getWorldPosition(cradlePos);
         catapult.cradle.getWorldQuaternion(cradleQuat);
@@ -191,6 +192,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         pose.flying = false;
         rocketHolder.position.copy(cradlePos);
         rocketHolder.rotation.set(0, 0, pose.angle);
+        rocketHolder.scale.setScalar(HERO_SCALE);
       }
 
       if (sequence) {

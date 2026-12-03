@@ -117,6 +117,10 @@ export interface CameraRig {
   shake(amount: number): void;
   /** UI covering part of the screen: keep the subject centred in what is left. */
   setInsets(insets: Insets): void;
+  /** Touch controls cover this many pixels at the bottom during a flight (0 = none): the rocket is kept above them. */
+  setControls(bottom: number): void;
+  /** How much bigger than life the rocket should be drawn right now (1 or more), so it stays readable when the camera backs off. */
+  readonly heroScale: number;
   /** Play-plane point → CSS pixels, or null when behind the camera or off screen. */
   project(x: number, y: number): { x: number; y: number } | null;
   /** The stretch of the play plane (x) that is on screen now, with a margin. */

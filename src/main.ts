@@ -83,6 +83,7 @@ function start(): void {
     audioFrame.region = world.regionAt(inFlight && s ? s.x : 0);
     audio.update(audioFrame);
     ui.update(dt);
+    view.camera.setControls(input.touchInsets().bottom);
     view.frame(dt, acc / SIM_DT);
     requestAnimationFrame(frame);
   };

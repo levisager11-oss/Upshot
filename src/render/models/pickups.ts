@@ -20,6 +20,7 @@ class Pool {
     private readonly mat: THREE.Material,
     private readonly colored: boolean,
     cap = 32,
+    private readonly order = 0,
   ) {
     this.cap = cap;
     this.mesh = this.make(cap);
@@ -32,6 +33,7 @@ class Pool {
       m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     }
     m.frustumCulled = false;
+    m.renderOrder = this.order;
     m.count = 0;
     this.parent.add(m);
     return m;
@@ -69,14 +71,12 @@ export function createPickupView(core: RenderCore): PickupView {
 
   const geos = { coin: coinGeometry(), big: bigCoinGeometry(), fuel: fuelGeometry(), ring: ringGeometry(), halo: quad(1), glint: glintGeometry() };
   // Halos go first so the pickups draw over them.
-  const halos = new Pool(root, geos.halo, haloMat, true, 64);
-  halos.mesh.renderOrder = 4;
+  const halos = new Pool(root, geos.halo, haloMat, true, 64, 4);
   const coins = new Pool(root, geos.coin, coinMat, false, 64);
   const bigs = new Pool(root, geos.big, coinMat, false, 16);
   const fuels = new Pool(root, geos.fuel, fuelMat, false, 16);
   const rings = new Pool(root, geos.ring, ringMat, true, 16);
-  const glints = new Pool(root, geos.glint, glintMat, false, 16);
-  glints.mesh.renderOrder = 6;
+  const glints = new Pool(root, geos.glint, glintMat, false, 16, 6);
 
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();

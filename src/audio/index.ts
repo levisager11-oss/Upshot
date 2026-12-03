@@ -24,6 +24,20 @@ export const MUSIC_TRACKS = ['menu', 'meadows', 'coast', 'desert', 'mountains', 
  */
 export const MUSIC_LOOP_OVERLAP: Partial<Record<(typeof MUSIC_TRACKS)[number], number>> = {};
 
+/**
+ * Exact loop length of each track in seconds: bars × 240 / tempo, as cut by tools/music.mjs
+ * (keep the two in step). With it the loop lands on the beat on every browser.
+ */
+export const MUSIC_LOOP_SECONDS: Partial<Record<(typeof MUSIC_TRACKS)[number], number>> = {
+  menu: (36 * 240) / 104,
+  meadows: (36 * 240) / 114,
+  coast: (36 * 240) / 108,
+  desert: (36 * 240) / 100,
+  mountains: (32 * 240) / 96,
+  city: (36 * 240) / 108,
+  spaceport: (36 * 240) / 120,
+};
+
 /** How loud the music sits under the effects (at full slider). */
 const MUSIC_LEVEL = 0.5;
 const SFX_LEVEL = 1;
@@ -105,7 +119,7 @@ export function createAudio(deps: { bus: Bus; store: SaveStore }): AudioDirector
         ctx,
         mixer,
         sfx: new SfxPlayer(ctx, mixer),
-        music: new MusicPlayer({ ctx, dest: mixer.music, url: (name) => `${base}music/${name}.mp3`, overlap: (name) => MUSIC_LOOP_OVERLAP[name as (typeof MUSIC_TRACKS)[number]] }),
+        music: new MusicPlayer({ ctx, dest: mixer.music, url: (name) => `${base}music/${name}.mp3`, overlap: (name) => MUSIC_LOOP_OVERLAP[name as (typeof MUSIC_TRACKS)[number]], period: (name) => MUSIC_LOOP_SECONDS[name as (typeof MUSIC_TRACKS)[number]] }),
         live: null,
         quietSince: 0,
       };

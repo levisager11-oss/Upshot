@@ -57,6 +57,12 @@ export interface MusicDeps {
   fetch?: typeof fetch;
   /** Loop overlap of a track in seconds (default LOOP_OVERLAP). */
   overlap?: (name: string) => number | undefined;
+  /**
+   * Exact loop length of a track in seconds (a whole number of bars). When given, the next pass
+   * starts exactly this long after the current one, whatever padding the MP3 decoder leaves at
+   * the file's ends; the rest of the file is the overlap.
+   */
+  period?: (name: string) => number | undefined;
 }
 
 function decode(ctx: BaseAudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
@@ -160,7 +166,8 @@ export class MusicPlayer {
   private schedulePass(p: Playing, when: number, first: boolean): void {
     const ctx = this.deps.ctx;
     const d = p.buffer.duration;
-    const o = Math.min(this.deps.overlap?.(p.name) ?? LOOP_OVERLAP, d / 4);
+    const period = this.deps.period?.(p.name);
+    const o = period !== undefined && d - period >= 0.5 && d - period <= d / 2 ? d - period : Math.min(this.deps.overlap?.(p.name) ?? LOOP_OVERLAP, d / 4);
     const src = ctx.createBufferSource();
     src.buffer = p.buffer;
     const g = ctx.createGain();

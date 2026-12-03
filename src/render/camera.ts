@@ -104,8 +104,8 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         // The catapult and the sky it throws into.
         want.yaw = 28 * DEG;
         want.pitch = 6 * DEG;
-        want.ox = portrait ? 8 : 18;
-        want.oy = portrait ? 14 : 9;
+        want.ox = portrait ? 8 : 20;
+        want.oy = portrait ? 14 : 5;
         want.nx = 0;
         want.ny = 0;
         want.span = (portrait ? 40 : 42) * Math.min(screen, 1.25);
@@ -143,8 +143,8 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
           // Results: settle around where the rocket stopped, drifting slowly.
           want.yaw = (30 + Math.sin(t * 0.12) * 4 * drift) * DEG;
           want.pitch = lerp(9, 5, smoothstep(80, 700, above)) * DEG;
-          want.nx = portrait ? 0 : -0.4;
-          want.ny = portrait ? -0.5 : -0.4;
+          want.nx = portrait ? 0 : -0.55;
+          want.ny = portrait ? -0.5 : -0.3;
           want.span = Math.max(34, Math.min(above * 0.8, 200)) * Math.min(screen, 1.3);
         }
         break;
@@ -252,8 +252,9 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         const rate = reduceMotion ? 1.4 : 2.6;
         cur.ox = damp(cur.ox, want.ox, rate, dt);
         cur.oy = damp(cur.oy, want.oy, mode === 'flight' ? 6 : rate, dt);
-        cur.nx = damp(cur.nx, want.nx, 1.6, dt);
-        cur.ny = damp(cur.ny, want.ny, 1.6, dt);
+        const place = mode === 'flight' ? 1.6 : 3;
+        cur.nx = damp(cur.nx, want.nx, place, dt);
+        cur.ny = damp(cur.ny, want.ny, place, dt);
         cur.yaw = damp(cur.yaw, want.yaw, rate, dt);
         cur.pitch = damp(cur.pitch, want.pitch, 1.2, dt);
         // Zooming out is quick enough to keep up with a boost, zooming in is gentle.

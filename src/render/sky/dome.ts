@@ -67,7 +67,7 @@ void main() {
   float wide = exp( -r * 3.2 ) * mix( 0.32, 0.16, uMoon );
   col += uSun * ( halo + wide );
   // Moon: a few soft grey seas and a cool edge.
-  vec3 discCol = uSun * mix( 1.75, 1.15, uMoon );
+  vec3 discCol = uSun * mix( 1.4, 1.12, uMoon );
   if ( uMoon > 0.0 && disc > 0.0 ) {
     vec3 side = normalize( cross( uSunDir, vec3( 0.0, 1.0, 0.0 ) ) );
     vec3 up = cross( side, uSunDir );

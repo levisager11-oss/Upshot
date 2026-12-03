@@ -31,3 +31,11 @@
 }
 @media (prefers-reduced-motion: reduce) { .pz-card.pz-in { animation: none; } }
 html[data-reduce-motion] .pz-card.pz-in { animation: none; }
+@media (min-width: 1000px) and (min-height: 700px) {
+  .pz-card { width: 440px; padding: 44px 28px 22px; gap: 16px; }
+  .pz-title { font-size: 72px; }
+  .pz-resume.u-btn--big { min-height: 76px; font-size: 1.8em; }
+  .pz-round.u-btn { width: 64px; height: 64px; }
+  .pz-row--end .u-btn { min-height: 56px; font-size: 19px; }
+  .pz-keys { font-size: 16px; }
+}

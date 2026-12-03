@@ -141,6 +141,7 @@ export function createHud(deps: UiDeps): Screen {
   const setBeyond = (on: boolean): void => {
     beyond = on;
     route.classList.toggle('is-beyond', on);
+    root.classList.toggle('is-beyond', on);
     beyondKey = '';
     lastRoute = -1;
   };

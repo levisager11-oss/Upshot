@@ -139,3 +139,9 @@
 }
 html[data-reduce-motion] .lb.lb-in, html[data-reduce-motion] .lb.is-out, html[data-reduce-motion] .lb-prompt > span:last-child, html[data-reduce-motion] .lb-power__zone,
 html[data-reduce-motion] .lb-power__star svg, html[data-reduce-motion] .lb-lock, html[data-reduce-motion] .lb-slam, html[data-reduce-motion] .lb-say { animation: none !important; }
+@media (max-width: 420px) {
+  .lb-name { font-size: 15px; letter-spacing: 0.03em; gap: 3px; }
+  .lb-name svg { width: 16px; height: 16px; }
+  .lb-val { font-size: 23px; }
+  .lb-card { padding-left: 10px; padding-right: 10px; }
+}

@@ -27,3 +27,8 @@
 
 @media (prefers-reduced-motion: reduce) { .hint.hint-in, .hint.is-out { animation-duration: 0.01s !important; } }
 html[data-reduce-motion] .hint.hint-in, html[data-reduce-motion] .hint.is-out { animation-duration: 0.01s !important; }
+@media (min-width: 1000px) and (min-height: 700px) {
+  .hint { font-size: 24px; padding: 9px 22px 9px 9px; gap: 14px; }
+  .hint__icon { width: 52px; height: 52px; }
+  .hint__icon svg { width: 28px; height: 28px; }
+}

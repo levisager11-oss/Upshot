@@ -47,11 +47,13 @@
 @keyframes hud-flag { 0% { transform: translateX(-6px) scale(1); } 30% { transform: translateX(-6px) scale(1.8) rotate(-14deg); } 100% { transform: translateX(-6px) scale(1); } }
 .hud-route__port { position: absolute; right: -18px; top: 50%; width: 34px; height: 34px; transform: translateY(-58%); filter: drop-shadow(0 2px 0 rgba(10, 14, 46, 0.6)); }
 .hud-route__beyond {
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: none; white-space: nowrap;
+  position: absolute; right: -6px; top: 20px; display: none; white-space: nowrap;
   font-family: var(--display); font-size: 15px; letter-spacing: 0.02em; color: #fff8ec;
-  -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill;
+  padding: 3px 10px 2px; border-radius: 999px; background: var(--panel-solid); border: 2.5px solid var(--edge); box-shadow: 0 3px 0 var(--edge);
 }
-.hud-route.is-beyond .hud-route__seg--beyond { inset: -6px 0; }
+/* In Beyond the label hangs under the strip; the left column moves down to make room. */
+.hud.is-beyond .hud-left { margin-top: 22px; }
+
 .hud-route.is-beyond .hud-route__track, .hud-route.is-beyond .hud-route__mover--best, .hud-route.is-beyond .hud-route__port { display: none; }
 .hud-route.is-beyond .hud-route__seg--beyond, .hud-route.is-beyond .hud-route__beyond { display: block; }
 

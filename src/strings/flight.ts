@@ -6,12 +6,8 @@ export const HUD = {
   speedUnit: 'm/s',
   fuelLow: 'LOW',
   fuelEmpty: 'EMPTY',
-  best: 'Best',
-  spaceport: 'Spaceport',
   /** Beyond: "Coast in 840 m". */
   nextIn: (region: string, metres: string) => `${region} in ${metres}`,
-  engine: (pct: number) => `Engine ${pct}%`,
-  ringChain: 'Rings',
 };
 
 export const CALLOUT = {
@@ -76,7 +72,6 @@ export const RESULTS = {
   menu: 'Menu',
   shopBadge: (n: number) => `${n} upgrade${n === 1 ? '' : 's'} ready`,
   shopHint: 'Spend your coins on upgrades!',
-  skipReveal: 'Tap to skip',
 };
 
 export const PAUSE = {

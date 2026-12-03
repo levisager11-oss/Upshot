@@ -125,7 +125,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         want.oy = portrait ? 14 : 5;
         want.nx = 0;
         want.ny = 0;
-        want.span = (portrait ? 40 : 42) * Math.min(screen, 1.25);
+        want.span = portrait ? 40 * Math.min(screen, 1.25) : 38;
         break;
       }
       case 'flight':

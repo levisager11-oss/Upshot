@@ -235,6 +235,13 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
       const height = Math.max(0, cam.position.y - frame.world.groundHeight(cam.position.x));
       fog.near = depth * 1.2 + 220 + height * 0.5;
       fog.far = fog.near + 1500 + height * 2.2;
+      // Scenery is only built so far ahead: the haze must be complete where it ends, or the
+      // far end of the world shows (and pops in) on the lower quality levels.
+      const reach = core.quality.params.drawDistance + depth;
+      if (fog.far > reach) {
+        fog.far = reach;
+        fog.near = Math.min(fog.near, reach * 0.6);
+      }
     }
   };
 

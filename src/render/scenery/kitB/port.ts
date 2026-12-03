@@ -119,13 +119,18 @@ export function sphereTank(kit: Kit, x: number, y: number, z: number, r: number,
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     kit.solid.box(x + Math.cos(a) * r * 0.75, y, z + Math.sin(a) * r * 0.75, 0.8, r * 1.2, 0.8, c1.setHex(c.steel));
   }
-  const g = new THREE.SphereGeometry(r, 14, 9).translate(x, y + r * 1.25, z);
+  const cy = y + r * 1.25;
+  const g = new THREE.SphereGeometry(r, 14, 8).translate(x, cy, z);
   const white = new THREE.Color(c.white);
-  const band = new THREE.Color(c.orange);
-  kit.add(paintBy(g, (p, n, out) => {
-    out.copy(white).lerp(c1.setHex(c.wallTop), Math.max(0, -n.y) * 0.5);
-    if (Math.abs(p.y - (y + r * 1.25)) < r * 0.16) out.copy(band);
+  const under = new THREE.Color(c.dark);
+  kit.add(paintBy(g, (_p, n, out) => {
+    out.copy(white).lerp(under, Math.max(0, -n.y) * 0.75 + Math.max(0, -n.x) * 0.15);
   }));
+  // A walkway ring round the middle, in the hazard colour, with a ladder up the front.
+  const ring = new THREE.CylinderGeometry(r * 1.04, r * 1.04, r * 0.16, 14, 1, true).translate(x, cy, z);
+  kit.add(paintBy(ring, (_p, n, out) => out.setHex(c.orange).lerp(under, Math.max(0, -n.x) * 0.3)));
+  kit.solid.box(x + r * 0.35, y, z + r * 0.93, 0.5, r * 1.25, 0.3, c1.setHex(c.steel));
+  kit.light(x, cy + r + 0.4, z, 2.2, c.beacon, 2.4, -1, 0.9);
 }
 
 let dishG: THREE.BufferGeometry | null = null;

@@ -38,8 +38,7 @@ void main() {
   a *= smoothstep( 0.0, 0.35, edge + b * 0.15 );
   if ( a < 0.004 ) discard;
   vec3 col = mix( uShade, uSmoke, 0.55 + 0.45 * ( vAcross * 0.5 + 0.5 ) * b + 0.2 );
-  gl_FragColor = vec4( col, a );
-  #include <colorspace_fragment>
+  gl_FragColor = vec4( linearToOutputTexel( vec4( col, 1.0 ) ).rgb, a );
 }
 `;
 

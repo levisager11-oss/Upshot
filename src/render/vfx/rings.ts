@@ -30,9 +30,8 @@ void main() {
   float fill = vShape.y * smoothstep( 0.0, 1.0 - th, r ) * step( r, 1.0 - th * 0.5 );
   float a = ( band + fill ) * vCol.a * step( r, 1.0 );
   if ( a < 0.004 ) discard;
-  vec3 col = mix( vCol.rgb, vec3( 1.0 ), band * 0.35 );
-  gl_FragColor = vec4( col * a, 0.0 );
-  #include <colorspace_fragment>
+  vec3 col = mix( vCol.rgb, vec3( 1.0 ), band * band * 0.2 );
+  gl_FragColor = vec4( linearToOutputTexel( vec4( col, 1.0 ) ).rgb * a, a * 0.7 );
 }
 `;
 

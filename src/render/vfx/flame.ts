@@ -55,21 +55,20 @@ void main() {
   float a;
   float occl;
   if ( vLayer < 0.5 ) {
-    col = mix( uCore, uBody, smoothstep( 0.0, 0.35, t ) );
+    col = mix( uCore, uBody, smoothstep( 0.0, 0.14, t ) );
     col = mix( col, uTip, smoothstep( 0.45, 0.95, t ) );
     a = pow( facing, 0.9 ) * ( 1.0 - smoothstep( 0.5, 1.0, t ) ) * bands;
-    occl = 0.55 * ( 1.0 - smoothstep( 0.2, 0.9, t ) );
-    col *= 1.35;
+    occl = 0.85 * smoothstep( 0.05, 0.3, t ) * ( 1.0 - smoothstep( 0.5, 0.95, t ) );
+    col *= 1.1;
   } else {
     col = mix( vec3( 1.0, 1.0, 0.95 ), uCore, smoothstep( 0.1, 0.6, t ) );
     a = pow( facing, 1.4 ) * ( 1.0 - smoothstep( 0.35, 1.0, t ) );
     occl = 0.0;
-    col *= 1.9;
+    col *= 1.25;
   }
   a *= uPower * uFlicker;
   if ( a < 0.004 ) discard;
-  gl_FragColor = vec4( col * a, a * occl );
-  #include <colorspace_fragment>
+  gl_FragColor = vec4( linearToOutputTexel( vec4( col, 1.0 ) ).rgb * a, a * occl );
 }
 `;
 
@@ -109,14 +108,14 @@ export class Flame {
   private readonly x = new THREE.Vector3(1, 0, 0);
 
   constructor() {
-    const geo = mergeGeometries([shell(1, 1, 0), shell(0.62, 0.55, 1)])!;
+    const geo = mergeGeometries([shell(1, 1, 0), shell(0.5, 0.42, 1)])!;
     this.u = {
       uTime: { value: 0 },
       uPower: { value: 0 },
       uFlicker: { value: 1 },
       uLick: { value: 1 },
       uCore: { value: new THREE.Color(ACCENT.flameCore) },
-      uBody: { value: new THREE.Color(ACCENT.flame) },
+      uBody: { value: new THREE.Color(ACCENT.flame).lerp(new THREE.Color(0xff7a2a), 0.35) },
       uTip: { value: new THREE.Color(0xff5a2e) },
     };
     const mat = new THREE.ShaderMaterial({

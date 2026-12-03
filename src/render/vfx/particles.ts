@@ -146,12 +146,14 @@ void main() {
     float rays = max( exp( -q.x * 16.0 ) * ( 1.0 - q.y ), exp( -q.y * 16.0 ) * ( 1.0 - q.x ) );
     float core = exp( -dot( p, p ) * 9.0 );
     a = clamp( rays + core, 0.0, 1.0 );
-    col = mix( col, vec3( 1.0 ), core * 0.6 );
+    col = mix( col, vec3( 1.0 ), core * 0.3 );
   } else if ( sh == 2 ) {
     vec2 q = abs( p );
     float d = min( sdBox( q, vec2( 0.2, 0.72 ) ), sdBox( q, vec2( 0.72, 0.2 ) ) ) - 0.12;
     a = 1.0 - smoothstep( -0.04, 0.04, d );
-    col = mix( vec3( 1.0, 0.98, 0.92 ), col, smoothstep( -0.16, -0.05, d ) );
+    // Coral body, a bright rim and a soft highlight at the top left.
+    col = mix( col, vec3( 1.0, 0.97, 0.9 ), smoothstep( -0.1, -0.03, d ) );
+    col = mix( col, vec3( 1.0 ), 0.35 * smoothstep( 0.2, -0.6, p.x - p.y ) * step( d, -0.1 ) );
   } else if ( sh == 3 ) {
     float d = sdBox( p, vec2( 0.55 ) ) - 0.3;
     a = 1.0 - smoothstep( -0.06, 0.04, d );
@@ -163,7 +165,8 @@ void main() {
   } else if ( sh == 5 ) {
     float d = sdStar5( vec2( p.x, -p.y ) * 1.05, 0.88, 0.5 );
     a = ( 1.0 - smoothstep( -0.05, 0.03, d ) ) + exp( -max( d, 0.0 ) * 9.0 ) * 0.35;
-    col = mix( vec3( 1.0, 0.98, 0.85 ), col, smoothstep( -0.32, -0.12, d ) );
+    col = mix( col, vec3( 1.0, 0.98, 0.85 ), 0.55 * exp( -dot( p, p ) * 10.0 ) );
+    col = mix( col, vec3( 1.0, 0.98, 0.9 ), smoothstep( -0.09, -0.02, d ) );
   } else {
     float d = length( p );
     a = 1.0 - smoothstep( 0.72, 0.95, d );
@@ -172,9 +175,10 @@ void main() {
   }
   a *= vColor.a;
   if ( a < 0.004 ) discard;
-  if ( uPremul > 0.5 ) gl_FragColor = vec4( col * a, a * vOccl );
-  else gl_FragColor = vec4( col, a );
-  #include <colorspace_fragment>
+  // Convert to the output colour space before premultiplying, so faint parts keep their hue.
+  vec3 outCol = linearToOutputTexel( vec4( col, 1.0 ) ).rgb;
+  if ( uPremul > 0.5 ) gl_FragColor = vec4( outCol * a, a * vOccl );
+  else gl_FragColor = vec4( outCol, a );
 }
 `;
 

@@ -107,7 +107,13 @@ try {
     if (Date.now() - started > maxSeconds * 1000) await page.evaluate(() => window.__upshot.game.endFlight());
     await page.waitForFunction(() => window.__upshot.game.phase === 'results', null, { timeout: 90000 });
     await page.waitForTimeout(500);
-    if (shots) await page.screenshot({ path: `shots/${size.name}-4-results.png` });
+    if (shots) {
+      await page.screenshot({ path: `shots/${size.name}-4-results-reveal.png` });
+      // The results count up in stages: wait until the buttons are there.
+      await page.waitForFunction(() => !!document.querySelector('.rs .rs-buttons') && !document.querySelector('.rs .rs-buttons.rs-wait'), null, { timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `shots/${size.name}-4-results.png` });
+    }
     const result = await page.evaluate(() => window.__upshot.game.lastResult());
     await page.evaluate(() => window.__upshot.game.openShop());
     await page.waitForTimeout(500);

@@ -166,8 +166,19 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
           want.yaw = (30 + Math.sin(t * 0.12) * 4 * drift) * DEG;
           want.pitch = lerp(9, 5, smoothstep(80, 700, above)) * DEG;
           want.nx = portrait ? 0 : -0.55;
-          want.ny = portrait ? -0.5 : -0.3;
+          // The words fill the top (and upright the card the bottom): the rocket goes in the middle
+          // of what is left under them. The words float over the picture, so they do not shrink it.
+          const H = core.size.height;
+          const free = Math.max(1, H - clamp(insets.bottom, 0, H * 0.7));
+          want.ny = insets.top > 0 ? -clamp(insets.top / free, 0.3, 0.85) : portrait ? -0.5 : -0.3;
           want.span = Math.max(34, Math.min(above * 0.8, 200)) * Math.min(screen, 1.3);
+          if (insets.top > 0) {
+            // A narrow gap: back off until the whole rocket fits in it, however it came to rest.
+            const gap = Math.max(40, free - insets.top);
+            const wide = Math.max(0.2, 1 - clamp(insets.right, 0, core.size.width * 0.7) / core.size.width) * core.size.aspect;
+            const fits = (ROCKET_LENGTH * 1.25 * H * Math.min(wide, free / H)) / gap;
+            want.span = clamp(fits, want.span, want.span * 1.8);
+          }
         }
         break;
       }
@@ -196,7 +207,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     const whole = mode === 'flight';
     const L = whole ? 0 : clamp(insets.left, 0, w * 0.7);
     const R = w - (whole ? 0 : clamp(insets.right, 0, w * 0.7));
-    const T = whole ? 0 : clamp(insets.top, 0, h * 0.7);
+    const T = whole || mode === 'results' ? 0 : clamp(insets.top, 0, h * 0.7);
     const B = h - (whole ? 0 : clamp(insets.bottom, 0, h * 0.7));
     const fx = Math.max(0.2, (R - L) / w);
     const fy = Math.max(0.2, (B - T) / h);

@@ -12,6 +12,7 @@ import type { Screen, UiDeps } from '../contracts';
 import { burst, button, countUp, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { FLAG_SVG, PORT_SVG, ROCKET_SVG, nextOnRoute, routeSegments, routeShare, splitDistance } from '../hud/route';
+import { createReveal, type Step } from './reveal';
 
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc533" stroke="#0a0e2e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const LINE_ICONS = {
@@ -21,12 +22,6 @@ const LINE_ICONS = {
   best: FLAG_SVG,
   region: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20l7-11 4 6 3-4 6 9z" fill="#7be07f" stroke="#0a0e2e" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="6" r="3" fill="#ffc533" stroke="#0a0e2e" stroke-width="2"/></svg>',
 };
-
-interface Step {
-  /** Milliseconds after the previous step. */
-  wait: number;
-  run(instant: boolean): void;
-}
 
 export function createResults(deps: UiDeps): Screen {
   const { bus, game, store, shop, input } = deps;
@@ -70,11 +65,10 @@ export function createResults(deps: UiDeps): Screen {
   deps.root.append(el);
 
   let steps: Step[] = [];
-  let stepAt = 0;
-  let timer = 0;
+  const staged = createReveal(reducedMotion);
   let finishers: (() => void)[] = [];
-  let revealing = false;
   let shown = false;
+  let holdTimer = 0;
   let runningTotal = 0;
 
   const reveal = (node: HTMLElement, cls = 'u-slide-up', instant = false): void => {
@@ -88,25 +82,21 @@ export function createResults(deps: UiDeps): Screen {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
 
-  const runNext = (): void => {
-    if (stepAt >= steps.length) {
-      revealing = false;
-      return;
-    }
-    const step = steps[stepAt++]!;
-    timer = window.setTimeout(() => {
-      step.run(false);
-      runNext();
-    }, reducedMotion() ? 0 : step.wait);
+  /** The end of the reveal, however it was reached: nothing may stay hidden, least of all the buttons. */
+  const settle = (): void => {
+    for (const n of el.querySelectorAll('.rs-wait')) n.classList.remove('rs-wait');
+    insets();
   };
 
   const skip = (): void => {
-    if (!revealing) return;
-    window.clearTimeout(timer);
+    if (!staged.running) return;
     for (const f of finishers) f();
     finishers = [];
-    while (stepAt < steps.length) steps[stepAt++]!.run(true);
-    revealing = false;
+    // The buttons land under the finger that skipped: that same tap must not press one.
+    card.classList.add('rs-hold');
+    window.clearTimeout(holdTimer);
+    holdTimer = window.setTimeout(() => card.classList.remove('rs-hold'), 350);
+    staged.skip();
   };
 
   const build = (r: FlightResult): void => {
@@ -222,7 +212,7 @@ export function createResults(deps: UiDeps): Screen {
             const a = center(row.val);
             const b = center(totalIcon);
             window.setTimeout(() => {
-              if (!revealing) return;
+              if (!staged.running) return;
               burst(a.x, a.y, { count: Math.min(8, 2 + Math.ceil(row.coins / 40)), to: b, spread: 50, size: 20 });
               finishers.push(countUp(totalNum, from, to, 380, formatCoins));
               window.setTimeout(() => pop(totalIcon, 'rs-gulp'), 420);
@@ -269,34 +259,34 @@ export function createResults(deps: UiDeps): Screen {
     });
   };
 
+  /** Tells the camera where the picture is free, so the rocket shows between the words and the card. */
   const insets = (): void => {
     if (!shown) return;
     const r = card.getBoundingClientRect();
-    if (window.innerWidth > window.innerHeight) game.setInsets({ right: Math.round(window.innerWidth - r.left), bottom: 0 });
-    else game.setInsets({ bottom: Math.round(window.innerHeight - r.top), right: 0 });
+    const top = Math.round(hero.getBoundingClientRect().bottom);
+    if (window.innerWidth > window.innerHeight) game.setInsets({ right: Math.round(window.innerWidth - r.left), bottom: 0, top });
+    else game.setInsets({ bottom: Math.round(window.innerHeight - r.top), right: 0, top });
   };
 
   bus.on('phase', ({ to }) => {
     if (to === 'results') {
       const r = game.lastResult();
       if (!r) return;
-      window.clearTimeout(timer);
+      staged.stop();
       finishers = [];
       shown = true;
       show(el, true);
+      card.classList.remove('rs-hold');
       build(r);
-      stepAt = 0;
-      revealing = true;
-      runNext();
+      staged.start(steps, settle);
       requestAnimationFrame(insets);
     } else if (shown) {
       shown = false;
-      window.clearTimeout(timer);
+      staged.stop();
       for (const f of finishers) f();
       finishers = [];
-      revealing = false;
       show(el, false);
-      game.setInsets({ right: 0, bottom: 0 });
+      game.setInsets({ right: 0, bottom: 0, top: 0 });
     }
   });
   window.addEventListener('resize', () => requestAnimationFrame(insets));
@@ -308,7 +298,7 @@ export function createResults(deps: UiDeps): Screen {
   });
   input.onAction((action) => {
     if (!shown || game.phase !== 'results' || action !== 'confirm') return;
-    if (revealing) {
+    if (staged.running) {
       skip();
       return;
     }

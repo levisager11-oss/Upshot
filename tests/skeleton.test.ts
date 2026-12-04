@@ -30,11 +30,11 @@ describe('a flight from launch to results', () => {
   it('runs, pays coins and records the distance', () => {
     const bus = createBus();
     const store = createSaveStore(bus);
-    const scores: number[] = [];
+    const scores: [number, string | undefined][] = [];
     const input = fakeInput(() => ({ tilt: 0.2, boost: true, aim: null }));
     const game = createGame({
       bus, store, economy: createEconomy(), world: createWorld(), input, seed: 1,
-      platform: { inToki: false, score: (m) => scores.push(m), achievement() {}, event() {} },
+      platform: { inToki: false, score: (m, board) => scores.push([m, board]), achievement() {}, event() {} },
     });
     let ended: FlightResult | null = null;
     bus.on('flight:end', (r) => { ended = r; });
@@ -52,7 +52,8 @@ describe('a flight from launch to results', () => {
     expect(result!.summary.distance).toBeGreaterThan(0);
     expect(store.get().coins).toBe(result!.payout.total);
     expect(store.get().best).toBe(result!.summary.distance);
-    expect(scores).toEqual([result!.summary.distance]);
+    // The main list, then the list of the rocket that was flown.
+    expect(scores).toEqual([[result!.summary.distance, undefined], [result!.summary.distance, store.get().body]]);
   });
 
   it('has a route that ends at the dock', () => {

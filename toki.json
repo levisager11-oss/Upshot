@@ -1,0 +1,166 @@
+{
+  "title": "Upshot",
+  "slug": "upshot",
+  "description": "Fire a home-made rocket from a catapult and fly it as far as you can. Grab fuel, coins and boost rings, skip off the sea, upgrade your rocket and reach the spaceport.",
+  "description_de": "Schiess eine selbstgebaute Rakete mit dem Katapult ab und flieg so weit du kannst. Sammle Treibstoff, Münzen und Schubringe, hüpf übers Meer, rüste deine Rakete auf und erreiche den Raumhafen.",
+  "controls": "Space, click or tap to launch. Keys: A/D, W/S or the arrow keys tilt (left or up lifts the nose), Space boosts, Esc or P pauses, R flies again. Mouse: point where the nose should go, hold the button to boost. Touch: the left thumb tilts, the right thumb boosts.",
+  "category": "arcade",
+  "engine": "Three.js",
+  "version": "1.0",
+  "folder": "dist",
+  "cover_image": "cover.jpg",
+  "screenshots": [
+    "shot-coast.jpg",
+    "shot-mountains.jpg",
+    "shot-city.jpg",
+    "shot-shop.jpg"
+  ],
+  "score_order": "high",
+  "score_format": "points",
+  "achievements": [
+    {
+      "id": "reach-coast",
+      "name": "Sea breeze",
+      "name_de": "Meeresbrise",
+      "description": "Reach the coast.",
+      "description_de": "Erreiche die Küste.",
+      "icon": "🏖️"
+    },
+    {
+      "id": "reach-desert",
+      "name": "Dune hopper",
+      "name_de": "Dünenhüpfer",
+      "description": "Reach the desert.",
+      "description_de": "Erreiche die Wüste.",
+      "icon": "🏜️"
+    },
+    {
+      "id": "reach-mountains",
+      "name": "Peak performance",
+      "name_de": "Gipfelstürmer",
+      "description": "Reach the mountains.",
+      "description_de": "Erreiche die Berge.",
+      "icon": "🏔️"
+    },
+    {
+      "id": "reach-city",
+      "name": "City lights",
+      "name_de": "Lichter der Stadt",
+      "description": "Reach the city at night.",
+      "description_de": "Erreiche die Stadt bei Nacht.",
+      "icon": "🌃"
+    },
+    {
+      "id": "dock-spaceport",
+      "name": "Docked!",
+      "name_de": "Angedockt!",
+      "description": "Get caught by the arm of the spaceport, 10 km from the catapult.",
+      "description_de": "Lass dich vom Arm des Raumhafens fangen, 10 km vom Katapult entfernt.",
+      "icon": "🚀"
+    },
+    {
+      "id": "first-purchase",
+      "name": "Fresh parts",
+      "name_de": "Neue Teile",
+      "description": "Buy your first upgrade or rocket in the shop.",
+      "description_de": "Kauf dein erstes Upgrade oder deine erste Rakete im Shop.",
+      "icon": "🛒"
+    },
+    {
+      "id": "perfect-launch",
+      "name": "Bullseye",
+      "name_de": "Volltreffer",
+      "description": "Stop both launch bars in the perfect zone.",
+      "description_de": "Stopp beide Startbalken im perfekten Bereich.",
+      "icon": "🎯"
+    },
+    {
+      "id": "perfect-streak-3",
+      "name": "Hat trick",
+      "name_de": "Hattrick",
+      "description": "Make three perfect launches in a row.",
+      "description_de": "Schaff drei perfekte Starts hintereinander.",
+      "icon": "🔥"
+    },
+    {
+      "id": "ring-chain-5",
+      "name": "Ring chain",
+      "name_de": "Ringkette",
+      "description": "Fly through 5 boost rings in one chain.",
+      "description_de": "Flieg in einer Kette durch 5 Schubringe.",
+      "icon": "💫"
+    },
+    {
+      "id": "ring-chain-10",
+      "name": "Ring master",
+      "name_de": "Ringmeister",
+      "description": "Fly through 10 boost rings in one chain.",
+      "description_de": "Flieg in einer Kette durch 10 Schubringe.",
+      "icon": "🌀"
+    },
+    {
+      "id": "coins-100",
+      "name": "Pocket money",
+      "name_de": "Taschengeld",
+      "description": "Collect 100 coins in one flight.",
+      "description_de": "Sammle 100 Münzen in einem Flug.",
+      "icon": "💰"
+    },
+    {
+      "id": "skips-5",
+      "name": "Stone skipper",
+      "name_de": "Hüpfender Stein",
+      "description": "Skip off the ground or the sea 5 times in one flight.",
+      "description_de": "Spring in einem Flug 5-mal vom Boden oder vom Meer ab.",
+      "icon": "🌊"
+    },
+    {
+      "id": "high-layer",
+      "name": "Thin air",
+      "name_de": "Dünne Luft",
+      "description": "Climb into the high layer, above 450 m.",
+      "description_de": "Steig in die oberste Schicht, über 450 m.",
+      "icon": "🌌"
+    },
+    {
+      "id": "track-maxed",
+      "name": "Fully tuned",
+      "name_de": "Voll aufgerüstet",
+      "description": "Upgrade one part of your rocket to level 10.",
+      "description_de": "Bring ein Teil deiner Rakete auf Stufe 10.",
+      "icon": "⭐"
+    },
+    {
+      "id": "all-tracks-maxed",
+      "name": "Masterpiece",
+      "name_de": "Meisterwerk",
+      "description": "Upgrade every part of your rocket to level 10.",
+      "description_de": "Bring jedes Teil deiner Rakete auf Stufe 10.",
+      "icon": "🏆"
+    },
+    {
+      "id": "all-rockets",
+      "name": "Full hangar",
+      "name_de": "Voller Hangar",
+      "description": "Own all five rockets.",
+      "description_de": "Besitze alle fünf Raketen.",
+      "icon": "🧰"
+    },
+    {
+      "id": "fly-20km",
+      "name": "Way out there",
+      "name_de": "Weit draussen",
+      "description": "Fly 20 km in one flight.",
+      "description_de": "Flieg 20 km in einem Flug.",
+      "icon": "🛰️"
+    },
+    {
+      "id": "fly-30km",
+      "name": "Far, far away",
+      "name_de": "Ganz weit weg",
+      "description": "Fly 30 km in one flight.",
+      "description_de": "Flieg 30 km in einem Flug.",
+      "icon": "🌠"
+    }
+  ]
+}

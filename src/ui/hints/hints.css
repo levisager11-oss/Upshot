@@ -1,0 +1,34 @@
+/* A tip: a tilted sticker strip with a round coloured icon, dropping in from above. */
+.hint {
+  position: absolute; left: 50%; top: 30%; transform: translateX(-50%) rotate(-1.5deg);
+  display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(440px, calc(100vw - 32px));
+  padding: 7px 16px 7px 7px; border-radius: 999px;
+  background: linear-gradient(#fffaf0, #ffe9c4); color: #1b2252; border: 3px solid #0a0e2e;
+  box-shadow: 0 5px 0 #0a0e2e, 0 12px 26px rgba(8, 10, 40, 0.35);
+  font-weight: 700; font-size: clamp(15px, 4vmin, 19px); line-height: 1.2;
+  --tone: var(--sky);
+}
+.hint[data-tone='hot'] { --tone: #ff8a5c; }
+.hint[data-tone='fuel'] { --tone: var(--coin); }
+.hint[data-tone='mid'] { --tone: var(--mid); }
+.hint[data-tone='high'] { --tone: var(--high); }
+.hint__icon {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--tone); border: 3px solid #0a0e2e; color: #0a0e2e; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45);
+}
+.hint__glyph { display: grid; }
+.hint__icon svg { width: 22px; height: 22px; }
+.hint__text { text-wrap: balance; }
+.hint.hint-in { animation: hint-in 0.5s var(--pop) both; }
+@keyframes hint-in { from { opacity: 0; transform: translate(-50%, -30px) rotate(-6deg) scale(0.8); } to { opacity: 1; transform: translateX(-50%) rotate(-1.5deg); } }
+.hint.is-out { animation: hint-out 0.25s ease-in both; }
+@keyframes hint-out { to { opacity: 0; transform: translate(-50%, -16px) rotate(-1.5deg) scale(0.9); } }
+.hint.is-paused { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) { .hint.hint-in, .hint.is-out { animation-duration: 0.01s !important; } }
+html[data-reduce-motion] .hint.hint-in, html[data-reduce-motion] .hint.is-out { animation-duration: 0.01s !important; }
+@media (min-width: 1000px) and (min-height: 700px) {
+  .hint { font-size: 24px; padding: 9px 22px 9px 9px; gap: 14px; }
+  .hint__icon { width: 52px; height: 52px; }
+  .hint__icon svg { width: 28px; height: 28px; }
+}

@@ -1,0 +1,93 @@
+import { SIM_DT } from './core/constants';
+import { createBus } from './core/events';
+import { createAudio } from './audio';
+import { createGame } from './game/session';
+import { createInput } from './input';
+import { startAchievements } from './platform/achievements';
+import { createPlatform } from './platform/toki';
+import { createQuality } from './render/quality';
+import { createRenderCore } from './render/renderer';
+import { createView } from './render/view';
+import { createSaveStore } from './save/save';
+import { createEconomy, createShop } from './sim/economy';
+import { createWorld } from './sim/world';
+import { createUi } from './ui';
+
+function start(): void {
+  const canvas = document.getElementById('game') as HTMLCanvasElement;
+  const uiRoot = document.getElementById('ui') as HTMLElement;
+  const params = new URLSearchParams(location.search);
+
+  const bus = createBus();
+  const store = createSaveStore(bus);
+  const platform = createPlatform();
+  const economy = createEconomy();
+  const shop = createShop(store, economy, bus);
+  const world = createWorld();
+  const input = createInput(document.body);
+  const seedParam = params.get('seed');
+  // Testing aids in the address: ?seed=7 fixes the pickup layout, ?x=5200&y=300 starts flights there.
+  const debugStart = params.has('x') ? { x: Number(params.get('x')), y: Number(params.get('y') ?? 200) } : undefined;
+  const game = createGame({ bus, store, economy, world, platform, input, seed: seedParam ? Number(seedParam) : undefined, debugStart });
+
+  const quality = createQuality(store.get().settings.quality);
+  const core = createRenderCore(canvas, quality);
+  const view = createView(core, { world, bus, store, game });
+  game.deps.project = (x, y) => view.camera.project(x, y);
+  game.deps.setInsets = (insets) => view.camera.setInsets(insets);
+  input.setAimOrigin(() => {
+    const s = game.flight();
+    return s ? view.camera.project(s.x, s.y) : null;
+  });
+
+  const audio = createAudio({ bus, store });
+  startAchievements({ bus, store, platform });
+  const ui = createUi({ root: uiRoot, bus, store, economy, shop, game, input });
+
+  let quality0 = store.get().settings.quality;
+  const applySettings = (): void => {
+    const s = store.get().settings;
+    if (s.quality !== quality0) quality.setSetting((quality0 = s.quality));
+    document.documentElement.toggleAttribute('data-reduce-motion', s.reduceMotion);
+  };
+  bus.on('save', applySettings);
+  applySettings();
+
+  // Test and debugging handle (used by tools/play.mjs).
+  (window as unknown as { __upshot: unknown }).__upshot = { bus, store, game, economy, shop, world, quality, core };
+
+  game.openMenu();
+
+  // Testing aid: ?slow=0.2 runs everything at a fifth of the speed.
+  const slow = Math.min(4, Math.max(0.02, Number(params.get('slow') ?? 1) || 1));
+  const audioFrame: Parameters<typeof audio.update>[0] = { dt: 0, phase: game.phase, paused: false, flight: null, region: world.regionAt(0) };
+  let last = performance.now();
+  let acc = 0;
+  const frame = (now: number): void => {
+    const dt = Math.min(0.1, (now - last) / 1000) * slow;
+    last = now;
+    acc += dt;
+    let steps = 0;
+    while (acc >= SIM_DT && steps < 6) {
+      game.step(SIM_DT);
+      acc -= SIM_DT;
+      steps++;
+    }
+    if (steps === 6) acc = 0;
+    const s = game.flight();
+    const inFlight = !!s && (game.phase === 'flight' || game.phase === 'results' || game.phase === 'ending');
+    audioFrame.dt = dt;
+    audioFrame.phase = game.phase;
+    audioFrame.paused = game.paused;
+    audioFrame.flight = inFlight ? s : null;
+    audioFrame.region = world.regionAt(inFlight && s ? s.x : 0);
+    audio.update(audioFrame);
+    ui.update(dt);
+    view.camera.setControls(input.touchInsets().bottom);
+    view.frame(dt, acc / SIM_DT);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+start();

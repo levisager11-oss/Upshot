@@ -41,9 +41,10 @@ export function createPlatform(): Platform {
   }
   return {
     inToki,
-    score(metres) {
+    score(metres, board) {
       if (typeof metres !== 'number' || !Number.isFinite(metres) || metres < 0) return;
-      call((t) => t.score?.(Math.floor(metres)));
+      if (board === undefined) call((t) => t.score?.(Math.floor(metres)));
+      else if (NAME.test(board)) call((t) => t.score?.(Math.floor(metres), board));
     },
     achievement(id) {
       if (NAME.test(id)) call((t) => t.achievement?.(id));

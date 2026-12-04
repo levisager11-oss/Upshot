@@ -163,6 +163,8 @@ export function createGame(deps: GameDeps): Game {
       d.stats.perfectStreak = summary.perfects === 2 ? d.stats.perfectStreak + 1 : 0;
     });
     platform.score(summary.distance);
+    // The list of the rocket that was flown (ids as on Toki: tincan, kite, dart, pebble, anvil).
+    platform.score(summary.distance, summary.body);
     if (docked) bus.emit('docked', { first: firstDock });
     bus.emit('flight:end', result);
     if (firstDock) setPhase('ending');

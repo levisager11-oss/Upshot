@@ -168,7 +168,8 @@ export interface SaveStore {
 export interface Platform {
   /** True when the game runs inside Toki. */
   readonly inToki: boolean;
-  score(metres: number): void;
+  /** `board`: the id of another high-score list on Toki (omitted = the main list). */
+  score(metres: number, board?: string): void;
   achievement(id: string): void;
   event(name: string): void;
 }

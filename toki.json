@@ -17,6 +17,13 @@
   ],
   "score_order": "high",
   "score_format": "points",
+  "boards": [
+    { "id": "tincan", "name": "Tin Can", "name_de": "Blechdose", "score_order": "high", "score_format": "points" },
+    { "id": "kite", "name": "Kite", "name_de": "Drachen", "score_order": "high", "score_format": "points" },
+    { "id": "dart", "name": "Dart", "name_de": "Pfeil", "score_order": "high", "score_format": "points" },
+    { "id": "pebble", "name": "Pebble", "name_de": "Kiesel", "score_order": "high", "score_format": "points" },
+    { "id": "anvil", "name": "Anvil", "name_de": "Amboss", "score_order": "high", "score_format": "points" }
+  ],
   "achievements": [
     {
       "id": "reach-coast",

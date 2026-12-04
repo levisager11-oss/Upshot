@@ -173,10 +173,10 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
           want.ny = insets.top > 0 ? -clamp(insets.top / free, 0.3, 0.85) : portrait ? -0.5 : -0.3;
           want.span = Math.max(34, Math.min(above * 0.8, 200)) * Math.min(screen, 1.3);
           if (insets.top > 0) {
-            // A narrow gap: back off until the whole rocket fits in it, however it came to rest.
+            // A narrow gap: back off until the rocket, lying where it came to rest, fits in it with air around it.
             const gap = Math.max(40, free - insets.top);
             const wide = Math.max(0.2, 1 - clamp(insets.right, 0, core.size.width * 0.7) / core.size.width) * core.size.aspect;
-            const fits = (ROCKET_LENGTH * 1.25 * H * Math.min(wide, free / H)) / gap;
+            const fits = (ROCKET_LENGTH * 0.8 * H * Math.min(wide, free / H)) / gap;
             want.span = clamp(fits, want.span, want.span * 1.8);
           }
         }

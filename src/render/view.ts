@@ -11,6 +11,7 @@ import { createDocking } from '../sequences/docking';
 import { createCameraRig } from './camera';
 import { createChunkView } from './chunks';
 import type { CameraMode, FrameInfo, RenderCore, RocketModel, RocketPose, Sequence } from './contracts';
+import { createGroundPoser } from './groundPose';
 import { buildCatapult } from './models/catapult';
 import { createPickupView } from './models/pickups';
 import { buildRocket } from './models/rockets';
@@ -63,6 +64,11 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   const shadow = blobShadow(0.3);
   scene.add(shadow);
   let rocket: RocketModel | null = null;
+  const modelBox = new THREE.Box3();
+  let modelHalf = 2;
+  let modelBelly = 0.5;
+  const groundPoser = createGroundPoser();
+  const groundShape = { half: 6, belly: 1.5 };
   let rocketKey = '';
   const refreshRocket = (): void => {
     const save = store.get();
@@ -74,6 +80,10 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       rocket.dispose();
     }
     rocket = buildRocket(save.body, save.levels);
+    // Its size as built, for resting it on the ground (fins may sink into the grass a little).
+    modelBox.setFromObject(rocket.root);
+    modelHalf = Math.max(0.5, -modelBox.min.x, modelBox.max.x);
+    modelBelly = Math.max(0.1, -modelBox.min.y * 0.85);
     rocketHolder.add(rocket.root);
   };
   refreshRocket();
@@ -84,7 +94,6 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   /** The arm is holding the rocket (from the docking until the next flight). */
   let docked = false;
   let override: { x: number; y: number; angle: number; z?: number; roll?: number; thrust?: number } | null = null;
-  let spin = 0;
   let time = 0;
 
   /* The arm needs about three frames to swing up, so it is let go that much before the flight
@@ -105,7 +114,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       catapult.reset();
       swung = false;
       vfx.clear();
-      spin = 0;
+      groundPoser.reset();
       if (from === 'results' || from === 'ending') chunks.warm(START_X);
     }
     if (to === 'ending') {
@@ -181,10 +190,15 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         pose.tumbling = s.tumbling;
         pose.fuel = s.fuelCapacity > 0 ? clamp01(s.fuel / s.fuelCapacity) : 0;
         pose.flying = true;
-        if (s.tumbling) spin -= step * Math.min(14, 2 + s.speed * 0.25);
-        rocketHolder.position.set(pose.x, pose.y, 0);
-        rocketHolder.rotation.set(0, 0, pose.angle + spin);
-        rocketHolder.scale.setScalar(HERO_SCALE * camera.heroScale);
+        // Near and on the ground the picture is put right: resting on it, rolling in a tumble.
+        const scale = HERO_SCALE * camera.heroScale;
+        groundShape.half = modelHalf * scale;
+        groundShape.belly = modelBelly * scale;
+        const slope = Math.atan((world.groundHeight(pose.x + 1.5) - world.groundHeight(pose.x - 1.5)) / 3);
+        const drawn = groundPoser.update(step, { x: pose.x, y: pose.y, angle: pose.angle, ground: world.groundHeight(pose.x), slope, grounded: s.grounded, tumbling: s.tumbling, ended: s.ended }, groundShape);
+        rocketHolder.position.set(pose.x, drawn.y, 0);
+        rocketHolder.rotation.set(drawn.lean, 0, drawn.angle);
+        rocketHolder.scale.setScalar(scale);
       } else {
         catapult.cradle.getWorldPosition(cradlePos);
         catapult.cradle.getWorldQuaternion(cradleQuat);

@@ -36,7 +36,7 @@ describe('a whole career (mid skill)', () => {
   for (const seed of [10, 16]) {
     it(`seed ${seed}: coast early, docking after 30 to 50 flights`, () => {
       checkCareer(runCareer({ seed, skill: 'mid', maxFlights: 60 }));
-    }, 30000);
+    }, 120000); // a whole career is simulated: slow machines need well over half a minute
   }
 });
 

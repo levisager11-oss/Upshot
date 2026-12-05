@@ -37,6 +37,9 @@
 .hud-route__shade { position: absolute; inset: 3px; border-radius: 999px; background: rgba(10, 14, 46, 0.3); transform-origin: 100% 50%; }
 .hud-route__seg--beyond { position: absolute; inset: 0; border: 3px solid var(--edge); border-radius: 999px; display: none; box-shadow: 0 3px 0 var(--edge), inset 0 3px 0 rgba(255, 255, 255, 0.35); }
 .hud-route__mover { position: absolute; left: 3px; right: 3px; top: 0; height: 100%; }
+/* The markers that move each frame get a layer of their own: without it, Safari on phones can
+   leave a trail of old rockets along the strip instead of repainting where the marker was. */
+.hud-route__mover:not(.hud-route__mover--best), .hud-alt__mover { will-change: transform; }
 .hud-route__me {
   position: absolute; left: 0; top: 50%; width: 36px; height: 23px; transform: translate(-50%, -50%);
   filter: drop-shadow(0 2px 0 rgba(10, 14, 46, 0.6));

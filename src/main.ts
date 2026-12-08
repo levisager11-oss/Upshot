@@ -12,11 +12,15 @@ import { createSaveStore } from './save/save';
 import { createEconomy, createShop } from './sim/economy';
 import { createWorld } from './sim/world';
 import { createUi } from './ui';
+import type { FlightInput } from './core/types';
 
 function start(): void {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const uiRoot = document.getElementById('ui') as HTMLElement;
   const params = new URLSearchParams(location.search);
+  // Recording mode for promo videos (?record=1, see record.ts): an autopilot flies, nothing changes for players.
+  const record = params.get('record') === '1';
+  const pilot: { read: (() => FlightInput) | null; taps: Array<() => void> } = { read: null, taps: [] };
 
   const bus = createBus();
   const store = createSaveStore(bus);
@@ -25,6 +29,11 @@ function start(): void {
   const shop = createShop(store, economy, bus);
   const world = createWorld();
   const input = createInput(document.body);
+  if (record) {
+    const read = input.read.bind(input), onTap = input.onTap.bind(input);
+    input.read = () => (pilot.read ? pilot.read() : read());
+    input.onTap = (fn) => { pilot.taps.push(fn); return onTap(fn); };
+  }
   const seedParam = params.get('seed');
   // Testing aids in the address: ?seed=7 fixes the pickup layout, ?x=5200&y=300 starts flights there.
   const debugStart = params.has('x') ? { x: Number(params.get('x')), y: Number(params.get('y') ?? 200) } : undefined;
@@ -57,6 +66,12 @@ function start(): void {
   (window as unknown as { __upshot: unknown }).__upshot = { bus, store, game, economy, shop, world, quality, core };
 
   game.openMenu();
+  if (record) {
+    void import('./record').then((m) => {
+      m.seedRandom();
+      m.startRecording({ game, bus, store, canvas, pilot, setQuality: (level) => quality.setSetting(level) });
+    });
+  }
 
   // Testing aid: ?slow=0.2 runs everything at a fifth of the speed.
   const slow = Math.min(4, Math.max(0.02, Number(params.get('slow') ?? 1) || 1));

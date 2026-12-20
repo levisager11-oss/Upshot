@@ -4,7 +4,7 @@
  * stretch from the flight's seed like the pickup field, and pure (no Three.js, runs in tests).
  * update() does not allocate once the stretches around the rocket exist.
  */
-import { GATE_X, SPACE_TOP, SPACE_Y, STATION_X } from '../core/constants';
+import { GATE_X, SPACE_TOP, SPACE_Y, STATION_X, STATION_Y } from '../core/constants';
 import { createRng, smoothstep } from '../core/math';
 import type { FlightState, LivePickup, PickupHit } from '../core/types';
 import {
@@ -81,6 +81,15 @@ export function rockCount(x: number): number {
 
 const LOW = SPACE_Y + 120;
 
+/**
+ * The lane most of space is laid along: a slow wave through the station's ring, so following the
+ * star coins leads there, and the rocks crowd around it. Pure, for the tests and the HUD.
+ */
+export function corridorY(x: number): number {
+  const y = STATION_Y + 380 * Math.sin(((x - STATION_X) / 5200) * Math.PI * 2);
+  return Math.min(SPACE_TOP - 250, Math.max(SPACE_Y + 250, y));
+}
+
 export function createOrbitField(seed: number): OrbitField {
   const root = createRng(seed ^ 0x5a17e);
   const stretches = new Map<number, Stretch>();
@@ -103,21 +112,23 @@ export function createOrbitField(seed: number): OrbitField {
     const x1 = x0 + SPACE_STRETCH;
     const density = spaceDensity(x0);
     let serial = 0;
-    // Bands of height, so things do not sit on top of each other: coins, then rocks around them.
-    const coinY = rng.range(LOW + 60, SPACE_TOP - 200);
-    const coinX = x0 + rng.range(20, 160);
-    if (rng.chance(SPACE_COIN_CHANCE * density)) {
+    // Everything is laid along the lane (corridorY): star coins on it, rocks around it.
+    const lane = (x: number, spread: number): number => Math.min(SPACE_TOP, Math.max(LOW, corridorY(x) + rng.range(-spread, spread)));
+    const coins = (cx: number): void => {
       const n = rng.int(7, 11);
       const shape = (['line', 'arc', 'wave', 'climb', 'dive'] as const)[rng.int(0, 4)]!;
       const rise = rng.range(25, 70) * (shape === 'dive' ? 1 : rng.chance(0.5) ? 1 : -1);
+      const cy = lane(cx, 110);
       for (let i = 0; i < n; i++) {
         const t = n > 1 ? i / (n - 1) : 0;
-        s.items.push({ id: k * 1000 + serial++, kind: 'coin', x: coinX + i * 12, y: coinY + shapeOffset(shape, t, rise), value: STAR_COIN_VALUE, taken: false, group: -1, order: -1, radius: 0, pulled: false });
+        s.items.push({ id: k * 1000 + serial++, kind: 'coin', x: cx + i * 12, y: cy + shapeOffset(shape, t, rise), value: STAR_COIN_VALUE, taken: false, group: -1, order: -1, radius: 0, pulled: false });
       }
-    }
+    };
+    if (rng.chance(SPACE_COIN_CHANCE * density)) coins(x0 + rng.range(10, 70));
+    if (rng.chance(0.45 * density)) coins(x0 + rng.range(200, 260));
     if (rng.chance(SPACE_FUEL_CHANCE * density)) {
-      const fx = x0 + rng.range(200, 330);
-      s.items.push({ id: k * 1000 + serial++, kind: 'fuel', x: fx, y: rng.range(LOW, SPACE_TOP - 300), value: 0, taken: false, group: -1, order: -1, radius: 0, pulled: false });
+      const fx = x0 + rng.range(150, 190);
+      s.items.push({ id: k * 1000 + serial++, kind: 'fuel', x: fx, y: lane(fx, 160), value: 0, taken: false, group: -1, order: -1, radius: 0, pulled: false });
     }
     const nearStation = Math.abs(x0 + SPACE_STRETCH / 2 - STATION_X) < STATION_CLEAR;
     if (!nearStation) {
@@ -126,7 +137,7 @@ export function createOrbitField(seed: number): OrbitField {
       for (let i = 0; i < n; i++) {
         const r = rng.range(ROCK_RADIUS[0], ROCK_RADIUS[1]);
         let x = x0 + rng.range(20, SPACE_STRETCH - 20);
-        let y = rng.range(SPACE_Y + 40, SPACE_TOP);
+        let y = rng.chance(0.8) ? lane(x, 360) : rng.range(SPACE_Y + 40, SPACE_TOP);
         // Keep the coins and the fuel cell clear: push the rock up or down out of the way.
         for (const it of s.items) {
           if (Math.abs(it.x - x) < r + 14 && Math.abs(it.y - y) < r + 14) y += (y > it.y ? 1 : -1) * (r + 30);
@@ -137,7 +148,8 @@ export function createOrbitField(seed: number): OrbitField {
       }
     }
     if (rng.chance(SPACE_SAT_CHANCE)) {
-      s.objects.push({ id: k * 1000 + serial++, kind: 'sat', x: x0 + rng.range(40, SPACE_STRETCH - 40), y: rng.range(LOW + 80, SPACE_TOP - 100), r: 8, seed: rng.next(), done: false });
+      const sx = x0 + rng.range(40, SPACE_STRETCH - 40);
+      s.objects.push({ id: k * 1000 + serial++, kind: 'sat', x: sx, y: lane(sx, 230), r: 8, seed: rng.next(), done: false });
     }
     return s;
   };

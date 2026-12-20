@@ -7,6 +7,10 @@ import type { Screen, UiDeps } from '../contracts';
 import { button, countUp, formatDistance, h, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { BEYOND_STAR, REGION_COLORS, REGION_ICONS, TROPHY } from './art';
+import { currentMissions } from '../../sim/missions';
+import { missionText } from '../../strings/missions';
+import { AREA_COLORS, AREA_ICONS, CLIPBOARD } from '../missions';
+import { formatCoins } from '../kit/dom';
 import { arrowMove, isWide, nativeActivate, onKeys } from './common';
 
 export function createMenu(deps: UiDeps): Screen {
@@ -47,11 +51,18 @@ export function createMenu(deps: UiDeps): Screen {
   const trackFill = h('i', { class: 'mn-route-fill' });
   const beyond = h('span', { class: 'mn-beyond', role: 'listitem' }, h('span', { class: 'mn-beyond-star', html: BEYOND_STAR }), h('span', null, MENU.beyond));
   const routeNote = h('p', { class: 'mn-route-note' });
+  // 2.0: the next mission, a tap away from the whole list.
+  const missionIcon = h('span', { class: 'mn-mission-icon' });
+  const missionText_ = h('span', { class: 'mn-mission-text' });
+  const missionCoins = h('b', { class: 'mn-mission-coins' });
+  const missionBtn = button(bus, '', () => bus.emit('ui:open', { panel: 'missions' }), { class: 'mn-mission', label: MENU.missions });
+  missionBtn.append(missionIcon, h('span', { class: 'mn-mission-body' }, h('small', null, MENU.missions), missionText_), missionCoins);
   const route = h(
     'div',
     { class: 'mn-route', 'data-ui': '' },
     h('div', { class: 'mn-route-row', role: 'list', 'aria-label': MENU.route }, h('span', { class: 'mn-route-line' }, trackFill), ...stamps, beyond),
     routeNote,
+    missionBtn,
   );
 
   // ── Buttons.
@@ -66,7 +77,7 @@ export function createMenu(deps: UiDeps): Screen {
   const howBtn = tile('mn-tile--how', icons.help, MENU.howto, () => bus.emit('ui:open', { panel: 'howto' }));
   const setBtn = tile('mn-tile--set', icons.settings, MENU.settings, () => bus.emit('ui:open', { panel: 'settings' }));
   const tiles = h('div', { class: 'mn-tiles' }, shopBtn, howBtn, setBtn);
-  const buttons = [play, shopBtn, howBtn, setBtn];
+  const buttons = [missionBtn, play, shopBtn, howBtn, setBtn];
 
   const top = h('div', { class: 'mn-top' }, logo, stats);
   const bottom = h('div', { class: 'mn-bottom' }, route, h('div', { class: 'mn-actions' }, play, tiles));
@@ -88,9 +99,25 @@ export function createMenu(deps: UiDeps): Screen {
     trackFill.style.width = `${(farthest / (REGION_ORDER.length - 1)) * 100}%`;
     beyond.classList.toggle('u-hidden', !save.docked);
     route.classList.toggle('is-beyond', save.docked);
+    const next = currentMissions(save, 1)[0];
+    if (next) {
+      missionIcon.innerHTML = AREA_ICONS[next.area];
+      missionIcon.style.setProperty('--c', AREA_COLORS[next.area]);
+      missionText_.textContent = missionText(next);
+      missionCoins.innerHTML = `${icons.coin}<span>${formatCoins(next.coins)}</span>`;
+    } else {
+      missionIcon.innerHTML = CLIPBOARD;
+      missionIcon.style.setProperty('--c', '#ffc533');
+      missionText_.textContent = MENU.missions;
+      missionCoins.innerHTML = '';
+    }
     routeNote.replaceChildren(
-      save.docked
-        ? h('b', null, MENU.beyondNote)
+      save.station
+        ? h('b', null, MENU.stationDone)
+        : save.orbit
+          ? h('b', null, MENU.stationNote)
+          : save.docked
+        ? h('b', null, MENU.orbitNote)
         : save.farthest > 0
           ? h('span', null, `${MENU.farthest}: `, h('b', { style: `color:${REGION_COLORS[REGION_ORDER[farthest]]}` }, REGION_NAMES[REGION_ORDER[farthest]]))
           : h('span', null, MENU.goal),

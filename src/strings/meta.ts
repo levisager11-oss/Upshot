@@ -22,10 +22,10 @@ export const MENU = L({
     stationDone: 'Orbit Station reached!',
   },
   de: {
-    tagline: 'Abschiessen. Fliegen. Weit kommen.',
+    tagline: 'Zünden. Fliegen. Weit!',
     play: 'Los',
     shop: 'Shop',
-    howto: 'Anleitung',
+    howto: 'Hilfe',
     settings: 'Optionen',
     missions: 'Missionen',
     best: 'Rekord',

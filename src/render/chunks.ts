@@ -24,6 +24,8 @@ export interface ChunkView {
    * replacements are there (one per frame), so the scenery never vanishes and pops back in.
    */
   rebuild(): void;
+  /** High up in space the ground is not drawn (and not built) at all. */
+  setHidden(hidden: boolean): void;
 }
 
 export function createChunkView(core: RenderCore, world: World): ChunkView {
@@ -41,12 +43,14 @@ export function createChunkView(core: RenderCore, world: World): ChunkView {
     const provider = SCENERY[span.id];
     const object = provider.build({ x0, x1, span, world, quality: core.quality.params, rng: createRng(hash2(index, 7919)) });
     object.name = `chunk-${index}-${span.id}`;
+    object.visible = !hidden;
     core.scene.add(object);
     const old = chunks.get(index);
     chunks.set(index, { index, object, provider, stale: false });
     if (old) drop(old);
   };
   const ready = (index: number): boolean => chunks.get(index)?.stale === false;
+  let hidden = false;
   const bounds = (x: number, range?: { x0: number; x1: number }): [number, number] => {
     const from = Math.floor(Math.min(x, range?.x0 ?? x) / CHUNK_LENGTH) - BEHIND;
     const to = Math.floor((Math.max(x, range?.x1 ?? x) + core.quality.params.drawDistance) / CHUNK_LENGTH);
@@ -56,6 +60,7 @@ export function createChunkView(core: RenderCore, world: World): ChunkView {
     update(frame, range) {
       const [from, to] = bounds(frame.rocket.x, range);
       for (const chunk of [...chunks.values()]) if (chunk.index < from || chunk.index > to) drop(chunk);
+      if (hidden) return;
       // At most one chunk per frame, so building never causes a hitch: missing ones first,
       // nearest first, then the stale ones (they still show, so they can wait).
       let next = -1;
@@ -71,6 +76,11 @@ export function createChunkView(core: RenderCore, world: World): ChunkView {
     },
     rebuild() {
       for (const chunk of chunks.values()) chunk.stale = true;
+    },
+    setHidden(on) {
+      if (on === hidden) return;
+      hidden = on;
+      for (const chunk of chunks.values()) chunk.object.visible = !on;
     },
   };
 }

@@ -25,6 +25,8 @@ const LIGHT_FROM = new THREE.Vector3(-0.5, 0, 0.8).normalize();
 const SPACE = 0x0a1040;
 /** The violet the aurora's curtains fade into at the top (the base takes the palette's lamp colour). */
 const AURORA_TOP = 0xa98cff;
+/** 2.0, in space: hard white sunlight, a dim blue fill, a cool rim, a dark blue haze. */
+const SPACE_LIGHT = { light: 0xfff6e6, lightStrength: 2.7, fillSky: 0x5a78c8, fillGround: 0x1c2a5a, fillStrength: 0.7, rim: 0x9cc8ff, haze: 0x0b1235 };
 
 function luminance(hex: number): number {
   return (((hex >> 16) & 255) * 0.2126 + ((hex >> 8) & 255) * 0.7152 + (hex & 255) * 0.0722) / 255;
@@ -71,6 +73,7 @@ export function createSky(core: RenderCore, world: World): SkyView {
   const tmp2 = new THREE.Color();
   const sunDir = new THREE.Vector3();
   const lightDir = new THREE.Vector3();
+  const camDir = new THREE.Vector3();
 
   return {
     update(frame) {
@@ -99,11 +102,22 @@ export function createSky(core: RenderCore, world: World): SkyView {
       u.uAuroraA.value.setHex(pal.lamp);
       u.uAuroraB.value.setHex(AURORA_TOP).lerp(tmp.setHex(pal.rim), 0.2);
       u.uTime.value = frame.time;
+      // Orbit: the planet below, black space above, a white sun.
+      const orbit = frame.space;
+      u.uOrbit.value = orbit;
+      if (orbit > 0) {
+        core.camera.getWorldDirection(camDir);
+        u.uViewAz.value = Math.atan2(camDir.x, -camDir.z);
+        u.uSun.value.lerp(tmp.setHex(0xfff8e8), orbit);
+        u.uMoon.value *= 1 - orbit;
+        u.uAurora.value *= 1 - orbit;
+      }
       const el = (discElevation(pal.sunHeight) * Math.PI) / 180;
       sunDir.set(Math.sin(SUN_AZIMUTH) * Math.cos(el), Math.sin(el), -Math.cos(SUN_AZIMUTH) * Math.cos(el));
       u.uSunDir.value.copy(sunDir);
 
-      stars.uniforms.uAmount.value = clamp01(pal.stars + space * 0.95);
+      stars.uniforms.uAmount.value = clamp01(pal.stars + space * 0.95 + orbit);
+      stars.uniforms.uLow.value = -0.06 * orbit;
       stars.uniforms.uTime.value = frame.time;
       stars.points.visible = stars.uniforms.uAmount.value > 0.02;
 
@@ -112,24 +126,27 @@ export function createSky(core: RenderCore, world: World): SkyView {
       lightDir.copy(LIGHT_FROM).multiplyScalar(Math.cos(lightEl));
       lightDir.y = Math.sin(lightEl);
       lightDir.normalize();
-      core.sun.color.setHex(pal.light);
-      core.sun.intensity = pal.lightStrength;
-      core.hemi.color.setHex(pal.fillSky);
-      core.hemi.groundColor.setHex(pal.fillGround);
-      core.hemi.intensity = pal.fillStrength;
+      core.sun.color.setHex(pal.light).lerp(tmp.setHex(SPACE_LIGHT.light), orbit);
+      core.sun.intensity = pal.lightStrength + (SPACE_LIGHT.lightStrength - pal.lightStrength) * orbit;
+      core.hemi.color.setHex(pal.fillSky).lerp(tmp.setHex(SPACE_LIGHT.fillSky), orbit);
+      core.hemi.groundColor.setHex(pal.fillGround).lerp(tmp.setHex(SPACE_LIGHT.fillGround), orbit);
+      core.hemi.intensity = pal.fillStrength + (SPACE_LIGHT.fillStrength - pal.fillStrength) * orbit;
       aimShadow(core, x, frame.rocket.y, lightDir, !frame.rocket.flying);
 
       // Haze and rim.
       const fog = core.scene.fog as THREE.Fog;
-      fog.color.setHex(pal.haze);
+      fog.color.setHex(pal.haze).lerp(tmp.setHex(SPACE_LIGHT.haze), orbit);
       core.renderer.setClearColor(fog.color, 1);
-      styleUniforms.uRimColor.value.setHex(pal.rim);
+      styleUniforms.uRimColor.value.setHex(pal.rim).lerp(tmp.setHex(SPACE_LIGHT.rim), orbit);
       styleUniforms.uRimStrength.value = 0.55 + moon * 0.2 + space * 0.15;
 
       // Clouds: palette colours, a touch of the light on their tops, haze like the scenery.
       tmp.setHex(pal.cloud).lerp(tmp2.setHex(pal.light), 0.12);
       const lowQ = core.quality.params.level === 'low';
       far.mesh.visible = !lowQ;
+      // High in space the clouds are far below and out of the picture.
+      const cloudy = orbit < 0.85;
+      for (const l of layers) l.mesh.visible = cloudy && (l !== far || !lowQ);
       const camX = core.camera.position.x;
       for (const l of layers) {
         if (!l.mesh.visible) continue;

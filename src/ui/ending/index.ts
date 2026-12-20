@@ -13,11 +13,13 @@ import { REGION_ORDER } from '../../core/constants';
 import { dockLink } from '../../sequences/link';
 import { REGION_NAMES } from '../../strings/common';
 import { ENDING } from '../../strings/ending';
+import { dec, int } from '../../strings/lang';
 import type { Screen, UiDeps } from '../contracts';
 import { ROCKET_SVG } from '../hud/route';
 import { burst, countUp, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
-import { BEYOND_STAR, REGION_COLORS, REGION_ICONS } from '../menu/art';
+import { BEYOND_STAR, ORBIT_COLOR, ORBIT_ICON, REGION_COLORS, REGION_ICONS } from '../menu/art';
+import { AREA_NAMES } from '../../strings/common';
 
 const STAR =
   '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc533" stroke="#0a0e2e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -38,7 +40,7 @@ interface Step {
 
 /** "12345" metres → ["12.3", "km"]; under 10 km in metres. */
 const distanceParts = (m: number): [number, string, (v: number) => string] =>
-  m >= 10000 ? [m / 1000, 'km', (v) => v.toFixed(v >= 100 ? 0 : 1)] : [m, 'm', (v) => Math.floor(v).toLocaleString('en-US')];
+  m >= 10000 ? [m / 1000, 'km', (v) => dec(v, v >= 100 ? 0 : 1)] : [m, 'm', (v) => int(v)];
 
 export function createEnding(deps: UiDeps): Screen {
   const { bus, game, store, input } = deps;
@@ -47,11 +49,14 @@ export function createEnding(deps: UiDeps): Screen {
   const skipBtn = h('button', { class: 'u-btn en-skip', type: 'button', 'aria-label': ENDING.skip }, h('span', null, ENDING.skip));
   skipBtn.insertAdjacentHTML('beforeend', SKIP_ICON);
 
-  /* Hero words. */
-  const letters = [...ENDING.headline].map((c, i) =>
-    c === ' ' ? h('span', { class: 'en-space' }, ' ') : h('span', { class: 'en-l', style: `--i:${i}`, 'data-c': c }, c),
-  );
-  const title = h('h1', { class: 'en-title', 'aria-label': ENDING.headline }, h('span', { class: 'en-rays', 'aria-hidden': 'true' }), h('span', { class: 'en-word' }, ...letters));
+  /* Hero words (the Orbit Station's welcome has its own). */
+  const word = h('span', { class: 'en-word' });
+  const setHeadline = (text: string): void => {
+    word.replaceChildren(...[...text].map((c, i) => (c === ' ' ? h('span', { class: 'en-space' }, ' ') : h('span', { class: 'en-l', style: `--i:${i}`, 'data-c': c }, c))));
+    title.setAttribute('aria-label', text);
+  };
+  const title = h('h1', { class: 'en-title', 'aria-label': ENDING.headline }, h('span', { class: 'en-rays', 'aria-hidden': 'true' }), word);
+  setHeadline(ENDING.headline);
   const ribbon = h('p', { class: 'u-ribbon u-ribbon--sky en-ribbon' }, ENDING.docked);
   const head = h('div', { class: 'en-head' }, title, ribbon);
 
@@ -69,23 +74,41 @@ export function createEnding(deps: UiDeps): Screen {
   const stats = h('div', { class: 'en-stats' }, sFlights.el, sDist.el, sCoins.el);
 
   /* The route: six stamps filling in, a little rocket hopping along. */
-  const stamps = REGION_ORDER.map((id, i) =>
-    h('span', { class: 'en-stamp', style: `--c:${REGION_COLORS[id]};--i:${i}`, role: 'listitem', 'aria-label': REGION_NAMES[id], title: REGION_NAMES[id] },
-      h('i', { class: 'en-stamp__art', html: REGION_ICONS[id] }), h('i', { class: 'en-stamp__check', html: CHECK })),
+  const allStamps = [...REGION_ORDER.map((id) => ({ name: REGION_NAMES[id], color: REGION_COLORS[id], icon: REGION_ICONS[id] })), { name: AREA_NAMES.orbit, color: ORBIT_COLOR, icon: ORBIT_ICON }].map((a, i) =>
+    h('span', { class: 'en-stamp', style: `--c:${a.color};--i:${i}`, role: 'listitem', 'aria-label': a.name, title: a.name },
+      h('i', { class: 'en-stamp__art', html: a.icon }), h('i', { class: 'en-stamp__check', html: CHECK })),
   );
+  const orbitStamp = allStamps[allStamps.length - 1]!;
+  let stamps = allStamps.slice(0, REGION_ORDER.length);
   const routeFill = h('i', { class: 'en-route__fill' });
   const routeRocket = h('i', { class: 'en-route__rocket', html: ROCKET_SVG });
+  const routeLabel = h('p', { class: 'en-route__label' }, ENDING.route);
   const route = h('div', { class: 'en-route' },
-    h('p', { class: 'en-route__label' }, ENDING.route),
-    h('div', { class: 'en-route__row', role: 'list' }, h('i', { class: 'en-route__line' }, routeFill), ...stamps, routeRocket));
+    routeLabel,
+    h('div', { class: 'en-route__row', role: 'list' }, h('i', { class: 'en-route__line' }, routeFill), ...allStamps, routeRocket));
 
   /* The news. */
   const beyondStar = h('span', { class: 'en-beyond__star', html: BEYOND_STAR });
+  const beyondTitle = h('b', { class: 'en-beyond__title u-display' }, ENDING.beyondTitle);
+  const beyondLine = h('p', { class: 'en-beyond__line' }, ENDING.beyondText);
   const beyond = h('div', { class: 'en-beyond' },
     h('span', { class: 'en-beyond__badge' }, beyondStar),
     h('div', { class: 'en-beyond__text' },
-      h('p', { class: 'en-beyond__top' }, h('b', { class: 'en-beyond__title u-display' }, ENDING.beyondTitle), h('span', { class: 'u-ribbon u-ribbon--hot en-beyond__tag' }, ENDING.beyondTag)),
-      h('p', { class: 'en-beyond__line' }, ENDING.beyondText)));
+      h('p', { class: 'en-beyond__top' }, beyondTitle, h('span', { class: 'u-ribbon u-ribbon--hot en-beyond__tag' }, ENDING.beyondTag)),
+      beyondLine));
+
+  /** The spaceport's ending or the Orbit Station's. */
+  const setVariant = (atStation: boolean): void => {
+    setHeadline(atStation ? ENDING.stationHeadline : ENDING.headline);
+    ribbon.textContent = atStation ? ENDING.stationDocked : ENDING.docked;
+    routeLabel.textContent = atStation ? ENDING.stationRoute : ENDING.route;
+    beyondTitle.textContent = atStation ? ENDING.stationTitle : ENDING.beyondTitle;
+    beyondLine.textContent = atStation ? ENDING.stationText : ENDING.beyondText;
+    beyondStar.innerHTML = atStation ? ORBIT_ICON : BEYOND_STAR;
+    show(orbitStamp, atStation);
+    stamps = atStation ? allStamps : allStamps.slice(0, REGION_ORDER.length);
+    el.classList.toggle('is-station', atStation);
+  };
 
   const go = h('button', { class: 'u-btn u-btn--primary u-btn--big en-go', type: 'button' });
   go.insertAdjacentHTML('beforeend', icons.play);
@@ -208,7 +231,7 @@ export function createEnding(deps: UiDeps): Screen {
         },
       },
       { wait: 350, run: (i) => reveal(card, 'en-card-in', i) },
-      statStep(sFlights, flights, (v) => Math.floor(v).toLocaleString('en-US'), 300),
+      statStep(sFlights, flights, (v) => int(v), 300),
       statStep(sDist, distTo, distFmt, 180),
       statStep(sCoins, Math.max(0, save.stats.totalCoins), formatCoins, 180),
       { wait: 350, run: (i) => reveal(route, 'u-slide-up', i) },
@@ -316,6 +339,7 @@ export function createEnding(deps: UiDeps): Screen {
       keyHeld = false;
       dockLink.body = store.get().body;
       dockLink.measured = false;
+      setVariant(game.lastResult()?.summary.endReason === 'station');
       for (const n of waiting) n.classList.add('en-wait');
       el.classList.add('is-docking');
       el.classList.remove('is-done');

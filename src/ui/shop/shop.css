@@ -71,6 +71,30 @@
   transition: transform 0.35s var(--pop);
 }
 .sh-tabs.is-right .sh-tab-blob { transform: translateX(100%); }
+/* 2.0: three tabs (upgrades, rockets, parts); --tab is the chosen one. */
+.sh-tabs--3 { grid-template-columns: 1fr 1fr 1fr; }
+.sh-tabs--3 .sh-tab-blob { width: calc(33.333% - 2.67px); transform: translateX(calc(var(--tab, 0) * 100%)); }
+.sh-tabs--3 .sh-tab { font-size: 17px; gap: 6px; padding: 0 4px; }
+@media (max-width: 380px) { .sh-tabs--3 .sh-tab-icon { display: none; } }
+
+/* ── Parts ── */
+.sh-slots { margin: 0 0 14px; padding: 10px 12px 12px; border-radius: 20px; background: rgba(10, 14, 46, 0.5); border: 2px solid rgba(255, 255, 255, 0.08); }
+.sh-slots-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+.sh-slots-label { font-size: 19px; }
+.sh-slots-note { font-size: 13px; color: var(--text-dim); font-weight: 600; }
+.sh-slots-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sh-slot { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px 4px 4px; border-radius: 16px; background: #fff8ec; color: #1b2252; border: 3px solid #0a0e2e; box-shadow: 0 3px 0 #0a0e2e; font-weight: 800; font-size: 15px; }
+.sh-slot.is-empty { background: transparent; color: var(--text-dim); border-style: dashed; border-color: rgba(255, 255, 255, 0.3); box-shadow: none; font-weight: 600; }
+.sh-slot-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--tile, rgba(255, 255, 255, 0.08)); display: grid; place-items: center; }
+.sh-slot-icon svg { width: 34px; height: 34px; }
+.sh-slot-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-pt { display: grid; grid-template-columns: 64px 1fr; grid-template-areas: 'icon head' 'act act'; gap: 10px 12px; align-items: center; }
+.sh-pt .sh-up-icon { grid-area: icon; }
+.sh-pt .sh-up-head { grid-area: head; }
+.sh-pt .sh-act { grid-area: act; }
+.sh-pt.is-fitted { background: linear-gradient(#3e5aa8, #2a3a82); box-shadow: 0 5px 0 #0a0e2e, 0 0 0 3px #8fe6ff, 0 0 26px rgba(143, 230, 255, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.sh-pt.is-locked .sh-up-icon svg { filter: grayscale(0.75) brightness(0.65); }
+.sh-pt.is-locked .sh-name, .sh-pt.is-locked .sh-blurb { opacity: 0.6; }
 
 /* ── List ── */
 .sh-scroll {

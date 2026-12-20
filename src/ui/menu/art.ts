@@ -36,6 +36,14 @@ export const REGION_ICONS: Record<RegionId, string> = {
   ),
 };
 
+/** 2.0: Orbit, the seventh area: a ringed planet with a little station. */
+export const ORBIT_COLOR = '#5a6ff0';
+export const ORBIT_ICON = wrap(
+  `<circle cx="11" cy="13" r="6.2" fill="#4fb2ff" ${O}/><path d="M7.4 10.6c1.4-.6 2.6.2 3.6-.4M8 15.8c1.6.4 3.4-.6 5 .2" fill="none" stroke="#7be07f" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="M2.5 16.5c3 1.6 13.5-2.4 16.5-6.6" fill="none" stroke="#fff8ec" stroke-width="2.2" stroke-linecap="round"/><path d="M2.5 16.5c3 1.6 13.5-2.4 16.5-6.6" fill="none" ${O}/>` +
+    `<rect x="16.5" y="2.5" width="5" height="3.2" rx="1" fill="#fff8ec" ${O}/><path d="M19 5.7v1.8" ${O}/>`,
+);
+
 /** A star for the "Beyond" badge. */
 export const BEYOND_STAR = wrap(`<path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17l-5.6 3 1.1-6.3L2.9 9.3l6.3-.9z" fill="#ffc533" ${O}/>`);
 

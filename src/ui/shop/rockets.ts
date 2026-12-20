@@ -1,5 +1,5 @@
 /** The Rockets tab: one card per body with a side view, comparison bars and buy/select. */
-import { BODIES } from '../../core/constants';
+import { BODIES, REGION_ORDER } from '../../core/constants';
 import type { BodyState } from '../../core/contracts';
 import type { BodyId, RocketStats } from '../../core/types';
 import { BODY_BLURBS, BODY_NAMES, REGION_NAMES } from '../../strings/common';
@@ -114,7 +114,13 @@ export function createRockets(deps: UiDeps, fx: ShopFx): { el: HTMLElement; butt
         case 'owned': icon = icons.rocket; text = SHOP.select; card.action.classList.add('is-owned'); break;
         case 'ok': icon = icons.coin; text = `${SHOP.buy} ${formatCoins(info.cost)}`; card.action.classList.add('u-btn--gold'); break;
         case 'poor': icon = icons.coin; text = formatCoins(info.cost); card.action.classList.add('is-poor'); break;
-        case 'locked': icon = icons.lock; text = SHOP.locked(REGION_NAMES[info.needsRegion ?? 'coast']); card.action.classList.add('is-locked'); break;
+        case 'locked': {
+          icon = icons.lock;
+          const regionOk = info.needsRegion === null || deps.store.get().farthest >= REGION_ORDER.indexOf(info.needsRegion);
+          text = regionOk && info.needs === 'docked' ? SHOP.lockedDocked : regionOk && info.needs === 'orbit' ? SHOP.lockedOrbit : SHOP.locked(REGION_NAMES[info.needsRegion ?? 'coast']);
+          card.action.classList.add('is-locked');
+          break;
+        }
       }
       card.actionIcon.innerHTML = icon;
       card.actionText.textContent = text;

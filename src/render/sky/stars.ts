@@ -12,12 +12,13 @@ attribute float aPhase;
 uniform float uTime;
 uniform float uAmount;
 uniform float uScale;
+uniform float uLow;
 varying float vAlpha;
 void main() {
   vec4 p = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
   gl_Position = p.xyww;
   float tw = 0.7 + 0.3 * sin( uTime * ( 1.3 + aPhase * 2.1 ) + aPhase * 40.0 );
-  float horizon = smoothstep( 0.0, 0.22, position.y );
+  float horizon = smoothstep( uLow, uLow + 0.22, position.y );
   // Faint stars come out last.
   float show = smoothstep( aPhase * 0.75, aPhase * 0.75 + 0.25, uAmount );
   vAlpha = tw * horizon * show;
@@ -37,7 +38,7 @@ void main() {
 
 export interface Stars {
   points: THREE.Points;
-  uniforms: { uTime: { value: number }; uAmount: { value: number }; uScale: { value: number }; uColor: { value: THREE.Color } };
+  uniforms: { uTime: { value: number }; uAmount: { value: number }; uScale: { value: number }; uLow: { value: number }; uColor: { value: THREE.Color } };
 }
 
 export function createStars(count = 900): Stars {
@@ -59,7 +60,7 @@ export function createStars(count = 900): Stars {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
   geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
-  const uniforms = { uTime: { value: 0 }, uAmount: { value: 0 }, uScale: { value: 1 }, uColor: { value: new THREE.Color(0xfff6e8) } };
+  const uniforms = { uTime: { value: 0 }, uAmount: { value: 0 }, uScale: { value: 1 }, uLow: { value: 0 }, uColor: { value: new THREE.Color(0xfff6e8) } };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,

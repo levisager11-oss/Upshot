@@ -113,6 +113,20 @@
 .mn-beyond-star { width: 22px; height: 22px; animation: u-spin 6s linear infinite; }
 .mn-beyond-star svg { width: 100%; height: 100%; display: block; }
 .mn-route-note { margin: 7px 0 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+/* 2.0: the next mission, as a ticket inside the route card. */
+.mn-mission {
+  width: 100%; margin-top: 8px; min-height: 48px; padding: 5px 10px 5px 6px; gap: 8px; justify-content: flex-start; text-align: left;
+  border-radius: 14px; border: 3px solid #0a0e2e; background: #fff8ec; color: #1b2252; box-shadow: 0 3px 0 #0a0e2e;
+  font-family: inherit; font-weight: 700; letter-spacing: 0; text-shadow: none; rotate: -0.6deg;
+}
+.mn-mission-icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid #0a0e2e; background: radial-gradient(circle at 35% 30%, #fff8ec, var(--c) 70%); }
+.mn-mission-icon svg { width: 22px; height: 22px; }
+.mn-mission-body { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.mn-mission-body small { font-family: var(--display); font-weight: 400; font-size: 12px; letter-spacing: 0.04em; color: #ff7a4d; text-transform: uppercase; }
+.mn-mission-text { font-size: 15px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+.mn-mission-coins { flex: none; display: flex; align-items: center; gap: 3px; font-family: var(--display); font-weight: 400; font-size: 17px; color: #b8650a; }
+.mn-mission-coins svg { width: 20px; height: 20px; }
+.mn-mission:empty { display: none; }
 .mn-route-note b { color: var(--text); font-weight: 800; }
 
 /* ── Buttons ── */
@@ -165,6 +179,10 @@
   .mn-bottom { gap: 8px; }
   .mn-route { padding: 6px 10px; }
   .mn-route-note { display: none; }
+  .mn-mission { margin-top: 5px; min-height: 40px; padding: 3px 8px 3px 4px; }
+  .mn-mission-icon { width: 28px; height: 28px; }
+  .mn-mission-body small { display: none; }
+  .mn-mission-text { font-size: 13px; -webkit-line-clamp: 1; }
   .mn-stamp { width: 36px; height: 36px; }
   .mn-stamp svg { width: 23px; height: 23px; }
   .mn-actions { flex-direction: row; gap: 8px; }
@@ -173,8 +191,13 @@
   .mn-tile { min-height: 64px; font-size: 15px; }
   .mn-tile svg { width: 24px; height: 24px; }
 }
-/* Big screens: everything larger. */
-@media (min-aspect-ratio: 1/1) and (min-width: 1200px) and (min-height: 760px) {
+/* Toki's small box on a phone: no room for the mission ticket; the tiles' words a little smaller. */
+@media (max-height: 480px) and (max-width: 560px) {
+  .mn-mission { display: none; }
+  .mn-tile { font-size: 13px; }
+}
+/* Big screens: everything larger (2.0: from 900 px tall, so the mission ticket fits at 1280x760 too). */
+@media (min-aspect-ratio: 1/1) and (min-width: 1200px) and (min-height: 900px) {
   .mn { padding-left: calc(var(--safe-l) + 56px); }
   .mn-col { width: 640px; }
   .mn-bottom { max-width: 600px; gap: 18px; }
@@ -190,6 +213,11 @@
   .mn-beyond { font-size: 20px; padding: 5px 12px 5px 6px; }
   .mn-beyond-star { width: 30px; height: 30px; }
   .mn-route-note { font-size: 18px; margin-top: 10px; }
+  .mn-mission { min-height: 58px; margin-top: 12px; }
+  .mn-mission-icon { width: 42px; height: 42px; }
+  .mn-mission-icon svg { width: 28px; height: 28px; }
+  .mn-mission-text { font-size: 18px; }
+  .mn-mission-coins { font-size: 21px; }
   .mn-actions { gap: 16px; }
   .mn-play { min-height: 100px; font-size: 52px; border-radius: 28px; }
   .mn-play svg { width: 44px; height: 44px; }
@@ -205,6 +233,7 @@
   .mn-play { min-height: 62px; font-size: 30px; }
   .mn-tile { min-height: 60px; }
   .mn-route-note { display: none; }
+  .mn-mission-body small { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

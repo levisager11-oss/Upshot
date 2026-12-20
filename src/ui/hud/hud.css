@@ -144,6 +144,11 @@
 .hud-alt__band--low { background: var(--low); }
 .hud-alt__band--mid { background: var(--mid); }
 .hud-alt__band--high { background: linear-gradient(#8e6cff, var(--high)); overflow: hidden; }
+/* 2.0: space on top of the gauge on a flight through the Sky Gate (two fifths of it). */
+.hud-alt__band--space { display: none; flex: 2; background: linear-gradient(#060a24, #1b2466 70%, #3b3d9e); }
+.hud-alt.is-orbit .hud-alt__band--space { display: block; }
+.hud-alt.is-space .hud-alt__band--space { opacity: 1; box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.5), inset 0 0 10px rgba(143, 230, 255, 0.6); }
+.hud-alt__edge { position: absolute; left: 0; right: 0; height: 2px; background: #8fe6ff; box-shadow: 0 0 6px #8fe6ff; }
 .hud-alt[data-layer='low'] .hud-alt__band--low, .hud-alt[data-layer='mid'] .hud-alt__band--mid, .hud-alt[data-layer='high'] .hud-alt__band--high { opacity: 1; box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.6); }
 /* The engine fades in the high layer: a flame that dies out toward the top of the band. */
 .hud-alt__engine {

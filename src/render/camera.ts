@@ -150,6 +150,8 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
           want.nx = (portrait ? -0.42 : -0.36) * ahead;
           want.ny = lift + ny0 * (1 - lift);
           let span = base * (1 + (portrait ? 1 : 0.55) * fast + (portrait ? 0.6 : 0.35) * faster);
+          // In space there is no ground to keep in view but rocks to see coming: back off a little.
+          span *= 1 + 0.35 * frame.space;
           if (reduceMotion) span = lerp(span, base * 1.5, 0.4);
           // Low down, widen a little so the ground under the rocket stays in the picture.
           const tanY = Math.tan((cam.fov * DEG) / 2);

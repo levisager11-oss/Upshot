@@ -7,9 +7,11 @@
  * transforms; call-outs and flying coins come from small pools, so a flight creates no nodes.
  */
 import './hud.css';
-import { CEILING, DOCK_X, LAYER_HIGH, LAYER_MID, RING_CHAIN_WINDOW } from '../../core/constants';
+import { CEILING, DOCK_X, GATE_X, LAYER_HIGH, LAYER_MID, ORBIT_CEILING, RING_CHAIN_WINDOW, SPACE_Y, STATION_X } from '../../core/constants';
 import type { LayerId, RegionSpan } from '../../core/types';
 import { ACHIEVEMENTS } from '../../data/achievements';
+import { MISSIONS } from '../../data/missions';
+import { missionText } from '../../strings/missions';
 import { ROCKETS } from '../../data/rockets';
 import { REGION_NAMES } from '../../strings/common';
 import { CALLOUT, HUD } from '../../strings/flight';
@@ -35,8 +37,15 @@ function setText(t: Text, v: string): void {
   if (t.data !== v) t.data = v;
 }
 
-/** Height → 0..1 on the gauge, each layer taking a third. */
-function gaugeShare(y: number): number {
+/**
+ * Height → 0..1 on the gauge, each layer taking a third. In orbit the three layers share the lower
+ * three fifths and space (from the top of the sky up to the top of space) the upper two.
+ */
+function gaugeShare(y: number, orbit = false): number {
+  if (orbit) {
+    if (y >= CEILING) return Math.min(1, 0.6 + ((y - CEILING) / (ORBIT_CEILING - CEILING)) * 0.4);
+    return gaugeShare(y) * 0.6;
+  }
   if (y <= 0) return 0;
   if (y < LAYER_MID) return (y / LAYER_MID) / 3;
   if (y < LAYER_HIGH) return 1 / 3 + ((y - LAYER_MID) / (LAYER_HIGH - LAYER_MID)) / 3;
@@ -92,6 +101,9 @@ export function createHud(deps: UiDeps): Screen {
   const bands = (['high', 'mid', 'low'] as LayerId[]).map((id) => h('i', { class: `hud-alt__band hud-alt__band--${id}` }));
   const engineFade = h('i', { class: 'hud-alt__engine' });
   bands[0]!.append(engineFade);
+  // 2.0: on a flight through the Sky Gate the gauge grows a space band on top, with the edge of space marked.
+  const spaceBand = h('i', { class: 'hud-alt__band hud-alt__band--space' }, h('i', { class: 'hud-alt__edge', style: `bottom:${(((SPACE_Y - CEILING) / (ORBIT_CEILING - CEILING)) * 100).toFixed(1)}%` }));
+  bands.unshift(spaceBand);
   const altLabel = h('span', { class: 'hud-alt__label' });
   const altT = textIn(altLabel, '0 m');
   const flame = h('span', { class: 'hud-alt__flame', html: icons.flame });
@@ -131,6 +143,10 @@ export function createHud(deps: UiDeps): Screen {
   let beyondKey = '';
   let lastBeyondLeft = -1;
   let layer: LayerId = 'low';
+  let orbitGauge = false;
+  /** This flight: said the gate hint, the station hint, the space call-out. */
+  let gateSaid = false;
+  let stationSaid = false;
   let coinRect: { x: number; y: number } | null = null;
   let boosting = false;
 
@@ -163,6 +179,9 @@ export function createHud(deps: UiDeps): Screen {
     chain.classList.remove('is-on');
     setBeyond(false);
     setLayer('low');
+    orbitGauge = false;
+    alt.classList.remove('is-orbit');
+    gateSaid = stationSaid = false;
     placeBest();
     for (const s of strip.segments) s.classList.remove('is-here');
     coinRect = null;
@@ -291,6 +310,45 @@ export function createHud(deps: UiDeps): Screen {
     boosting = on;
     fuel.classList.toggle('is-boost', on);
   });
+  /* ── 2.0 ── */
+  bus.on('gate', () => {
+    if (!active) return;
+    callouts.show(CALLOUT.gate, '', 'sky', false);
+    orbitGauge = true;
+    alt.classList.add('is-orbit');
+    lastAltShare = -1;
+  });
+  bus.on('space', ({ on }) => {
+    if (!active) return;
+    if (on) callouts.show(CALLOUT.space, '', 'sky', false);
+    else {
+      const s = game.flight();
+      if (s && s.speed > 120 && s.vy < -30) callouts.show(CALLOUT.reentry, '', 'hot', false);
+    }
+  });
+  bus.on('rock', ({ shield }) => {
+    if (active) callouts.show(shield ? CALLOUT.shield : CALLOUT.rock, '', shield ? 'sky' : 'hot', true);
+  });
+  bus.on('satellite', ({ n }) => {
+    if (!active) return;
+    callouts.show(CALLOUT.satellite(n), '', 'gold', true);
+    setText(coinT, String(game.flightCoins()));
+    pop(coins, 'hud-bump');
+  });
+  bus.on('station', ({ first }) => {
+    if (active && !first) callouts.show(CALLOUT.station, '', 'fuel', false);
+  });
+  bus.on('chute', () => {
+    if (active) callouts.show(CALLOUT.chute, '', 'sky', false);
+  });
+  bus.on('part:drop', ({ part }) => {
+    if (active && part === 'sparetank') callouts.show(CALLOUT.spareDrop, '', 'fuel', true);
+  });
+  bus.on('mission', ({ id }) => {
+    if (!active) return;
+    const m = MISSIONS.find((x) => x.id === id);
+    if (m) callouts.show(`✓ ${missionText(m)}`, CALLOUT.mission, 'badge', true);
+  });
 
   /* ── Per frame ── */
   return {
@@ -300,9 +358,9 @@ export function createHud(deps: UiDeps): Screen {
       const s = game.flight();
       if (!s) return;
 
-      // The top of the sky pushes back: say so the first time in a flight.
+      // The top of the sky pushes back: say so the first time in a flight (not on a flight into space).
       if (s.t < topSaidAt) topSaidAt = -1;
-      if (topSaidAt < 0 && s.y > CEILING + 12) {
+      if (topSaidAt < 0 && s.y > CEILING + 12 && !s.orbit) {
         topSaidAt = s.t;
         callouts.show(CALLOUT.ceiling, '', 'sky', false);
       }
@@ -321,6 +379,16 @@ export function createHud(deps: UiDeps): Screen {
       if (v !== lastSpeed) {
         lastSpeed = v;
         setText(speedT, String(v));
+      }
+
+      // 2.0: point at the Sky Gate on the way in, and at the station in space.
+      if (!gateSaid && !s.orbit && store.get().docked && s.x > GATE_X - 1400 && s.x < GATE_X - 300) {
+        gateSaid = true;
+        callouts.show(CALLOUT.gateAim, '', 'sky', false);
+      }
+      if (!stationSaid && s.inSpace && s.x > STATION_X - 1500 && s.x < STATION_X - 200) {
+        stationSaid = true;
+        callouts.show(CALLOUT.stationNear, '', 'gold', false);
       }
 
       // Route strip (or, in Beyond, the stretch of the current region).
@@ -346,18 +414,26 @@ export function createHud(deps: UiDeps): Screen {
           me.style.transform = `translateX(${Math.min(1000, Math.max(0, share)) / 10}%)`;
           shade.style.transform = 'scaleX(0)';
         }
-        const leftM = Math.max(0, Math.ceil((span.end - s.x) / 10) * 10);
+        // High in orbit the label is about the station instead of the land far below.
+        const aloft = s.orbit && s.y > CEILING;
+        const toStation = aloft && s.x < STATION_X;
+        const leftM = toStation ? Math.max(0, Math.ceil((STATION_X - s.x) / 100) * 100) : aloft ? -2 : Math.max(0, Math.ceil((span.end - s.x) / 10) * 10);
         if (leftM !== lastBeyondLeft) {
           lastBeyondLeft = leftM;
           const next = game.world.regionAt(span.end + 1);
-          const [n, u] = splitDistance(leftM);
-          setText(beyondText, HUD.nextIn(REGION_NAMES[next.id], `${n} ${u}`));
+          const [n, u] = splitDistance(Math.max(0, leftM));
+          setText(beyondText, toStation ? HUD.stationIn(`${n} ${u}`) : aloft ? HUD.deepOrbit : HUD.nextIn(REGION_NAMES[next.id], `${n} ${u}`));
         }
       }
 
       // Height gauge.
       if (s.layer !== layer) setLayer(s.layer);
-      const a = Math.round(gaugeShare(s.y) * 500);
+      if (s.orbit && !orbitGauge) {
+        orbitGauge = true;
+        alt.classList.add('is-orbit');
+      }
+      alt.classList.toggle('is-space', s.orbit && s.y > CEILING);
+      const a = Math.round(gaugeShare(s.y, s.orbit) * 500);
       if (a !== lastAltShare) {
         lastAltShare = a;
         altMover.style.transform = `translateY(${-a / 5}%)`;

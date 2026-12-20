@@ -31,6 +31,11 @@ uniform float uAurora;
 uniform vec3 uAuroraA;
 uniform vec3 uAuroraB;
 uniform float uTime;
+uniform float uOrbit;
+uniform float uViewAz;
+uniform vec3 uPlanetA;
+uniform vec3 uPlanetB;
+uniform vec3 uLimb;
 varying vec3 vDir;
 
 float hash( float n ) { return fract( sin( n ) * 43758.5453 ); }
@@ -58,6 +63,26 @@ void main() {
   col = mix( col, uHaze, smoothstep( 0.0, -0.06, e ) );
   // Looking down from high up: the land far below, deep in haze.
   col = mix( col, uGround, smoothstep( -0.03, -0.5, e ) * 0.55 );
+
+  // Orbit (2.0): black space above, the planet's curved edge below with a thin glowing atmosphere.
+  if ( uOrbit > 0.001 ) {
+    float az = atan( dir.x, -dir.z );
+    float d = az - uViewAz;
+    float limb = -0.03 - 0.06 * uOrbit - 0.3 * ( 1.0 - cos( d ) );
+    float below = smoothstep( limb + 0.004, limb - 0.004, dir.y );
+    vec2 q = vec2( az * 3.0, dir.y * 9.0 );
+    float swirl = 0.5 + 0.5 * sin( q.x * 2.1 + sin( q.y * 1.7 + uTime * 0.02 ) * 1.6 ) * sin( q.y * 2.6 + q.x * 0.7 );
+    float land = smoothstep( 0.62, 0.7, 0.5 + 0.5 * sin( q.x * 0.9 + 1.3 ) * sin( q.y * 0.8 - 0.4 ) );
+    vec3 ground = mix( uPlanetA, vec3( 0.18, 0.42, 0.2 ), land * 0.7 );
+    ground = mix( ground, uPlanetB, smoothstep( 0.6, 0.92, swirl ) * 0.75 );
+    ground *= mix( 1.0, 0.55, smoothstep( limb - 0.03, limb - 0.6, dir.y ) );
+    vec3 space = mix( col * 0.35, vec3( 0.012, 0.016, 0.05 ), 0.85 );
+    vec3 c2 = mix( space, ground, below );
+    float up = exp( -max( dir.y - limb, 0.0 ) * 38.0 ) * ( 1.0 - below );
+    float down = exp( -max( limb - dir.y, 0.0 ) * 22.0 ) * below;
+    c2 += uLimb * ( up * 0.95 + down * 0.55 );
+    col = mix( col, c2, uOrbit );
+  }
 
   // Sun or moon: disc, a tight halo and a wide soft glow.
   float r = acos( clamp( sunDot, -1.0, 1.0 ) );
@@ -119,6 +144,11 @@ export interface Dome {
     uAuroraA: { value: THREE.Color };
     uAuroraB: { value: THREE.Color };
     uTime: { value: number };
+    uOrbit: { value: number };
+    uViewAz: { value: number };
+    uPlanetA: { value: THREE.Color };
+    uPlanetB: { value: THREE.Color };
+    uLimb: { value: THREE.Color };
   };
 }
 
@@ -140,6 +170,11 @@ export function createDome(): Dome {
     uAuroraA: { value: new THREE.Color() },
     uAuroraB: { value: new THREE.Color() },
     uTime: { value: 0 },
+    uOrbit: { value: 0 },
+    uViewAz: { value: 0.4 },
+    uPlanetA: { value: new THREE.Color(0x1f5aa8) },
+    uPlanetB: { value: new THREE.Color(0xeaf4ff) },
+    uLimb: { value: new THREE.Color(0x8fd8ff) },
   };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERT,

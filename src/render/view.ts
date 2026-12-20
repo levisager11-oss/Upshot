@@ -3,21 +3,25 @@
  * effects into the scene and moves them every frame from the game's state.
  */
 import * as THREE from 'three';
-import { DOCK_X, HERO_SCALE, START_HEIGHT, START_X } from '../core/constants';
+import { CEILING, DOCK_X, GATE_X, GATE_Y, HERO_SCALE, SPACE_Y, START_HEIGHT, START_X, STATION_X, STATION_Y } from '../core/constants';
 import type { Bus, SaveStore, World } from '../core/contracts';
 import { clamp01, lerp } from '../core/math';
 import type { Game } from '../game/session';
 import { createDocking } from '../sequences/docking';
+import { createStationDock } from '../sequences/station';
 import { createCameraRig } from './camera';
 import { createChunkView } from './chunks';
 import type { CameraMode, FrameInfo, RenderCore, RocketModel, RocketPose, Sequence } from './contracts';
 import { createGroundPoser } from './groundPose';
 import { buildCatapult } from './models/catapult';
 import { createPickupView } from './models/pickups';
+import { buildCanopy, buildSkyGate, buildStation, createSpaceView } from './models/orbit';
 import { buildRocket } from './models/rockets';
+import { addParts, type PartsLook } from './models/rockets/addons';
 import { buildSpaceport } from './models/spaceport';
 import { createSky } from './sky';
 import { blobShadow, styleUniforms } from './style';
+import type { LivePickup } from '../core/types';
 import { createVfx } from './vfx';
 
 export interface View {
@@ -57,6 +61,28 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   scene.add(spaceport.root);
   const dockWorld = new THREE.Vector3();
 
+  /* 2.0: the Sky Gate, the Orbit Station, the rocks and satellites of space, the parachute. */
+  const gateGround = world.groundHeight(GATE_X);
+  const gate = buildSkyGate(GATE_Y - gateGround);
+  gate.root.position.set(GATE_X, gateGround, 0);
+  scene.add(gate.root);
+  const station = buildStation();
+  station.root.position.set(STATION_X, STATION_Y, 0);
+  scene.add(station.root);
+  const space = createSpaceView(core);
+  scene.add(space.root);
+  const canopy = buildCanopy();
+  canopy.visible = false;
+  scene.add(canopy);
+  let canopyT = 0;
+  const merged: LivePickup[] = [];
+  bus.on('gate', () => gate.pulse());
+  bus.on('station', () => station.pulse());
+  bus.on('chute', () => {
+    canopyT = 2.6;
+    canopy.visible = true;
+  });
+
   /* The rocket: rebuilt whenever the body or a level changes. */
   const rocketHolder = new THREE.Group();
   rocketHolder.scale.setScalar(HERO_SCALE);
@@ -64,6 +90,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   const shadow = blobShadow(0.3);
   scene.add(shadow);
   let rocket: RocketModel | null = null;
+  let partsLook: PartsLook | null = null;
   const modelBox = new THREE.Box3();
   let modelHalf = 2;
   let modelBelly = 0.5;
@@ -72,14 +99,16 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   let rocketKey = '';
   const refreshRocket = (): void => {
     const save = store.get();
-    const key = `${save.body}:${JSON.stringify(save.levels)}`;
+    const key = `${save.body}:${JSON.stringify(save.levels)}:${save.fitted.join(',')}`;
     if (key === rocketKey) return;
     rocketKey = key;
     if (rocket) {
       rocketHolder.remove(rocket.root);
       rocket.dispose();
+      partsLook?.dispose();
     }
     rocket = buildRocket(save.body, save.levels);
+    partsLook = addParts(rocket, save.fitted);
     // Its size as built, for resting it on the ground (fins may sink into the grass a little).
     modelBox.setFromObject(rocket.root);
     modelHalf = Math.max(0.5, -modelBox.min.x, modelBox.max.x);
@@ -88,6 +117,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   };
   refreshRocket();
   bus.on('save', refreshRocket);
+  bus.on('part:drop', ({ part }) => partsLook?.drop(part));
 
   let sequence: Sequence | null = null;
   let sequenceDone = false;
@@ -108,6 +138,8 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   bus.on('dock:skip', () => sequence?.skip());
   bus.on('skip', (e) => camera.shake(Math.min(0.6, e.speed / 200)));
   bus.on('tumble', () => camera.shake(0.9));
+  bus.on('rock', (e) => camera.shake(e.shield ? 0.35 : 0.8));
+  bus.on('gate', () => camera.shake(0.6));
   bus.on('phase', ({ from, to }) => {
     camera.setMode(CAMERA_MODE[to] ?? 'menu');
     if (to === 'launch' || to === 'menu' || to === 'shop') {
@@ -115,9 +147,29 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       swung = false;
       vfx.clear();
       groundPoser.reset();
+      partsLook?.reset();
+      canopyT = 0;
+      canopy.visible = false;
       if (from === 'results' || from === 'ending') chunks.warm(START_X);
     }
-    if (to === 'ending') {
+    if (to === 'ending' && game.lastResult()?.summary.endReason === 'station') {
+      const s = game.flight();
+      station.root.updateMatrixWorld(true);
+      const bay = station.bay.clone().applyMatrix4(station.root.matrixWorld);
+      sequenceDone = false;
+      sequence = createStationDock({
+        core,
+        bus,
+        camera,
+        bay,
+        ring: station.root.position.clone(),
+        from: { x: s?.x ?? STATION_X, y: s?.y ?? STATION_Y, angle: s?.angle ?? 0 },
+        setRocket: (pose) => { override = pose; },
+        pulse: () => station.pulse(),
+        reduceMotion: store.get().settings.reduceMotion,
+      });
+      docked = false;
+    } else if (to === 'ending') {
       const s = game.flight();
       spaceport.root.updateMatrixWorld(true);
       dockWorld.copy(spaceport.dockPoint).applyMatrix4(spaceport.root.matrixWorld);
@@ -146,7 +198,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   chunks.warm(START_X);
 
   const pose: RocketPose = { x: START_X, y: START_HEIGHT, angle: 0.8, vx: 0, vy: 0, speed: 0, boosting: false, thrust: 0, grounded: false, tumbling: false, fuel: 1, flying: false };
-  const frameInfo: FrameInfo = { dt: 0, time: 0, phase: 'boot', paused: false, rocket: pose, region: world.regionAt(START_X), world, reduceMotion: false };
+  const frameInfo: FrameInfo = { dt: 0, time: 0, phase: 'boot', paused: false, rocket: pose, region: world.regionAt(START_X), world, reduceMotion: false, space: 0 };
   const cradlePos = new THREE.Vector3();
   const cradleQuat = new THREE.Quaternion();
   const cradleEuler = new THREE.Euler();
@@ -244,16 +296,47 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       frameInfo.paused = paused;
       frameInfo.region = world.regionAt(pose.x);
       frameInfo.reduceMotion = store.get().settings.reduceMotion;
+      const inOrbit = flying && !!s?.orbit;
+      frameInfo.space = inOrbit ? Math.max(0, Math.min(1, (pose.y - CEILING) / (SPACE_Y - CEILING))) : 0;
 
       rocket?.update?.(step, { thrust: pose.thrust, speed: pose.speed, time });
+      partsLook?.update(step, time, flying && !!s && s.booster > 0 && !s.ended);
       camera.update(frameInfo);
       sky.update(frameInfo);
       const range = camera.visibleRange();
+      chunks.setHidden(frameInfo.space > 0.97);
       chunks.update(frameInfo, range);
       const field = game.pickups();
+      const orbitField = inOrbit ? game.orbitField() : null;
       pickups.root.visible = !!field;
-      if (field) pickups.sync(field.visible(range.x0, range.x1), frameInfo);
-      spaceport.root.visible = Math.abs(pose.x - DOCK_X) < core.quality.params.drawDistance + 600;
+      if (field) {
+        const near = field.visible(range.x0, range.x1);
+        if (orbitField) {
+          merged.length = 0;
+          for (const p of near) merged.push(p);
+          for (const p of orbitField.visible(range.x0, range.x1)) merged.push(p);
+          pickups.sync(merged, frameInfo);
+        } else pickups.sync(near, frameInfo);
+      }
+      space.root.visible = !!orbitField;
+      if (orbitField) space.sync(orbitField.objects(range.x0, range.x1), frameInfo);
+      spaceport.root.visible = Math.abs(pose.x - DOCK_X) < core.quality.params.drawDistance + 600 && frameInfo.space < 0.97;
+      gate.root.visible = Math.abs(pose.x - GATE_X) < core.quality.params.drawDistance + 900 && frameInfo.space < 0.97;
+      if (gate.root.visible) {
+        gate.setOpen(store.get().docked ? 1 : 0);
+        gate.update(step, time);
+      }
+      // The station shows on flights that went through the gate (and while it welcomes the rocket).
+      station.root.visible = (inOrbit || !!sequence) && Math.abs(pose.x - STATION_X) < 4000;
+      if (station.root.visible) station.update(step, time);
+      if (canopyT > 0) {
+        canopyT = Math.max(0, canopyT - step);
+        canopy.visible = canopyT > 0;
+        const k = Math.min(1, (2.6 - canopyT) * 4) * Math.min(1, canopyT * 2);
+        canopy.position.set(pose.x, pose.y + 1, 0);
+        canopy.scale.setScalar(HERO_SCALE * camera.heroScale * (0.2 + 0.8 * k));
+        canopy.rotation.z = Math.sin(time * 3) * 0.12;
+      }
       catapult.root.visible = pose.x < START_X + 900;
       if (spaceport.root.visible) spaceport.update(step, time);
       if (rocket) {

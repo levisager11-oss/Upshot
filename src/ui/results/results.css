@@ -173,3 +173,9 @@
 }
 html[data-reduce-motion] .rs-slam, html[data-reduce-motion] .rs-gulp, html[data-reduce-motion] .rs-badge { animation: none !important; }
 html[data-reduce-motion] .rs-route__shade, html[data-reduce-motion] .rs-route__mover--me { transition: none; }
+
+/* 2.0: the next mission, under the route strip. */
+.rs-next__mission { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: #ffd98a; line-height: 1.25; }
+@media (max-height: 480px) { .rs-next__mission { display: none; } }
+.rs-missions.u-btn { background: linear-gradient(#ffc9a8, #ff8a5c); }
+.rs-missions.u-btn svg { width: 30px; height: 30px; }

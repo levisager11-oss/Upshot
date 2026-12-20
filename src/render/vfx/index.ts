@@ -472,6 +472,124 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     rings.add(pose.x, pose.y, 0, 3 * sc, 18 * sc, 1.4, cA, reduce ? 0.1 : 0.25, 0.08, 0, FACING.camera, 0.25);
   });
 
+  /* ───────── 2.0: gate, space, station, parts ───────── */
+
+  const SPACE_C = { gate: col(0x8fe6ff), green: col(0x7be07f), rock: col(0x8a7f8f), rockLight: col(0xb7aab8), heat: col(0xff6a2e) };
+
+  bus.on('gate', (e) => {
+    const x = pose.x, y = pose.y;
+    flash(x, y, SPACE_C.gate, 22 * sc, 0.3, 0.9);
+    rings.add(e.x, e.y, 0, 30, 95, 0.9, SPACE_C.gate, reduce ? 0.3 : 0.9, 0.12, 0.04, FACING.side);
+    rings.add(x, y, 0.5, 4 * sc, 30 * sc, 0.8, SPACE_C.gate, reduce ? 0.2 : 0.6, 0.1, 0, FACING.camera);
+    const n = count(40);
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, Math.PI * 2);
+      S.reset().color(C.white, SPACE_C.gate);
+      S.x = x + rnd(-6, 6); S.y = y + Math.cos(a) * 10; S.z = Math.sin(a) * 10;
+      S.vx = pose.vx * 0.6 + rnd(-20, 20); S.vy = rnd(60, 160); S.vz = rnd(-10, 10);
+      S.size0 = 0.8 * sc; S.size1 = 0.2 * sc; S.life = rnd(0.5, 0.9); S.drag = 1.5;
+      S.stretch = 0.08; S.maxStretch = 14 * sc; S.shape = SHAPE.dot; S.alpha = 0.9;
+      put(glowB);
+    }
+  });
+
+  bus.on('rock', (e) => {
+    const x = pose.x, y = pose.y;
+    flash(x, y, e.shield ? SPACE_C.gate : C.white, (e.shield ? 14 : 10) * sc, 0.2, 0.8);
+    if (e.shield) rings.add(x, y, 0.5, 3 * sc, 14 * sc, 0.5, SPACE_C.gate, reduce ? 0.3 : 0.85, 0.2, 0.05, FACING.camera);
+    const n = count(22);
+    for (let i = 0; i < n; i++) {
+      const d = randDir(0.6);
+      const sp = rnd(15, 45);
+      S.reset().color(i % 3 === 0 ? SPACE_C.rockLight : SPACE_C.rock);
+      S.x = e.x + d.x * 4; S.y = e.y + d.y * 4; S.z = d.z * 4;
+      S.vx = d.x * sp + pose.vx * 0.2; S.vy = d.y * sp + pose.vy * 0.2; S.vz = d.z * sp;
+      S.size0 = S.size1 = rnd(0.7, 1.6) * sc; S.aspect = rnd(0.5, 1);
+      S.life = rnd(1.2, 2); S.fadeIn = 0.01; S.fadeOut = 3; S.drag = 0.3;
+      S.shape = SHAPE.chunk; S.rot = rnd(0, 6); S.spin = rnd(-10, 10);
+      put(softB);
+    }
+    const m = count(10);
+    for (let i = 0; i < m; i++) {
+      const d = randDir(0.5);
+      S.reset().color(C.coin, C.coinLight);
+      S.x = x; S.y = y + 2 * sc; S.z = 2;
+      S.vx = d.x * 14 * sc + pose.vx * 0.5; S.vy = d.y * 14 * sc + pose.vy * 0.5; S.vz = d.z * 6;
+      S.size0 = 1.8 * sc; S.size1 = 1 * sc; S.life = rnd(0.6, 0.9); S.drag = 2; S.fadeOut = 2;
+      S.shape = SHAPE.star; S.spin = rnd(-6, 6); S.occl = 0.9;
+      put(glowB);
+    }
+  });
+
+  bus.on('satellite', (e) => {
+    rings.add(e.x, e.y, 0, 4 * sc, 22 * sc, 0.7, SPACE_C.green, reduce ? 0.3 : 0.8, 0.14, 0.05, FACING.camera);
+    rings.add(e.x, e.y, 0, 2 * sc, 14 * sc, 0.5, SPACE_C.green, reduce ? 0.2 : 0.55, 0.12, 0, FACING.camera, 0.2);
+    coinBurst(e.x, e.y, true);
+  });
+
+  bus.on('station', (e) => {
+    if (e.first) return;
+    const x = pose.x, y = pose.y;
+    flash(x, y, SPACE_C.green, 18 * sc, 0.25, 0.8);
+    rings.add(x, y, 0, 20, 60, 0.8, SPACE_C.green, reduce ? 0.3 : 0.85, 0.12, 0.04, FACING.side);
+    fuelSplash(x, y);
+  });
+
+  bus.on('chute', (e) => {
+    const n = count(14);
+    for (let i = 0; i < n; i++) {
+      const d = randDir(0.6);
+      S.reset().color(C.white, C.smoke);
+      S.x = e.x + d.x * 2; S.y = e.y + 2 + Math.abs(d.y) * 3; S.z = d.z * 2;
+      S.vx = pose.vx * 0.3 + d.x * 10; S.vy = Math.abs(d.y) * 12 + 4; S.vz = d.z * 8;
+      S.size0 = 1.5 * sc; S.size1 = rnd(4, 6) * sc; S.life = rnd(0.7, 1); S.drag = 2.5; S.alpha = 0.8; S.fadeOut = 1.4;
+      S.shape = SHAPE.puff;
+      put(softB);
+    }
+  });
+
+  bus.on('part:drop', (e) => {
+    // The part tumbles away, trailing a puff.
+    S.reset().color(e.part === 'booster' ? C.warmWhite : C.fuelBand, C.metal);
+    S.x = pose.x; S.y = pose.y - 1.5 * sc; S.z = 1;
+    S.vx = pose.vx * 0.7; S.vy = pose.vy * 0.7 - 6; S.vz = 3;
+    S.size0 = S.size1 = 2.2 * sc; S.aspect = 0.4;
+    S.life = 1.6; S.grav = -20; S.fadeIn = 0.01; S.fadeOut = 3;
+    S.shape = SHAPE.chunk; S.rot = rnd(0, 6); S.spin = rnd(-6, 6);
+    put(softB);
+    for (let i = 0; i < count(6); i++) {
+      const d = randDir(0.6);
+      S.reset().color(C.white, C.smoke);
+      S.x = pose.x + d.x; S.y = pose.y - sc + d.y; S.z = d.z;
+      S.vx = pose.vx * 0.6 + d.x * 5; S.vy = pose.vy * 0.6 + d.y * 5; S.vz = d.z * 4;
+      S.size0 = 1 * sc; S.size1 = 3 * sc; S.life = rnd(0.5, 0.8); S.drag = 3; S.alpha = 0.7; S.fadeOut = 1.4;
+      S.shape = SHAPE.puff;
+      put(softB);
+    }
+  });
+
+  /** Falling back into the air fast: the nose glows and sheds sparks (re-entry). */
+  let heatAcc = 0;
+  const heat = (frame: FrameInfo, dt: number): void => {
+    if (frame.space <= 0 && pose.y > 1300) return;
+    const falling = smoothstep(-40, -120, pose.vy) * smoothstep(110, 220, pose.speed);
+    const band = smoothstep(300, 700, pose.y) * (1 - smoothstep(1500, 1700, pose.y));
+    const k = falling * band;
+    if (k < 0.05 || reduce) return;
+    heatAcc += dt * 70 * k * (0.35 + 0.65 * quality());
+    while (heatAcc >= 1) {
+      heatAcc -= 1;
+      const d = randDir(0.6);
+      S.reset().color(i2c(k), SPACE_C.heat);
+      S.x = pose.x + fwd.x * 4 * sc + d.x * 1.5; S.y = pose.y + fwd.y * 4 * sc + d.y * 1.5; S.z = d.z * 1.5;
+      S.vx = pose.vx * 0.55 + d.x * 8; S.vy = pose.vy * 0.55 + d.y * 8; S.vz = d.z * 6;
+      S.size0 = rnd(1.4, 2.4) * sc * (0.6 + k); S.size1 = 0.4 * sc; S.life = rnd(0.25, 0.45); S.drag = 1.5;
+      S.stretch = 0.04; S.maxStretch = 5 * sc; S.shape = SHAPE.dot; S.occl = 0.5;
+      put(glowB, true);
+    }
+  };
+  const i2c = (k: number): THREE.Color => (k > 0.6 ? C.flameCore : C.flame);
+
   /* ───────── per-frame emitters ───────── */
 
   const exhaust = (dt: number): void => {
@@ -609,7 +727,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   const motes = (frame: FrameInfo): void => {
     if (!world) return;
     const id = frame.region.id;
-    const glowy = id === 'city' || id === 'spaceport';
+    // In space the motes are faint star dust.
+    const spacey = frame.space > 0.5;
+    const glowy = id === 'city' || id === 'spaceport' || spacey;
     const target = Math.round(6 + 18 * quality());
     let have = glowB.motes + softB.motes;
     const p = pose;
@@ -628,8 +748,15 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.life = rnd(3, 6); S.fadeIn = 0.15; S.fadeOut = 1;
       S.flags = FLAG.mote | FLAG.relStretch;
       moteStyle(id);
+      if (spacey) {
+        S.color(C.white, C.glass);
+        S.shape = SHAPE.dot;
+        S.size0 = S.size1 = d * 0.0028;
+        S.alpha = 0.75;
+      }
       if (!reduce) { S.stretch = 0.008; S.maxStretch = d * 0.03; }
       if (!glowy && S.y < world.groundHeight(S.x) + 1) S.y = world.groundHeight(S.x) + rnd(1, 6);
+      if (spacey) S.y = Math.max(S.y, 1100);
       if (!put(glowy ? glowB : softB, true)) break;
       have++;
     }
@@ -690,6 +817,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
         slide(dt);
       }
       if (dt > 0) motes(frame);
+      if (inFlight && dt > 0) heat(frame, dt);
 
       // Scheduled bursts.
       for (let i = 0; i < schedN; ) {

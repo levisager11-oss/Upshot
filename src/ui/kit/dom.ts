@@ -1,5 +1,6 @@
 /** Small helpers for building screens out of plain DOM. */
 import type { Bus } from '../../core/contracts';
+import { dec, int } from '../../strings/lang';
 
 type Child = Node | string | number | null | undefined | false;
 type Props = Record<string, string | number | boolean | null | undefined | ((ev: Event) => void)>;
@@ -54,16 +55,16 @@ export function show(el: HTMLElement, visible: boolean): void {
 /** 1234 → "1,234 m"; 12345 → "12.3 km". */
 export function formatDistance(metres: number): string {
   const m = Math.max(0, Math.floor(metres));
-  if (m >= 10000) return `${(m / 1000).toFixed(m >= 100000 ? 0 : 1)} km`;
-  return `${m.toLocaleString('en-US')} m`;
+  if (m >= 10000) return `${dec(m / 1000, m >= 100000 ? 0 : 1)} km`;
+  return `${int(m)} m`;
 }
 
 /** 1234 → "1,234"; 1234567 → "1.23M". */
 export function formatCoins(n: number): string {
   const v = Math.floor(n);
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(2)}M`;
+  if (v >= 1_000_000) return `${dec(v / 1_000_000, 2)}M`;
   if (v >= 100_000) return `${Math.floor(v / 1000)}k`;
-  return v.toLocaleString('en-US');
+  return int(v);
 }
 
 /** Plays one of the kit's motion classes ('u-pop', 'u-wobble', 'u-shake', …) on an element, again if it already has it. */

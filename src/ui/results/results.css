@@ -142,6 +142,8 @@
   .rs-buttons__row { flex: 1; }
   .rs-shop.u-btn { min-height: 52px; font-size: 1.05em; padding: 0 10px; }
   .rs-menu.u-btn { width: 52px; min-height: 52px; }
+  /* One row for everything here: the missions stay a tap away in the menu. */
+  .rs-missions.u-btn { display: none; }
   .rs-shopwrap .rs-tip { display: none; }
   .rs-tip--side {
     display: block; position: relative; left: auto; bottom: auto; top: auto; right: auto; align-self: flex-end; margin-top: 6px;
@@ -179,3 +181,14 @@ html[data-reduce-motion] .rs-route__shade, html[data-reduce-motion] .rs-route__m
 @media (max-height: 480px) { .rs-next__mission { display: none; } }
 .rs-missions.u-btn { background: linear-gradient(#ffc9a8, #ff8a5c); }
 .rs-missions.u-btn svg { width: 30px; height: 30px; }
+/* Toki's small box on a phone: a wider card, Shop as an icon, so all three buttons fit in one row. */
+@media (max-height: 480px) and (max-width: 560px) and (min-aspect-ratio: 1/1) {
+  .rs-card { width: 60%; }
+  .rs-hero { max-width: 39%; }
+  .rs-shop.u-btn { width: 52px; padding: 0; flex: none; }
+  .rs-shop.u-btn > span { display: none; }
+  .rs-shopwrap { flex: none; }
+  .rs-buttons__row { flex: none; }
+  .rs-again.u-btn--big { font-size: 1em; padding: 0 8px; }
+  .rs-again.u-btn--big svg { display: none; }
+}

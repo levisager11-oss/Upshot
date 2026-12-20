@@ -201,7 +201,7 @@ export const RESULTS = L({
     toNext: (metres: string, place: string) => `${place} in ${metres}`,
     toSpaceport: (metres: string) => `Raumhafen in ${metres}`,
     beyond: 'Jenseits',
-    flyAgain: 'Nochmal fliegen',
+    flyAgain: 'Nochmal!',
     shop: 'Shop',
     menu: 'Menü',
     missions: 'Missionen',

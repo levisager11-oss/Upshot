@@ -21,10 +21,10 @@
   "folder": "dist",
   "cover_image": "cover.jpg",
   "screenshots": [
+    "shot-orbit.jpg",
+    "shot-station.jpg",
     "shot-coast.jpg",
-    "shot-mountains.jpg",
-    "shot-city.jpg",
-    "shot-shop.jpg"
+    "shot-parts.jpg"
   ],
   "score_order": "high",
   "score_format": "points",

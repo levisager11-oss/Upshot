@@ -81,7 +81,7 @@
 .rs-menu.u-btn { width: 54px; min-height: 54px; padding: 0; border: 3px solid var(--edge); box-shadow: 0 4px 0 var(--edge); background: linear-gradient(#3a468c, #252e6c); }
 .rs-menu.u-btn svg { width: 24px; height: 24px; }
 .rs-tip {
-  position: absolute; right: 24px; bottom: calc(100% - 6px); z-index: 2; transform: rotate(-2deg);
+  position: absolute; left: 6px; bottom: calc(100% - 6px); z-index: 2; transform: rotate(-2deg);
   padding: 4px 12px; border-radius: 10px; background: #fffaf0; color: #1b2252; font-weight: 800; font-size: 14px;
   border: 3px solid var(--edge); box-shadow: 0 3px 0 var(--edge); white-space: nowrap; pointer-events: none; transition: opacity 0.4s;
 }

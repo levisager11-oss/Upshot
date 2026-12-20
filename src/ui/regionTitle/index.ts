@@ -118,6 +118,9 @@ export function createRegionTitle(deps: UiDeps): Screen {
 
   bus.on('region', ({ span, first }) => {
     if (!active || game.phase !== 'flight') return;
+    // High above the land on a flight through the Sky Gate, the land's names are not news.
+    const s = game.flight();
+    if (s?.orbit && s.y > 1000) return;
     play(span, first);
   });
   bus.on('phase', ({ to }) => {

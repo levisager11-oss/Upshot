@@ -34,6 +34,13 @@ export function gateThrow(y: number, weight: number): number {
   return Math.sqrt(2 * Math.max(0, need));
 }
 
+/**
+ * The Orbit Station's docking beam: within this far (m, along x) before its ring and this far above
+ * or below it, the rocket is pulled gently toward the ring's height (at most BEAM_PULL m/s²).
+ */
+const BEAM_REACH = 500;
+const BEAM_SPAN = 170;
+const BEAM_PULL = 22;
 /** Pit stop at the Orbit Station (after the first docking): a full tank and this push (m/s). */
 const STATION_PUSH = 25;
 /** Pit stop coins (before the coin value). */
@@ -280,8 +287,13 @@ export function createGame(deps: GameDeps): Game {
   };
 
   /** The Orbit Station's ring: the first time it docks the rocket, later it is a pit stop. */
-  const throughStation = (s: FlightState, px: number, py: number): void => {
+  const throughStation = (s: FlightState, px: number, py: number, dt: number): void => {
     if (!sim || !s.orbit || station) return;
+    const ahead = STATION_X - s.x;
+    if (ahead > 0 && ahead < BEAM_REACH && Math.abs(s.y - STATION_Y) < BEAM_SPAN) {
+      const a = Math.max(-BEAM_PULL, Math.min(BEAM_PULL, (STATION_Y - s.y) * 0.6 - s.vy * 0.9));
+      sim.nudge(0, a * dt);
+    }
     if (!(px < STATION_X && s.x >= STATION_X)) return;
     const t = (STATION_X - px) / Math.max(1e-6, s.x - px);
     const cy = py + (s.y - py) * t;
@@ -377,7 +389,7 @@ export function createGame(deps: GameDeps): Game {
         cleanRun += s.x - px;
         if (cleanRun > cleanSpace) cleanSpace = cleanRun;
       }
-      throughStation(s, px, py);
+      throughStation(s, px, py, dt);
     }
     if ((missionClock -= dt) <= 0 || s.ended) {
       missionClock = 0.2;

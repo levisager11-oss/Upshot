@@ -494,6 +494,13 @@ export function createFlightSim(config: FlightConfig): FlightSim {
     fillTank() {
       if (!s.ended) s.fuel = s.fuelCapacity;
     },
+    nudge(dvx, dvy) {
+      if (s.ended || s.grounded || !(dvx === dvx) || !(dvy === dvy)) return;
+      s.vx += dvx;
+      s.vy += dvy;
+      capSpeed();
+      s.speed = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+    },
     drainEvents() {
       const out = events;
       events = [];

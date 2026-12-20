@@ -88,8 +88,9 @@ void main() {
   float r = acos( clamp( sunDot, -1.0, 1.0 ) );
   float radius = 0.038 * uSunSize;
   float disc = 1.0 - smoothstep( radius * 0.94, radius, r );
-  float halo = exp( -max( r - radius, 0.0 ) * mix( 26.0, 40.0, uMoon ) ) * mix( 0.55, 0.35, uMoon );
-  float wide = exp( -r * 3.2 ) * mix( 0.32, 0.16, uMoon );
+  float halo = exp( -max( r - radius, 0.0 ) * mix( 26.0, 40.0, uMoon ) ) * mix( 0.55, 0.35, uMoon ) * ( 1.0 - 0.35 * uOrbit );
+  // In space there is no air to scatter the light: the wide glow all but goes.
+  float wide = exp( -r * 3.2 ) * mix( 0.32, 0.16, uMoon ) * ( 1.0 - 0.8 * uOrbit );
   col += uSun * ( halo + wide );
   // Moon: a few soft grey seas and a cool edge.
   vec3 discCol = uSun * mix( 1.4, 1.12, uMoon );

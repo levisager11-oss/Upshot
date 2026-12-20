@@ -2,6 +2,8 @@
 
 Status: approved. The look of models and screens is described in `docs/STYLE.md`.
 
+**2.0 ("Into orbit")** went past this plan: orbit above the spaceport with the Sky Gate and the Orbit Station, parts, the Comet and the Shuttle, missions per area, and German. README.md describes what it added; the numbers live in `src/core/constants.ts` (orbit), `src/data/parts.ts`, `src/data/missions.ts` and `src/data/patterns.ts` (space).
+
 ## 1. Game design summary
 
 **Pitch.** You fire a home-made rocket from a farmyard catapult and fly it as far as you can. Each flight earns coins, coins buy upgrades, upgrades carry you through six regions to a real spaceport 10 km away. After docking there, the world goes on without end and distance becomes a pure high-score chase.

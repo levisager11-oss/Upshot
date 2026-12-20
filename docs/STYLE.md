@@ -102,5 +102,7 @@ that just appear. Upshot's screens are a toy box:
 
 ## Words
 
-English only for now. Short, friendly, plain: "Fly again", not "Restart flight session". Every
-text lives in `src/strings/`, never inline in a screen's code.
+English and German (since 2.0). Short, friendly, plain: "Fly again", not "Restart flight session".
+Every text lives in `src/strings/`, never inline in a screen's code, written as `L({ en, de })` so
+a missing translation is a type error. German: standard German, informal "du", "ss" instead of
+"ß". Numbers go through `int()` / `dec()` from `src/strings/lang.ts` (1,234 / 1.234).

@@ -269,11 +269,11 @@ export function createSpaceView(core: RenderCore): SpaceView {
           e.set(Math.sin(t * 0.4 + o.seed * 6) * 0.3, t * 0.5 + o.seed * 6, Math.sin(t * 0.3 + o.seed) * 0.2);
           q.setFromEuler(e);
           p.set(o.x, o.y, 0);
-          s.setScalar(o.r * 0.9);
+          s.setScalar(o.r * 1.35);
           sats.mesh.setMatrixAt(nSat++, m.compose(p, q, s));
           // The beacon on the dish: blinks red, steady green once tagged.
-          p.set(o.x, o.y + o.r * 0.75, 0);
-          s.setScalar(o.r * (o.done ? 1 : Math.sin(t * 6 + o.seed * 9) > 0 ? 1 : 0.4));
+          p.set(o.x, o.y + o.r * 1.1, 0);
+          s.setScalar(o.r * 1.4 * (o.done ? 1 : Math.sin(t * 6 + o.seed * 9) > 0 ? 1 : 0.4));
           if (o.done) beaconsOn.mesh.setMatrixAt(nOn++, m.compose(p, q.identity(), s));
           else beaconsOff.mesh.setMatrixAt(nOff++, m.compose(p, q.identity(), s));
         }

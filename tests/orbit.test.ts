@@ -39,7 +39,7 @@ function fly(f: ReturnType<typeof sim>, pilot: (s: FlightState) => FlightInput =
 }
 
 /** A game on a save, with a scripted pilot, starting just before the Sky Gate. */
-function game(o: { save?: Partial<SaveData>; body?: BodyId; lvl?: number; start?: { x: number; y: number }; pilot?: (s: FlightState) => FlightInput; seed?: number }) {
+function game(o: { save?: Partial<SaveData>; body?: BodyId; lvl?: number; start?: { x: number; y: number }; pilot?: (s: FlightState) => FlightInput; seed?: number; setup?: (s: FlightState) => void }) {
   const bus = createBus();
   const save: SaveData = { ...freshSave(), docked: true, farthest: 5, ...o.save };
   save.body = o.body ?? 'tincan';
@@ -65,6 +65,9 @@ function game(o: { save?: Partial<SaveData>; body?: BodyId; lvl?: number; start?
     taps.forEach((f) => f());
   }
   let maxY = 0;
+  // The catapult lets go a moment after the second tap.
+  for (let i = 0; i < 30 && !g.flight(); i++) g.step(SIM_DT);
+  if (o.setup && g.flight()) o.setup(g.flight()!);
   for (let i = 0; i < 60 * 400 && g.phase !== 'results' && g.phase !== 'ending'; i++) {
     const s = g.flight();
     if (s && !s.ended) {
@@ -228,6 +231,26 @@ describe('the Sky Gate and the Orbit Station in a game', () => {
     expect(res2.summary.station).toBe(true);
     expect(res2.summary.distance).toBeGreaterThan(STATION_X);
     expect(again.heard.find((h) => h.type === 'station')!.data).toEqual({ first: false });
+  });
+});
+
+describe('the docking beam', () => {
+  it('pulls a rocket that comes in a little low or high into the ring', () => {
+    for (const dy of [-100, 90]) {
+      const r = game({
+        start: { x: STATION_X - 700, y: STATION_Y + dy },
+        setup: (s) => Object.assign(s, { orbit: true, inSpace: true, vx: 150, vy: 0, angle: 0 }),
+      });
+      expect(r.game.lastResult()!.summary.endReason).toBe('station');
+    }
+  });
+
+  it('does not reach far: a rocket well below just flies under', () => {
+    const r = game({
+      start: { x: STATION_X - 700, y: STATION_Y - 300 },
+      setup: (s) => Object.assign(s, { orbit: true, inSpace: true, vx: 150, vy: 0, angle: 0 }),
+    });
+    expect(r.game.lastResult()!.summary.endReason).not.toBe('station');
   });
 });
 

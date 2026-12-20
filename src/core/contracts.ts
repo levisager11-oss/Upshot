@@ -110,6 +110,8 @@ export interface FlightSim {
   knock(keep: number, stun: number): void;
   /** Fills the tank (the Orbit Station's pit stop). */
   fillTank(): void;
+  /** Changes the velocity from outside (the Orbit Station's docking beam). */
+  nudge(dvx: number, dvy: number): void;
   /** What happened since the last call. */
   drainEvents(): SimEvent[];
 }

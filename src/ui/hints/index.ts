@@ -4,13 +4,14 @@
  * The shop tip lives on the results screen, next to the Shop button.
  */
 import './hints.css';
+import { GATE_X } from '../../core/constants';
 import type { LayerId } from '../../core/types';
 import { HINTS } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
 import { h, pop, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 
-type HintId = 'power' | 'angle' | 'tilt' | 'boost' | 'fuel' | 'mid' | 'high' | 'skip';
+type HintId = 'power' | 'angle' | 'tilt' | 'boost' | 'fuel' | 'mid' | 'high' | 'skip' | 'gate' | 'space' | 'rocks';
 
 const ICON: Record<HintId, string> = {
   power: icons.flame,
@@ -21,8 +22,11 @@ const ICON: Record<HintId, string> = {
   mid: icons.up,
   high: icons.star,
   skip: icons.down,
+  gate: icons.up,
+  space: icons.star,
+  rocks: icons.rocket,
 };
-const TONE: Record<HintId, string> = { power: 'hot', angle: 'sky', tilt: 'sky', boost: 'hot', fuel: 'fuel', mid: 'mid', high: 'high', skip: 'sky' };
+const TONE: Record<HintId, string> = { power: 'hot', angle: 'sky', tilt: 'sky', boost: 'hot', fuel: 'fuel', mid: 'mid', high: 'high', skip: 'sky', gate: 'sky', space: 'high', rocks: 'hot' };
 
 /** Seconds a tip stays up. */
 const SHOW_FOR = 5;
@@ -135,6 +139,10 @@ export function createHints(deps: UiDeps): Screen {
     else if (to === 'high') showHint('high');
   });
   bus.on('skip', () => showHint('skip'));
+  // 2.0: into space, and the first rock or satellite.
+  bus.on('space', ({ on }) => { if (on) showHint('space'); });
+  bus.on('rock', () => showHint('rocks'));
+  bus.on('satellite', () => showHint('rocks'));
   // After a tumble the results come at once, so the tip waits for the next landing.
   bus.on('tumble', () => { skipDue = true; });
   bus.on('pause', ({ paused }) => el.classList.toggle('is-paused', paused));
@@ -168,6 +176,8 @@ export function createHints(deps: UiDeps): Screen {
       // Boost: in the air with fuel, not boosting for a moment.
       idleBoost = !s.grounded && s.fuel > 0 && !s.boosting ? idleBoost + dt : 0;
       if (idleBoost > 1.4 && !current && seen('tilt') && !seen('boost')) showHint('boost');
+      // The Sky Gate: on the way to it once it is open.
+      if (!current && !seen('gate') && !s.orbit && store.get().docked && s.x > GATE_X - 1400 && s.x < GATE_X - 300) showHint('gate');
       // Fuel: the first time it runs low.
       if (s.fuelCapacity > 0 && s.fuel > 0 && s.fuel / s.fuelCapacity < 0.25 && !seen('fuel') && !current) showHint('fuel');
     },

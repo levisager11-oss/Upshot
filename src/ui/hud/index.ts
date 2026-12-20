@@ -382,7 +382,7 @@ export function createHud(deps: UiDeps): Screen {
       }
 
       // 2.0: point at the Sky Gate on the way in, and at the station in space.
-      if (!gateSaid && !s.orbit && store.get().docked && s.x > GATE_X - 1400 && s.x < GATE_X - 300) {
+      if (!gateSaid && !s.orbit && store.get().docked && s.x > GATE_X - 700 && s.x < GATE_X - 150) {
         gateSaid = true;
         callouts.show(CALLOUT.gateAim, '', 'sky', false);
       }

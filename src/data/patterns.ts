@@ -186,7 +186,7 @@ export const SPACE_CLEAR = 900;
 export const SPACE_STRETCH = 400;
 /** Chances per stretch (at density 1): a coin pattern, a fuel cell, a satellite. */
 export const SPACE_COIN_CHANCE = 0.75;
-export const SPACE_FUEL_CHANCE = 0.55;
+export const SPACE_FUEL_CHANCE = 0.45;
 export const SPACE_SAT_CHANCE = 0.45;
 /** Rocks per stretch before the station and far past it (it gets rockier). */
 export const SPACE_ROCKS: readonly [number, number] = [1.6, 3.2];

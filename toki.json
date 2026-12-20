@@ -6,17 +6,10 @@
   "controls": "Space, click or tap to launch. Keys: A/D, W/S or the arrow keys tilt (left or up lifts the nose), Space boosts, Esc or P pauses, R flies again. Mouse: point where the nose should go, hold the button to boost. Touch: the left thumb tilts, the right thumb boosts.",
   "category": "arcade",
   "engine": "Three.js",
-  "version": "2.0",
-  "update_title": "Into orbit",
+  "version": "2.0.1",
+  "update_title": "The Orbit Station moves higher",
   "notes": [
-    "Up into orbit: after docking, fly through the new Sky Gate at the spaceport and climb past the clouds into space.",
-    "Space flies differently: no air, low gravity, star coins, fuel cells, satellites to tag and rocks to dodge.",
-    "A new big goal: reach the Orbit Station high above the world. After that it tops up your tank every time you pass.",
-    "Missions: every area has its own list, from your very first flight to orbit. Each one pays coins, and a full list pays a bonus.",
-    "Parts: eight bolt-ons that change how you fly, like a booster, a parachute, floats, an afterburner and solar wings. Fit two at a time.",
-    "Two new rockets: the Comet keeps its power in thin air, and the Shuttle glides well and saves fuel in space.",
-    "12 new achievements, new high-score lists for the highest climb, the distance in space and each new rocket.",
-    "The game now speaks German too (Settings, Language)."
+    "The Orbit Station now floats farther out and higher up, with a smaller ring: reaching it takes a well upgraded rocket and careful flying."
   ],
   "folder": "dist",
   "cover_image": "cover.jpg",

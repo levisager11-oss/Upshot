@@ -38,9 +38,9 @@ export function gateThrow(y: number, weight: number): number {
  * The Orbit Station's docking beam: within this far (m, along x) before its ring and this far above
  * or below it, the rocket is pulled gently toward the ring's height (at most BEAM_PULL m/s²).
  */
-const BEAM_REACH = 500;
-const BEAM_SPAN = 170;
-const BEAM_PULL = 22;
+const BEAM_REACH = 300;
+const BEAM_SPAN = 80;
+const BEAM_PULL = 14;
 /** Pit stop at the Orbit Station (after the first docking): a full tank and this push (m/s). */
 const STATION_PUSH = 25;
 /** Pit stop coins (before the coin value). */

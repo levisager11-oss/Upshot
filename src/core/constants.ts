@@ -60,9 +60,9 @@ export const SPACE_TOP = 3300;
 /** The top of space: above it the planet pulls the rocket back down, like the top of the sky does. */
 export const ORBIT_CEILING = 3800;
 /** The Orbit Station: the big goal of 2.0. Its docking ring faces along x. */
-export const STATION_X = 17000;
-export const STATION_Y = 2300;
-export const STATION_RADIUS = 55;
+export const STATION_X = 32000;
+export const STATION_Y = 2900;
+export const STATION_RADIUS = 40;
 
 /** The catapult stands a little before the start line so its arm releases at x = 0. */
 export const START_X = 0;

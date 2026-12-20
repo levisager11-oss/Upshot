@@ -45,35 +45,35 @@ export interface MissionDef {
 }
 
 export const MISSIONS: readonly MissionDef[] = [
-  { id: 'meadows-dist', area: 'meadows', kind: 'dist', goal: 300, coins: 50 },
-  { id: 'meadows-coins', area: 'meadows', kind: 'coins', goal: 25, coins: 50 },
-  { id: 'meadows-perfect', area: 'meadows', kind: 'perfect', goal: 1, coins: 60 },
-  { id: 'meadows-height', area: 'meadows', kind: 'height', goal: 150, coins: 60 },
+  { id: 'meadows-dist', area: 'meadows', kind: 'dist', goal: 300, coins: 40 },
+  { id: 'meadows-coins', area: 'meadows', kind: 'coins', goal: 25, coins: 40 },
+  { id: 'meadows-perfect', area: 'meadows', kind: 'perfect', goal: 1, coins: 50 },
+  { id: 'meadows-height', area: 'meadows', kind: 'height', goal: 150, coins: 50 },
 
-  { id: 'coast-skips', area: 'coast', kind: 'skips', goal: 3, coins: 100 },
-  { id: 'coast-water', area: 'coast', kind: 'waterSkips', goal: 5, coins: 140 },
-  { id: 'coast-land', area: 'coast', kind: 'landWater', goal: 1, coins: 120 },
-  { id: 'coast-fuel', area: 'coast', kind: 'fuel', goal: 3, coins: 140 },
+  { id: 'coast-skips', area: 'coast', kind: 'skips', goal: 3, coins: 60 },
+  { id: 'coast-water', area: 'coast', kind: 'waterSkips', goal: 5, coins: 80 },
+  { id: 'coast-land', area: 'coast', kind: 'landWater', goal: 1, coins: 70 },
+  { id: 'coast-fuel', area: 'coast', kind: 'fuel', goal: 3, coins: 80 },
 
-  { id: 'desert-chain', area: 'desert', kind: 'chain', goal: 3, coins: 200 },
-  { id: 'desert-land', area: 'desert', kind: 'land', goal: 1, region: 'desert', coins: 220 },
-  { id: 'desert-glide', area: 'desert', kind: 'glide', goal: 1500, coins: 260 },
-  { id: 'desert-height', area: 'desert', kind: 'height', goal: 450, coins: 220 },
+  { id: 'desert-chain', area: 'desert', kind: 'chain', goal: 3, coins: 100 },
+  { id: 'desert-land', area: 'desert', kind: 'land', goal: 1, region: 'desert', coins: 110 },
+  { id: 'desert-glide', area: 'desert', kind: 'glide', goal: 1500, coins: 130 },
+  { id: 'desert-height', area: 'desert', kind: 'height', goal: 450, coins: 110 },
 
-  { id: 'mountains-height', area: 'mountains', kind: 'height', goal: 700, coins: 320 },
-  { id: 'mountains-chain', area: 'mountains', kind: 'chain', goal: 5, coins: 360 },
-  { id: 'mountains-coins', area: 'mountains', kind: 'coins', goal: 150, coins: 380 },
-  { id: 'mountains-land', area: 'mountains', kind: 'land', goal: 1, region: 'mountains', coins: 360 },
+  { id: 'mountains-height', area: 'mountains', kind: 'height', goal: 700, coins: 150 },
+  { id: 'mountains-chain', area: 'mountains', kind: 'chain', goal: 5, coins: 170 },
+  { id: 'mountains-coins', area: 'mountains', kind: 'coins', goal: 150, coins: 180 },
+  { id: 'mountains-land', area: 'mountains', kind: 'land', goal: 1, region: 'mountains', coins: 170 },
 
-  { id: 'city-speed', area: 'city', kind: 'speed', goal: 200, coins: 500 },
-  { id: 'city-skips', area: 'city', kind: 'skips', goal: 8, coins: 550 },
-  { id: 'city-time', area: 'city', kind: 'time', goal: 90, coins: 500 },
-  { id: 'city-land', area: 'city', kind: 'land', goal: 1, region: 'city', coins: 550 },
+  { id: 'city-speed', area: 'city', kind: 'speed', goal: 200, coins: 220 },
+  { id: 'city-skips', area: 'city', kind: 'skips', goal: 8, coins: 240 },
+  { id: 'city-time', area: 'city', kind: 'time', goal: 90, coins: 220 },
+  { id: 'city-land', area: 'city', kind: 'land', goal: 1, region: 'city', coins: 240 },
 
-  { id: 'spaceport-dist', area: 'spaceport', kind: 'dist', goal: 9000, coins: 700 },
-  { id: 'spaceport-fuel', area: 'spaceport', kind: 'fuel', goal: 6, coins: 750 },
-  { id: 'spaceport-chain', area: 'spaceport', kind: 'chain', goal: 8, coins: 900 },
-  { id: 'spaceport-dock', area: 'spaceport', kind: 'docked', goal: 1, coins: 1000 },
+  { id: 'spaceport-dist', area: 'spaceport', kind: 'dist', goal: 9000, coins: 300 },
+  { id: 'spaceport-fuel', area: 'spaceport', kind: 'fuel', goal: 6, coins: 320 },
+  { id: 'spaceport-chain', area: 'spaceport', kind: 'chain', goal: 8, coins: 380 },
+  { id: 'spaceport-dock', area: 'spaceport', kind: 'docked', goal: 1, coins: 600 },
 
   { id: 'orbit-gate', area: 'orbit', kind: 'gate', goal: 1, coins: 1200 },
   { id: 'orbit-space', area: 'orbit', kind: 'space', goal: 2000, coins: 1500 },
@@ -83,12 +83,12 @@ export const MISSIONS: readonly MissionDef[] = [
 
 /** Paid once when every mission of an area is done. */
 export const AREA_BONUS: Record<AreaId, number> = {
-  meadows: 150,
-  coast: 300,
-  desert: 500,
-  mountains: 800,
-  city: 1200,
-  spaceport: 2000,
+  meadows: 100,
+  coast: 150,
+  desert: 220,
+  mountains: 320,
+  city: 450,
+  spaceport: 700,
   orbit: 5000,
 };
 

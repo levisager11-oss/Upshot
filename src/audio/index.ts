@@ -13,7 +13,7 @@ import { SfxPlayer } from './player';
 import { createMixer, type Mixer } from './synth';
 
 /** Music files, served from public/music/. */
-export const MUSIC_TRACKS = ['menu', 'meadows', 'coast', 'desert', 'mountains', 'city', 'spaceport'] as const;
+export const MUSIC_TRACKS = ['menu', 'meadows', 'coast', 'desert', 'mountains', 'city', 'spaceport', 'orbit'] as const;
 
 /**
  * How the loop works: a pass plays the whole file from 0; the next pass starts at the file's
@@ -36,7 +36,11 @@ export const MUSIC_LOOP_SECONDS: Partial<Record<(typeof MUSIC_TRACKS)[number], n
   mountains: (32 * 240) / 96,
   city: (36 * 240) / 108,
   spaceport: (36 * 240) / 120,
+  orbit: (32 * 240) / 100,
 };
+
+/** 2.0: high up on a flight through the Sky Gate the orbit track plays (from this height, m). */
+const ORBIT_MUSIC_FROM = 1300;
 
 /** How loud the music sits under the effects (at full slider). */
 const MUSIC_LEVEL = 0.5;
@@ -262,6 +266,13 @@ export function createAudio(deps: { bus: Bus; store: SaveStore }): AudioDirector
   bus.on('purchase', () => play('purchase'));
   bus.on('body:select', () => play('clunk'));
   bus.on('dock:caught', () => play('clunk'));
+  bus.on('gate', () => play('gate'));
+  bus.on('rock', (ev) => play('rock', ev.shield ? 1 : 0));
+  bus.on('satellite', (ev) => play('satellite', ev.n));
+  bus.on('station', (ev) => play(ev.first ? 'docked' : 'pitstop'));
+  bus.on('chute', () => play('chute'));
+  bus.on('part:drop', () => play('drop'));
+  bus.on('mission', () => play('mission'));
 
   const director: AudioDirector & { readonly debug: unknown } = {
     update(frame: AudioFrame): void {
@@ -269,7 +280,8 @@ export function createAudio(deps: { bus: Bus; store: SaveStore }): AudioDirector
       if (!en) return;
       const ctx = en.ctx;
       const music = en.music;
-      music.want(MENU_PHASES[frame.phase] ? 'menu' : frame.region.id);
+      const aloft = !!frame.flight?.orbit && frame.flight.y > ORBIT_MUSIC_FROM;
+      music.want(MENU_PHASES[frame.phase] ? 'menu' : aloft ? 'orbit' : frame.region.id);
       if (hidden || ctx.state !== 'running') return;
       const t = ctx.currentTime;
       music.update(t);

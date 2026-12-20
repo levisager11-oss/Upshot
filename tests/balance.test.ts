@@ -100,7 +100,8 @@ describe('tracks', () => {
       const list = flights(levels, 'tincan', HIGH, { seeds: MANY_SEEDS });
       return {
         distance: mean(list, distance),
-        income: mean(list, (r) => r.result.payout.total),
+        // What coin value multiplies (missions pay fixed rewards).
+        income: mean(list, (r) => r.result.payout.total - r.result.payout.missions.reduce((a, m) => a + m.coins, 0) - r.result.payout.areas.reduce((a, m) => a + m.coins, 0)),
         coins: mean(list, (r) => r.result.summary.coinsCollected),
         afterTouch: mean(list, (r) => r.afterTouch),
       };

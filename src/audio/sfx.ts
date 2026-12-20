@@ -12,7 +12,8 @@ export type SfxName =
   | 'coin' | 'bigCoin' | 'fuel' | 'ring' | 'chainEnd'
   | 'skipLand' | 'skipWater' | 'touch' | 'touchWater' | 'tumble'
   | 'region' | 'record' | 'layer' | 'docked' | 'achievement' | 'end'
-  | 'clickTap' | 'clickConfirm' | 'clickBack' | 'clickDeny' | 'count' | 'purchase' | 'clunk';
+  | 'clickTap' | 'clickConfirm' | 'clickBack' | 'clickDeny' | 'count' | 'purchase' | 'clunk'
+  | 'gate' | 'rock' | 'satellite' | 'pitstop' | 'chute' | 'drop' | 'mission';
 
 type Fx = (o: Out, t: number, a: number, b: number) => number;
 
@@ -258,6 +259,71 @@ const fx: Record<SfxName, Fx> = {
     end = Math.max(end, sparkle(o, t + 1.1, 0.06, 7, 14));
     // Low drum hits.
     for (const at of [0, 0.4, 1.05]) tone(o, t + at, { freq: 110, to: 50, glide: 0.15, shape: 'sine', gain: 0.35, decay: 0.25 });
+    return end - t;
+  },
+
+  /* ───── 2.0: orbit and parts ───── */
+
+  /** The Sky Gate throws the rocket up: a long rising whoosh under a bright open chord. */
+  gate(o, t) {
+    let end = noise(o, t, { gain: 0.22, type: 'bandpass', freq: 300, to: 4200, sweep: 1.4, q: 1.1, attack: 0.08, decay: 1.6, wet: 0.4 });
+    tone(o, t, { freq: 90, to: 45, glide: 0.4, shape: 'sine', gain: 0.4, decay: 0.5 });
+    for (const [d, at] of [[7, 0.05], [11, 0.15], [14, 0.25], [18, 0.35]] as const) {
+      end = Math.max(end, tone(o, t + at, { freq: majorNote(d), shape: 'bell', gain: 0.12, decay: 0.9, wet: 0.55 }));
+    }
+    end = Math.max(end, sparkle(o, t + 0.4, 0.06, 6, 15));
+    return end - t;
+  },
+
+  /** a: 1 with the shield. A rock: a dull crunch (a bright clang off the shield). */
+  rock(o, t, a) {
+    if (a > 0.5) {
+      tone(o, t, { freq: 520, to: 380, glide: 0.2, shape: 'bell', gain: 0.18, decay: 0.5, wet: 0.4 });
+      return noise(o, t, { gain: 0.12, type: 'highpass', freq: 2500, decay: 0.12 }) - t;
+    }
+    tone(o, t, { freq: 120, to: 40, glide: 0.18, shape: 'sine', gain: 0.55, attack: 0.002, decay: 0.3 });
+    let end = noise(o, t, { gain: 0.3, type: 'lowpass', freq: 1400, to: 300, sweep: 0.3, decay: 0.35 });
+    for (let i = 0; i < 4; i++) end = Math.max(end, noise(o, t + 0.05 + i * 0.05, { gain: 0.08, type: 'bandpass', freq: 1800 - i * 250, q: 3, decay: 0.05 }));
+    return end - t;
+  },
+
+  /** a: how many satellites so far. A friendly beep-boop that climbs with each one. */
+  satellite(o, t, a) {
+    const up = Math.min(6, Math.max(0, Math.floor(a) - 1));
+    tone(o, t, { freq: deg(10 + up), shape: 'triangle', gain: 0.14, attack: 0.003, decay: 0.09, lp: 4000 });
+    let end = tone(o, t + 0.1, { freq: deg(14 + up), shape: 'triangle', gain: 0.14, attack: 0.003, decay: 0.16, lp: 4000 });
+    end = Math.max(end, tone(o, t + 0.2, { freq: deg(17 + up), shape: 'bell', gain: 0.1, decay: 0.5, wet: 0.5 }));
+    return end - t;
+  },
+
+  /** The station tops up the tank: a glug run and a bright two-note horn. */
+  pitstop(o, t) {
+    let end = t;
+    for (let i = 0; i < 4; i++) end = Math.max(end, tone(o, t + i * 0.06, { freq: 200 + i * 60, to: 520 + i * 90, glide: 0.05, shape: 'sine', gain: 0.22, decay: 0.06, lp: 1400 }));
+    end = Math.max(end, tone(o, t + 0.3, { freq: majorNote(7), shape: 'reed', gain: 0.12, hold: 0.08, decay: 0.2, wet: 0.35, lp: 3000 }));
+    end = Math.max(end, tone(o, t + 0.45, { freq: majorNote(11), shape: 'reed', gain: 0.12, hold: 0.15, decay: 0.5, wet: 0.4, lp: 3000 }));
+    return end - t;
+  },
+
+  /** The parachute pops and flutters. */
+  chute(o, t) {
+    noise(o, t, { gain: 0.3, type: 'bandpass', freq: 900, q: 1.5, attack: 0.002, decay: 0.08 });
+    const end = noise(o, t + 0.05, { gain: 0.12, type: 'bandpass', freq: 600, to: 300, sweep: 0.6, q: 2, attack: 0.05, decay: 0.7, wet: 0.2 });
+    tone(o, t + 0.02, { freq: deg(5), to: deg(8), glide: 0.2, shape: 'warm', gain: 0.1, decay: 0.4, wet: 0.3 });
+    return end - t;
+  },
+
+  /** A part comes off: a small clank. */
+  drop(o, t) {
+    tone(o, t, { freq: 330, to: 220, glide: 0.08, shape: 'bell', gain: 0.1, decay: 0.25, wet: 0.2 });
+    return noise(o, t, { gain: 0.1, type: 'bandpass', freq: 1500, q: 2, decay: 0.08 }) - t;
+  },
+
+  /** A mission done: a tick and a cheerful three-note run. */
+  mission(o, t) {
+    let end = t;
+    for (const [d, at] of [[9, 0], [11, 0.08], [14, 0.16]] as const) end = Math.max(end, tone(o, t + at, { freq: majorNote(d), shape: 'bell', gain: 0.15, decay: 0.45, wet: 0.4 }));
+    end = Math.max(end, sparkle(o, t + 0.2, 0.04, 4, 15));
     return end - t;
   },
 

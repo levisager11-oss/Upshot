@@ -51,7 +51,7 @@ describe('finishing missions', () => {
   it('a first flight of 350 m finishes "Fly 300 m"; done ones never pay twice', () => {
     const before = freshSave();
     const p = eco.payout(summary({ distance: 350 }), before);
-    expect(p.missions).toEqual([{ id: 'meadows-dist', coins: 50 }]);
+    expect(p.missions).toEqual([{ id: 'meadows-dist', coins: 40 }]);
     before.missions = ['meadows-dist'];
     expect(eco.payout(summary({ distance: 350 }), before).missions).toEqual([]);
   });
@@ -73,7 +73,7 @@ describe('finishing missions', () => {
     const p = eco.payout(summary({ maxHeight: 200 }), before);
     expect(p.missions.map((m) => m.id)).toEqual(['meadows-height']);
     expect(p.areas).toEqual([{ area: 'meadows', coins: AREA_BONUS.meadows }]);
-    expect(p.total).toBe(p.collected + p.distance + p.perfect + p.best + 60 + AREA_BONUS.meadows);
+    expect(p.total).toBe(p.collected + p.distance + p.perfect + p.best + 50 + AREA_BONUS.meadows);
   });
 
   it('orbit missions only once docked', () => {

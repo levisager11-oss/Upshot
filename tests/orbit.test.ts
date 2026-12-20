@@ -82,7 +82,7 @@ function game(o: { save?: Partial<SaveData>; body?: BodyId; lvl?: number; start?
 /** Flies like a sensible player in space: lets the arc carry it, burns up a little when it would arrive under the station. */
 const stationPilot = (body: BodyId) => (s: FlightState): FlightInput => {
   if (!s.inSpace || s.x > STATION_X) return NONE;
-  const g = 13 * SPACE_GRAVITY * eco.statsFor(body, levels(8)).gravity;
+  const g = 13 * SPACE_GRAVITY * eco.statsFor(body, levels(10)).gravity;
   const t = (STATION_X - s.x) / Math.max(30, s.vx);
   const arrive = s.y + s.vy * t - 0.5 * g * t * t;
   const path = Math.atan2(s.vy, s.vx);
@@ -217,7 +217,8 @@ describe('the Sky Gate and the Orbit Station in a game', () => {
   });
 
   it('the station: docks the first time and ends the flight, later it is a pit stop', () => {
-    const first = game({ body: 'anvil', pilot: stationPilot('anvil') });
+    // The station is the late game: a well upgraded rocket flown carefully gets there.
+    const first = game({ body: 'anvil', lvl: 10, pilot: stationPilot('anvil') });
     const res = first.game.lastResult()!;
     expect(res.summary.endReason).toBe('station');
     expect(res.firstStation).toBe(true);
@@ -225,7 +226,7 @@ describe('the Sky Gate and the Orbit Station in a game', () => {
     expect(first.game.phase).toBe('ending');
     expect(first.store.get().station).toBe(true);
 
-    const again = game({ body: 'anvil', pilot: stationPilot('anvil'), save: { station: true, orbit: true } });
+    const again = game({ body: 'anvil', lvl: 10, pilot: stationPilot('anvil'), save: { station: true, orbit: true } });
     const res2 = again.game.lastResult()!;
     expect(res2.summary.endReason).not.toBe('station');
     expect(res2.summary.station).toBe(true);
@@ -234,11 +235,23 @@ describe('the Sky Gate and the Orbit Station in a game', () => {
   });
 });
 
+describe('how hard the Orbit Station is', () => {
+  // Owner's wish (2.0.1): clearly more upgrades and skill than the first docking.
+  const reaches = (body: BodyId, lvl: number) =>
+    [1, 2, 3].filter((seed) => game({ body, lvl, seed, pilot: stationPilot(body) }).game.lastResult()!.summary.endReason === 'station').length;
+  it('is out of reach for mid upgrades, and reachable with top ones', () => {
+    expect(reaches('anvil', 6)).toBe(0);
+    expect(reaches('comet', 6)).toBe(0);
+    expect(reaches('anvil', 10)).toBeGreaterThanOrEqual(2);
+    expect(reaches('comet', 10)).toBeGreaterThanOrEqual(2);
+  });
+});
+
 describe('the docking beam', () => {
   it('pulls a rocket that comes in a little low or high into the ring', () => {
-    for (const dy of [-100, 90]) {
+    for (const dy of [-30, 35]) {
       const r = game({
-        start: { x: STATION_X - 700, y: STATION_Y + dy },
+        start: { x: STATION_X - 400, y: STATION_Y + dy },
         setup: (s) => Object.assign(s, { orbit: true, inSpace: true, vx: 150, vy: 0, angle: 0 }),
       });
       expect(r.game.lastResult()!.summary.endReason).toBe('station');
@@ -247,7 +260,7 @@ describe('the docking beam', () => {
 
   it('does not reach far: a rocket well below just flies under', () => {
     const r = game({
-      start: { x: STATION_X - 700, y: STATION_Y - 300 },
+      start: { x: STATION_X - 400, y: STATION_Y - 200 },
       setup: (s) => Object.assign(s, { orbit: true, inSpace: true, vx: 150, vy: 0, angle: 0 }),
     });
     expect(r.game.lastResult()!.summary.endReason).not.toBe('station');

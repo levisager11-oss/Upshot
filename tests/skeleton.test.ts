@@ -52,8 +52,8 @@ describe('a flight from launch to results', () => {
     expect(result!.summary.distance).toBeGreaterThan(0);
     expect(store.get().coins).toBe(result!.payout.total);
     expect(store.get().best).toBe(result!.summary.distance);
-    // The main list, then the list of the rocket that was flown.
-    expect(scores).toEqual([[result!.summary.distance, undefined], [result!.summary.distance, store.get().body]]);
+    // The main list, then the list of the rocket that was flown, then the highest climb.
+    expect(scores).toEqual([[result!.summary.distance, undefined], [result!.summary.distance, store.get().body], [Math.floor(result!.summary.maxHeight), 'altitude']]);
   });
 
   it('has a route that ends at the dock', () => {

@@ -105,3 +105,6 @@ export const REGION_BONUS_COINS = {
   city: 400,
   spaceport: 600,
 } as const;
+
+/** 2.0: one-time bonus for the first docking at the Orbit Station. */
+export const STATION_BONUS_COINS = 3000;

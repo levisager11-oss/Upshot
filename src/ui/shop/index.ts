@@ -10,10 +10,13 @@ import { icons } from '../kit/icons';
 import { arrowMove, isWide, nativeActivate, onKeys } from '../menu/common';
 import { WRENCH } from './art';
 import type { ShopFx } from './fx';
+import { createParts } from './parts';
 import { createRockets } from './rockets';
 import { createUpgrades } from './upgrades';
 
-type Tab = 'upgrades' | 'rockets';
+type Tab = 'upgrades' | 'rockets' | 'parts';
+const TABS: Tab[] = ['upgrades', 'rockets', 'parts'];
+const PARTS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4l2 2v12H7V9l2-2z"/><path d="M7 13h10"/></svg>';
 
 export function createShop(deps: UiDeps): Screen {
   const { bus, store, game } = deps;
@@ -35,14 +38,20 @@ export function createShop(deps: UiDeps): Screen {
 
   const upgrades = createUpgrades(deps, fx);
   const rockets = createRockets(deps, fx);
+  const parts = createParts(deps, fx);
 
   // ── Tabs.
   const tabUp = h('button', { class: 'sh-tab', type: 'button', role: 'tab', id: 'sh-tab-up', 'aria-controls': 'sh-pane-up' }, h('span', { class: 'sh-tab-icon', html: WRENCH }), h('span', null, SHOP.upgrades));
   const tabRock = h('button', { class: 'sh-tab', type: 'button', role: 'tab', id: 'sh-tab-rock', 'aria-controls': 'sh-pane-rock' }, h('span', { class: 'sh-tab-icon', html: icons.rocket }), h('span', null, SHOP.rockets));
-  const tabs = h('div', { class: 'sh-tabs', role: 'tablist' }, tabUp, tabRock, h('i', { class: 'sh-tab-blob', 'aria-hidden': 'true' }));
+  const tabParts = h('button', { class: 'sh-tab', type: 'button', role: 'tab', id: 'sh-tab-parts', 'aria-controls': 'sh-pane-parts' }, h('span', { class: 'sh-tab-icon', html: PARTS_ICON }), h('span', null, SHOP.parts));
+  const tabs = h('div', { class: 'sh-tabs sh-tabs--3', role: 'tablist' }, tabUp, tabRock, tabParts, h('i', { class: 'sh-tab-blob', 'aria-hidden': 'true' }));
   const paneUp = h('div', { class: 'sh-pane', id: 'sh-pane-up', role: 'tabpanel', 'aria-labelledby': 'sh-tab-up' }, upgrades.el);
   const paneRock = h('div', { class: 'sh-pane', id: 'sh-pane-rock', role: 'tabpanel', 'aria-labelledby': 'sh-tab-rock' }, rockets.el);
-  const scroller = h('div', { class: 'sh-scroll', 'data-ui': '' }, paneUp, paneRock);
+  const paneParts = h('div', { class: 'sh-pane', id: 'sh-pane-parts', role: 'tabpanel', 'aria-labelledby': 'sh-tab-parts' }, parts.el);
+  const scroller = h('div', { class: 'sh-scroll', 'data-ui': '' }, paneUp, paneRock, paneParts);
+  const TAB_EL: Record<Tab, HTMLButtonElement> = { upgrades: tabUp, rockets: tabRock, parts: tabParts };
+  const PANE_EL: Record<Tab, HTMLElement> = { upgrades: paneUp, rockets: paneRock, parts: paneParts };
+  const listOf = (t: Tab): HTMLButtonElement[] => (t === 'upgrades' ? upgrades.buttons : t === 'rockets' ? rockets.buttons : parts.buttons);
   const sheet = h('section', { class: 'sh-sheet', 'data-ui': '', 'aria-label': SHOP.title }, h('i', { class: 'sh-handle', 'aria-hidden': 'true' }), tabs, scroller);
 
   // ── Fly.
@@ -59,29 +68,27 @@ export function createShop(deps: UiDeps): Screen {
   const setTab = (t: Tab, focus = false): void => {
     const changed = t !== tab;
     tab = t;
-    const up = t === 'upgrades';
-    tabUp.setAttribute('aria-selected', String(up));
-    tabRock.setAttribute('aria-selected', String(!up));
-    tabUp.tabIndex = up ? 0 : -1;
-    tabRock.tabIndex = up ? -1 : 0;
-    tabs.classList.toggle('is-right', !up);
-    show(paneUp, up);
-    show(paneRock, !up);
+    for (const k of TABS) {
+      TAB_EL[k].setAttribute('aria-selected', String(k === t));
+      TAB_EL[k].tabIndex = k === t ? 0 : -1;
+      show(PANE_EL[k], k === t);
+    }
+    tabs.style.setProperty('--tab', String(TABS.indexOf(t)));
     if (changed) {
       scroller.scrollTop = 0;
-      const pane = up ? paneUp : paneRock;
+      const pane = PANE_EL[t];
       pane.classList.remove('is-in');
       void pane.offsetWidth;
       pane.classList.add('is-in');
     }
-    if (focus) (up ? tabUp : tabRock).focus();
+    if (focus) TAB_EL[t].focus();
   };
-  tabUp.addEventListener('click', () => { if (tab !== 'upgrades') bus.emit('ui:click', { kind: 'tap' }); setTab('upgrades'); });
-  tabRock.addEventListener('click', () => { if (tab !== 'rockets') bus.emit('ui:click', { kind: 'tap' }); setTab('rockets'); });
+  for (const k of TABS) TAB_EL[k].addEventListener('click', () => { if (tab !== k) bus.emit('ui:click', { kind: 'tap' }); setTab(k); });
 
   const refresh = (): void => {
     upgrades.refresh();
     rockets.refresh();
+    parts.refresh();
     const now = store.get().coins;
     if (now !== shownCoins) {
       countUp(coinNum, shownCoins, now, 650);
@@ -113,13 +120,12 @@ export function createShop(deps: UiDeps): Screen {
       shownCoins = store.get().coins;
       coinNum.textContent = formatCoins(shownCoins);
       setTab(tab);
-      paneUp.classList.add('is-in');
-      paneRock.classList.add('is-in');
+      for (const k of TABS) PANE_EL[k].classList.add('is-in');
       refresh();
       scroller.scrollTop = 0;
       requestAnimationFrame(() => {
         measure();
-        if (deps.input.device === 'keyboard') (tab === 'upgrades' ? upgrades.buttons : rockets.buttons)[0]?.focus({ preventScroll: true });
+        if (deps.input.device === 'keyboard') listOf(tab)[0]?.focus({ preventScroll: true });
       });
     } else game.setInsets({ left: 0, right: 0, top: 0, bottom: 0 });
   });
@@ -133,13 +139,13 @@ export function createShop(deps: UiDeps): Screen {
       return 'stop';
     }
     const active = document.activeElement;
-    if ((active === tabUp || active === tabRock) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+    if (TABS.some((k) => TAB_EL[k] === active) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
       bus.emit('ui:click', { kind: 'tap' });
-      setTab(tab === 'upgrades' ? 'rockets' : 'upgrades', true);
+      const i = TABS.indexOf(tab);
+      setTab(TABS[(i + (e.code === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]!, true);
       return 'stop';
     }
-    const list = tab === 'upgrades' ? upgrades.buttons : rockets.buttons;
-    if (arrowMove(e, [back, tab === 'upgrades' ? tabUp : tabRock, ...list, fly])) return 'stop';
+    if (arrowMove(e, [back, TAB_EL[tab], ...listOf(tab), fly])) return 'stop';
     return nativeActivate(e);
   }, () => visible);
 

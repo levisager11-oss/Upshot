@@ -131,3 +131,8 @@
   .st, .st *, .st *::before, .st *::after { animation: none !important; transition: none !important; }
 }
 html[data-reduce-motion] .st, html[data-reduce-motion] .st *, html[data-reduce-motion] .st *::before, html[data-reduce-motion] .st *::after { animation: none !important; transition: none !important; }
+
+/* 2.0: the language switch has three choices. */
+.st-segs--3 { grid-template-columns: repeat(3, 1fr); }
+.st-segs--3 .st-seg-blob { width: calc((100% - 8px) / 3); }
+.st-rows > :nth-child(6) { animation-delay: 0.38s; }

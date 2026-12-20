@@ -173,3 +173,32 @@ export const REGION_MIX: Record<RegionId, RegionMix> = {
     high: { patterns: [['bigCoin', 3], ['bigCoinTrio', 2], ['highFuel', 1], ['highRing', 2]], gap: [120, 240] },
   },
 };
+
+/* ───────────── Space (2.0) ───────────── */
+
+/** Star coins up in space are worth this much each. */
+export const STAR_COIN_VALUE = 3;
+/** Seconds of fuel one fuel cell gives in space. */
+export const FUEL_PER_CELL = 1.6;
+/** Nothing in space before this far past the Sky Gate (m). */
+export const SPACE_CLEAR = 900;
+/** Space is laid out in stretches of this length (m). */
+export const SPACE_STRETCH = 400;
+/** Chances per stretch (at density 1): a coin pattern, a fuel cell, a satellite. */
+export const SPACE_COIN_CHANCE = 0.75;
+export const SPACE_FUEL_CHANCE = 0.55;
+export const SPACE_SAT_CHANCE = 0.45;
+/** Rocks per stretch before the station and far past it (it gets rockier). */
+export const SPACE_ROCKS: readonly [number, number] = [1.6, 3.2];
+/** Rock radius range (m). */
+export const ROCK_RADIUS: readonly [number, number] = [6, 15];
+/** No rocks this close to the Orbit Station (m along x). */
+export const STATION_CLEAR = 700;
+/** A satellite is tagged by flying within this distance (m) plus the magnet's reach. */
+export const SAT_REACH = 14;
+/** What tagging a satellite gives: coins (before the coin value) and fuel (s). */
+export const SAT_COINS = 25;
+export const SAT_FUEL = 0.5;
+/** Past the station coins and fuel thin out to this share by SPACE_THIN_AT (m). */
+export const SPACE_THIN = 0.35;
+export const SPACE_THIN_AT = 45000;

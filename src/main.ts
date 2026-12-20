@@ -13,8 +13,10 @@ import { createEconomy, createShop } from './sim/economy';
 import { createWorld } from './sim/world';
 import { createUi } from './ui';
 import type { FlightInput } from './core/types';
+import { LANG } from './strings/lang';
 
 function start(): void {
+  document.documentElement.lang = LANG;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const uiRoot = document.getElementById('ui') as HTMLElement;
   const params = new URLSearchParams(location.search);

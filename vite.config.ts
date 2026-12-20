@@ -7,7 +7,8 @@ export default defineConfig({
   cacheDir: '.vite',
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 900,
+    // 2.0 grew past 900 kB (about 325 kB gzipped, inside the plan's 350 kB budget).
+    chunkSizeWarningLimit: 1200,
     rollupOptions: { input: { main: 'index.html' } },
   },
   server: { host: true, port: 5173 },

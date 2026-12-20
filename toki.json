@@ -1,19 +1,30 @@
 {
   "title": "Upshot",
   "slug": "upshot",
-  "description": "Fire a home-made rocket from a catapult and fly it as far as you can. Grab fuel, coins and boost rings, skip off the sea, upgrade your rocket and reach the spaceport.",
-  "description_de": "Schiess eine selbstgebaute Rakete mit dem Katapult ab und flieg so weit du kannst. Sammle Treibstoff, Münzen und Schubringe, hüpf übers Meer, rüste deine Rakete auf und erreiche den Raumhafen.",
+  "description": "Fire a home-made rocket from a catapult and fly it as far as you can. Grab fuel, coins and boost rings, skip off the sea, finish missions, bolt on parts, reach the spaceport, then fly through the Sky Gate up into orbit.",
+  "description_de": "Schiess eine selbstgebaute Rakete mit dem Katapult ab und flieg so weit du kannst. Sammle Treibstoff, Münzen und Schubringe, hüpf übers Meer, erledige Missionen, bau Teile an, erreiche den Raumhafen und flieg durchs Himmelstor hinauf in den Orbit.",
   "controls": "Space, click or tap to launch. Keys: A/D, W/S or the arrow keys tilt (left or up lifts the nose), Space boosts, Esc or P pauses, R flies again. Mouse: point where the nose should go, hold the button to boost. Touch: the left thumb tilts, the right thumb boosts.",
   "category": "arcade",
   "engine": "Three.js",
-  "version": "1.0",
+  "version": "2.0",
+  "update_title": "Into orbit",
+  "notes": [
+    "Up into orbit: after docking, fly through the new Sky Gate at the spaceport and climb past the clouds into space.",
+    "Space flies differently: no air, low gravity, star coins, fuel cells, satellites to tag and rocks to dodge.",
+    "A new big goal: reach the Orbit Station high above the world. After that it tops up your tank every time you pass.",
+    "Missions: every area has its own list, from your very first flight to orbit. Each one pays coins, and a full list pays a bonus.",
+    "Parts: eight bolt-ons that change how you fly, like a booster, a parachute, floats, an afterburner and solar wings. Fit two at a time.",
+    "Two new rockets: the Comet keeps its power in thin air, and the Shuttle glides well and saves fuel in space.",
+    "12 new achievements, new high-score lists for the highest climb, the distance in space and each new rocket.",
+    "The game now speaks German too (Settings, Language)."
+  ],
   "folder": "dist",
   "cover_image": "cover.jpg",
   "screenshots": [
+    "shot-orbit.jpg",
+    "shot-station.jpg",
     "shot-coast.jpg",
-    "shot-mountains.jpg",
-    "shot-city.jpg",
-    "shot-shop.jpg"
+    "shot-parts.jpg"
   ],
   "score_order": "high",
   "score_format": "points",
@@ -22,7 +33,11 @@
     { "id": "kite", "name": "Kite", "name_de": "Drachen", "score_order": "high", "score_format": "points" },
     { "id": "dart", "name": "Dart", "name_de": "Pfeil", "score_order": "high", "score_format": "points" },
     { "id": "pebble", "name": "Pebble", "name_de": "Kiesel", "score_order": "high", "score_format": "points" },
-    { "id": "anvil", "name": "Anvil", "name_de": "Amboss", "score_order": "high", "score_format": "points" }
+    { "id": "anvil", "name": "Anvil", "name_de": "Amboss", "score_order": "high", "score_format": "points" },
+    { "id": "comet", "name": "Comet", "name_de": "Komet", "score_order": "high", "score_format": "points" },
+    { "id": "shuttle", "name": "Shuttle", "name_de": "Raumgleiter", "score_order": "high", "score_format": "points" },
+    { "id": "altitude", "name": "Highest climb (m)", "name_de": "Höchster Flug (m)", "score_order": "high", "score_format": "points" },
+    { "id": "space", "name": "Distance in space (m)", "name_de": "Strecke im All (m)", "score_order": "high", "score_format": "points" }
   ],
   "achievements": [
     {
@@ -149,8 +164,8 @@
       "id": "all-rockets",
       "name": "Full hangar",
       "name_de": "Voller Hangar",
-      "description": "Own all five rockets.",
-      "description_de": "Besitze alle fünf Raketen.",
+      "description": "Own the first five rockets, from the Tin Can to the Anvil.",
+      "description_de": "Besitze die ersten fünf Raketen, von der Blechdose bis zum Amboss.",
       "icon": "🧰"
     },
     {
@@ -168,6 +183,102 @@
       "description": "Fly 30 km in one flight.",
       "description_de": "Flieg 30 km in einem Flug.",
       "icon": "🌠"
+    },
+    {
+      "id": "first-mission",
+      "name": "Mission accomplished",
+      "name_de": "Mission erfüllt",
+      "description": "Finish your first mission.",
+      "description_de": "Erledige deine erste Mission.",
+      "icon": "📋"
+    },
+    {
+      "id": "missions-area",
+      "name": "Clean sweep",
+      "name_de": "Alles erledigt",
+      "description": "Finish every mission of one area.",
+      "description_de": "Erledige alle Missionen eines Gebiets.",
+      "icon": "🗂️"
+    },
+    {
+      "id": "missions-all",
+      "name": "Mission master",
+      "name_de": "Missionsmeister",
+      "description": "Finish all 28 missions, from the Meadows to Orbit.",
+      "description_de": "Erledige alle 28 Missionen, von den Wiesen bis in den Orbit.",
+      "icon": "🎖️"
+    },
+    {
+      "id": "first-part",
+      "name": "Bolted on",
+      "name_de": "Angeschraubt",
+      "description": "Fit your first part to a rocket.",
+      "description_de": "Bau dein erstes Teil an eine Rakete.",
+      "icon": "🔩"
+    },
+    {
+      "id": "all-parts",
+      "name": "Spare parts",
+      "name_de": "Ersatzteillager",
+      "description": "Own all eight parts.",
+      "description_de": "Besitze alle acht Teile.",
+      "icon": "🧩"
+    },
+    {
+      "id": "sky-gate",
+      "name": "Through the gate",
+      "name_de": "Durchs Tor",
+      "description": "Fly through the Sky Gate at the spaceport.",
+      "description_de": "Flieg durch das Himmelstor am Raumhafen.",
+      "icon": "💠"
+    },
+    {
+      "id": "reach-space",
+      "name": "Lift-off",
+      "name_de": "Ab ins All",
+      "description": "Climb into space, 1,600 m up.",
+      "description_de": "Steig ins All, 1600 m hoch.",
+      "icon": "🌍"
+    },
+    {
+      "id": "satellites-5",
+      "name": "Satellite spotter",
+      "name_de": "Satellitenjäger",
+      "description": "Tag 5 satellites in one flight.",
+      "description_de": "Funk in einem Flug 5 Satelliten an.",
+      "icon": "📡"
+    },
+    {
+      "id": "rock-dodger",
+      "name": "Rock dodger",
+      "name_de": "Felsenflitzer",
+      "description": "Fly 5 km in space without hitting a rock.",
+      "description_de": "Flieg 5 km im All, ohne einen Felsen zu treffen.",
+      "icon": "☄️"
+    },
+    {
+      "id": "reach-station",
+      "name": "Welcome aboard",
+      "name_de": "Willkommen an Bord",
+      "description": "Dock at the Orbit Station.",
+      "description_de": "Dock an der Orbitalstation an.",
+      "icon": "🪐"
+    },
+    {
+      "id": "full-fleet",
+      "name": "Full fleet",
+      "name_de": "Volle Flotte",
+      "description": "Own all seven rockets.",
+      "description_de": "Besitze alle sieben Raketen.",
+      "icon": "🛩️"
+    },
+    {
+      "id": "fly-50km",
+      "name": "Lost in space",
+      "name_de": "Verloren im All",
+      "description": "Fly 50 km in one flight.",
+      "description_de": "Flieg 50 km in einem Flug.",
+      "icon": "✨"
     }
   ]
 }

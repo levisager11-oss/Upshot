@@ -56,3 +56,25 @@ export const RING = `<svg viewBox="0 0 60 40" aria-hidden="true">${[0, 1, 2].map
 
 export const MOUSE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7M6 10h12" /><path d="M6.5 9.5V9a5.5 5.5 0 0 1 5.5-5.5v6z" fill="currentColor"/></svg>';
 export const HAND = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a1.8 1.8 0 0 1 3.6 0v5.5M12.6 9.5a1.8 1.8 0 0 1 3.6 0v2M16.2 10.5a1.8 1.8 0 0 1 3.4.8V15a6 6 0 0 1-6 6h-1.4a6 6 0 0 1-4.6-2.2L4.6 15.5a1.8 1.8 0 0 1 2.8-2.2L9 15"/></svg>';
+
+/** 2.0: a mission ticket with a tick and coins. */
+export const ART_MISSIONS = svg(
+  `<rect x="58" y="16" width="124" height="122" rx="14" fill="#fff8ec" ${O}/><rect x="96" y="8" width="48" height="18" rx="6" fill="#ff7a4d" ${O}/>` +
+  `<g ${O} stroke-width="2.4"><circle cx="82" cy="52" r="9" fill="#7be07f"/><circle cx="82" cy="82" r="9" fill="#7be07f"/><circle cx="82" cy="112" r="9" fill="#fff8ec" stroke-dasharray="4 4"/></g>` +
+  `<path d="M77 52l4 4 7-8M77 82l4 4 7-8" fill="none" stroke="#0a0e2e" stroke-width="3"/>` +
+  `<path d="M100 52h58M100 82h48M100 112h54" stroke="#9aa3c7" stroke-width="7" stroke-linecap="round"/>` +
+  `<g class="ht-coin"><circle cx="196" cy="44" r="16" fill="#ffc533" ${O}/><circle cx="196" cy="44" r="9" fill="none" stroke="#e08a12" stroke-width="3"/></g>` +
+  `<g class="ht-coin" style="animation-delay:.3s"><circle cx="210" cy="84" r="12" fill="#ffc533" ${O}/></g>`,
+);
+
+/** 2.0: the planet's curve, the Orbit Station's ring and a rocket on its way. */
+export const ART_ORBIT = svg(
+  `<rect x="0" y="0" width="240" height="150" fill="#0b1235"/>` +
+  `<g fill="#fff8ec"><circle cx="30" cy="20" r="1.6"/><circle cx="120" cy="14" r="1.2"/><circle cx="200" cy="30" r="1.6"/><circle cx="160" cy="60" r="1"/><circle cx="60" cy="56" r="1.2"/></g>` +
+  `<path d="M-20 150C40 104 200 104 260 150z" fill="#2f6fbf"/><path d="M-20 150C40 104 200 104 260 150" fill="none" stroke="#8fe6ff" stroke-width="5" opacity=".8"/>` +
+  `<path d="M40 136c20-6 40-8 60-4M150 128c18-2 34 2 46 8" stroke="#eaf4ff" stroke-width="6" stroke-linecap="round" opacity=".7"/>` +
+  `<g transform="translate(184 58)"><rect x="-6" y="-38" width="30" height="20" fill="#2f6fbf" ${O} stroke-width="2"/><rect x="-6" y="18" width="30" height="20" fill="#2f6fbf" ${O} stroke-width="2"/>` +
+  `<rect x="0" y="-10" width="44" height="20" rx="8" fill="#fff8ec" ${O} stroke-width="2.4"/><ellipse cx="0" cy="0" rx="9" ry="26" fill="none" stroke="#fff8ec" stroke-width="7"/><ellipse cx="0" cy="0" rx="9" ry="26" fill="none" stroke="#7be07f" stroke-width="2.6"/></g>` +
+  ROCKET(92, 72, -14, 0.9) +
+  `<g fill="#9a8670" ${O} stroke-width="2"><path d="M130 30l10-4 8 6-2 9-10 2-7-6z"/><path d="M40 92l7-2 4 5-3 6-7-1-2-5z"/></g>`,
+);

@@ -132,7 +132,9 @@ describe('bodies', () => {
     expect(s('anvil').launchSpeed).toBeLessThan(tin.launchSpeed);
   });
   it('unlock rules', () => {
-    expect(eco.body('tincan')).toEqual({ id: 'tincan', cost: 0, needsRegion: null });
+    expect(eco.body('tincan')).toEqual({ id: 'tincan', cost: 0, needsRegion: null, needs: null });
+    expect(eco.body('comet').needs).toBe('docked');
+    expect(eco.body('shuttle').needs).toBe('orbit');
     expect(eco.body('kite').needsRegion).toBe('coast');
     expect(eco.body('dart').needsRegion).toBe('desert');
     expect(eco.body('pebble').needsRegion).toBe('mountains');
@@ -193,7 +195,7 @@ function summary(over: Partial<FlightSummary> = {}): FlightSummary {
   return {
     seed: 1, body: 'tincan', distance: 150, duration: 10, coinsCollected: 5, fuelCans: 0, rings: 0,
     bestChain: 0, skips: 0, maxHeight: 40, maxSpeed: 50, perfects: 0, regions: ['meadows'],
-    farthestIndex: 0, reachedHigh: false, endReason: 'stopped', ...over,
+    farthestIndex: 0, reachedHigh: false, endReason: 'stopped', waterSkips: 0, endRegion: 'meadows', endSurface: 'land', boosted: true, gate: false, spaceDistance: 0, cleanSpace: 0, station: false, satellites: 0, rocks: 0, parts: [], ...over,
   };
 }
 
@@ -202,7 +204,7 @@ describe('payout', () => {
     const before = freshSave();
     before.levels.value = 4;
     const p = eco.payout(summary({ distance: 5555, coinsCollected: 77, perfects: 2, regions: ['meadows', 'coast', 'desert', 'mountains'], farthestIndex: 3 }), before);
-    const parts = [p.collected, p.distance, p.perfect, p.best, ...p.regions.map((r) => r.coins)];
+    const parts = [p.collected, p.distance, p.perfect, p.best, p.station, ...p.regions.map((r) => r.coins), ...p.missions.map((m) => m.coins), ...p.areas.map((a) => a.coins)];
     for (const v of [...parts, p.total]) expect(Number.isInteger(v)).toBe(true);
     expect(p.total).toBe(parts.reduce((a, b) => a + b, 0));
     expect(p.regions.map((r) => r.region)).toEqual(['coast', 'desert', 'mountains']);
@@ -259,7 +261,7 @@ describe('shop', () => {
     const save = freshSave();
     change(save);
     const events: string[] = [];
-    bus.on('purchase', (p) => events.push(p.kind === 'upgrade' ? `buy ${p.track} ${p.level} ${p.cost}` : `body ${p.body} ${p.cost}`));
+    bus.on('purchase', (p) => events.push(p.kind === 'upgrade' ? `buy ${p.track} ${p.level} ${p.cost}` : p.kind === 'body' ? `body ${p.body} ${p.cost}` : `part ${p.part} ${p.cost}`));
     bus.on('body:select', (p) => events.push(`select ${p.body}`));
     const store = memoryStore(save, () => {});
     return { save, events, shop: createShop(store, eco, bus) };

@@ -2,6 +2,7 @@ import type {
   BodyId,
   FlightResult,
   LayerId,
+  PartId,
   Phase,
   PickupKind,
   RegionSpan,
@@ -42,7 +43,28 @@ export interface GameEvents {
   docked: { first: boolean };
   /** The flight is over and its coins are in the save. */
   'flight:end': FlightResult;
-  purchase: { kind: 'upgrade'; track: TrackId; level: number; cost: number } | { kind: 'body'; body: BodyId; cost: number };
+  purchase:
+    | { kind: 'upgrade'; track: TrackId; level: number; cost: number }
+    | { kind: 'body'; body: BodyId; cost: number }
+    | { kind: 'part'; part: PartId; cost: number };
+  /** A part was fitted or taken off. */
+  'part:fit': { part: PartId; on: boolean };
+  /** 2.0, in flight: the Sky Gate threw the rocket up. */
+  gate: { x: number; y: number };
+  /** Into space (on) or back below its edge (off). */
+  space: { on: boolean };
+  /** A rock was hit (shield: the part took most of it). */
+  rock: { x: number; y: number; speed: number; shield: boolean };
+  /** A satellite was tagged; `n` is how many on this flight. */
+  satellite: { x: number; y: number; n: number; coins: number };
+  /** The Orbit Station: docked (first time) or passed through its ring (a pit stop). */
+  station: { first: boolean };
+  /** The parachute saved a landing. */
+  chute: { x: number; y: number };
+  /** A part dropped off (booster burnt out, spare tank empty). */
+  'part:drop': { part: 'booster' | 'sparetank' };
+  /** A mission was finished on this flight (live, as soon as it is known). */
+  mission: { id: string };
   'body:select': { body: BodyId };
   /** The save changed (coins, levels, …). */
   save: Record<string, never>;
@@ -53,7 +75,7 @@ export interface GameEvents {
   /** Coins being counted up on the results screen (for the tick sound). */
   'ui:count': { step: number };
   /** Ask for a panel that another screen owns (settings and how-to are opened from menu and pause). */
-  'ui:open': { panel: 'settings' | 'howto' };
+  'ui:open': { panel: 'settings' | 'howto' | 'missions' };
   /** The docking animation has finished; the ending screen may appear. */
   'dock:done': Record<string, never>;
   /** The spaceport's claw has closed around the rocket (or the docking was skipped past that moment). */

@@ -6,23 +6,26 @@
  * field by field, so one bad value never costs the rest of the progress. Storage that throws on
  * write is ignored: the game goes on with the save in memory.
  */
-import { BODIES, MAX_LEVEL, REGION_ORDER, SAVE_KEY, TRACKS } from '../core/constants';
+import { BODIES, MAX_FITTED, MAX_LEVEL, PARTS, REGION_ORDER, SAVE_KEY, TRACKS } from '../core/constants';
 import type { Bus, SaveStore } from '../core/contracts';
-import type { BodyId, Levels, QualitySetting, SaveData, SaveStats, Settings } from '../core/types';
+import type { BodyId, Levels, PartId, QualitySetting, SaveData, SaveStats, Settings } from '../core/types';
+import { MISSIONS } from '../data/missions';
 
 /** The version this code writes. Older saves are brought up to it by MIGRATIONS. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 /** Longest list of achievement ids or hint ids kept, and the longest id. */
 export const MAX_LIST = 64;
 export const MAX_ID_LENGTH = 64;
 /** Coins and distances above this are treated as broken data. */
 const MAX_NUMBER = 1e12;
 const QUALITY: readonly QualitySetting[] = ['auto', 'low', 'medium', 'high'];
+const LANGUAGES: readonly Settings['language'][] = ['auto', 'en', 'de'];
+const MISSION_IDS: ReadonlySet<string> = new Set(MISSIONS.map((m) => m.id));
 const LAST_REGION = REGION_ORDER.length - 1;
 
 export function freshSave(): SaveData {
   return {
-    v: 1,
+    v: 2,
     coins: 0,
     levels: { catapult: 0, engine: 0, tank: 0, wings: 0, fins: 0, hull: 0, magnet: 0, value: 0 },
     bodies: ['tincan'],
@@ -32,8 +35,14 @@ export function freshSave(): SaveData {
     docked: false,
     achievements: [],
     hints: [],
-    settings: { music: 0.6, sfx: 0.8, quality: 'auto', reduceMotion: false },
+    settings: { music: 0.6, sfx: 0.8, quality: 'auto', reduceMotion: false, language: 'auto' },
     stats: { flights: 0, totalDistance: 0, totalCoins: 0, perfectStreak: 0 },
+    parts: [],
+    fitted: [],
+    missions: [],
+    orbit: false,
+    station: false,
+    bestHeight: 0,
   };
 }
 
@@ -47,6 +56,20 @@ const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !
 const MIGRATIONS: Record<number, (raw: Raw) => Raw> = {
   // Saves written before versions existed (no `v`) have the version-1 shape.
   0: (raw) => ({ ...raw, v: 1 }),
+  // 2.0 adds parts, missions, orbit and the language setting. Missions the save has clearly done
+  // already count as done (the areas it has passed through, docking), so a veteran does not
+  // start the Meadows list from scratch; the rest it earns by flying.
+  1: (raw) => {
+    const farthest = typeof raw.farthest === 'number' ? raw.farthest : 0;
+    const docked = raw.docked === true;
+    const best = typeof raw.best === 'number' ? raw.best : 0;
+    const done: string[] = [];
+    if (best >= 300) done.push('meadows-dist');
+    if (farthest >= 1) done.push('meadows-height');
+    if (best >= 9000) done.push('spaceport-dist');
+    if (docked) done.push('spaceport-dock');
+    return { ...raw, v: 2, parts: [], fitted: [], missions: done, orbit: false, station: false, bestHeight: 0 };
+  },
 };
 
 function migrate(raw: Raw): Raw {
@@ -81,6 +104,14 @@ function idList(v: unknown): string[] {
 }
 
 const isBody = (v: unknown): v is BodyId => typeof v === 'string' && (BODIES as readonly string[]).includes(v);
+const isPart = (v: unknown): v is PartId => typeof v === 'string' && (PARTS as readonly string[]).includes(v);
+
+function partList(v: unknown, allowed: (p: PartId) => boolean = () => true): PartId[] {
+  if (!Array.isArray(v)) return [];
+  const out: PartId[] = [];
+  for (const p of v) if (isPart(p) && allowed(p) && !out.includes(p)) out.push(p);
+  return out;
+}
 
 /** Turns anything into a valid save. Never throws. */
 export function cleanSave(input: unknown): SaveData {
@@ -107,6 +138,7 @@ export function cleanSave(input: unknown): SaveData {
     sfx: num(rs.sfx, fresh.settings.sfx, 0, 1),
     quality: QUALITY.includes(rs.quality as QualitySetting) ? (rs.quality as QualitySetting) : fresh.settings.quality,
     reduceMotion: bool(rs.reduceMotion, fresh.settings.reduceMotion),
+    language: LANGUAGES.includes(rs.language as Settings['language']) ? (rs.language as Settings['language']) : fresh.settings.language,
   };
 
   const st = isObj(raw.stats) ? raw.stats : {};
@@ -117,8 +149,13 @@ export function cleanSave(input: unknown): SaveData {
     perfectStreak: int(st.perfectStreak, 0, 0, MAX_NUMBER),
   };
 
+  const parts = partList(raw.parts).sort((a, b) => PARTS.indexOf(a) - PARTS.indexOf(b));
+  const fitted = partList(raw.fitted, (p) => parts.includes(p)).slice(-MAX_FITTED);
+  const missions = idList(raw.missions).filter((id) => MISSION_IDS.has(id));
+  const orbit = docked && bool(raw.orbit, false);
+
   return {
-    v: 1,
+    v: 2,
     coins: int(raw.coins, 0, 0, MAX_NUMBER),
     levels,
     bodies,
@@ -130,6 +167,12 @@ export function cleanSave(input: unknown): SaveData {
     hints: idList(raw.hints),
     settings,
     stats,
+    parts,
+    fitted,
+    missions,
+    orbit,
+    station: orbit && bool(raw.station, false),
+    bestHeight: num(raw.bestHeight, 0, 0, MAX_NUMBER),
   };
 }
 

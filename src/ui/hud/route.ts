@@ -3,6 +3,7 @@ import { DOCK_X, ROUTE } from '../../core/constants';
 import type { RegionId } from '../../core/types';
 import { REGION_NAMES } from '../../strings/common';
 import { h } from '../kit/dom';
+import { dec, int } from '../../strings/lang';
 
 /** One bright colour per region, in key with its sky (morning green → starry violet). */
 export const REGION_COLORS: Record<RegionId, string> = {
@@ -50,6 +51,6 @@ export function nextOnRoute(x: number): { id: RegionId; at: number } | null {
 /** Splits a distance into number and unit: 1234 → ["1,234", "m"], 12345 → ["12.3", "km"]. */
 export function splitDistance(metres: number): [string, string] {
   const m = Math.max(0, Math.floor(metres));
-  if (m >= 10000) return [(m / 1000).toFixed(m >= 100000 ? 0 : 1), 'km'];
-  return [m.toLocaleString('en-US'), 'm'];
+  if (m >= 10000) return [dec(m / 1000, m >= 100000 ? 0 : 1), 'km'];
+  return [int(m), 'm'];
 }

@@ -96,6 +96,32 @@ export function createSettings(deps: UiDeps): Screen {
     toggle,
   );
 
+  // ── Language (2.0): English or German; the game starts again in the new language.
+  const LANGS: Settings['language'][] = ['auto', 'en', 'de'];
+  const lButtons = LANGS.map((l) => {
+    const b = h('button', { class: 'st-seg', type: 'button', role: 'radio' }, h('span', null, SETTINGS.languages[l]));
+    b.addEventListener('click', () => {
+      if (store.get().settings.language === l) return;
+      bus.emit('ui:click', { kind: 'tap' });
+      change((s) => { s.language = l; });
+      paintLanguage();
+      // Every text is picked when the game starts: start again in the new language.
+      window.setTimeout(() => location.reload(), 250);
+    });
+    return b;
+  });
+  const lBlob = h('i', { class: 'st-seg-blob', 'aria-hidden': 'true' });
+  const language = h('div', { class: 'st-segs st-segs--3', role: 'radiogroup', 'aria-label': SETTINGS.language }, lBlob, ...lButtons);
+  const paintLanguage = (): void => {
+    const idx = LANGS.indexOf(store.get().settings.language);
+    lButtons.forEach((b, i) => {
+      b.setAttribute('aria-checked', String(i === idx));
+      b.tabIndex = i === idx ? 0 : -1;
+    });
+    lBlob.style.transform = `translateX(${idx * 100}%)`;
+  };
+  const languageRow = h('div', { class: 'st-row st-row--col' }, h('span', { class: 'st-label st-label--head' }, SETTINGS.language), language);
+
   // ── Reset with a second question.
   const resetBtn = button(bus, SETTINGS.reset, () => setConfirm(true), { class: 'st-reset', icon: icons.retry, sound: 'tap' });
   const keepBtn = button(bus, SETTINGS.resetKeep, () => setConfirm(false), { class: 'st-keep', sound: 'back' });
@@ -118,7 +144,7 @@ export function createSettings(deps: UiDeps): Screen {
   );
   const toast = h('div', { class: 'st-toast u-hidden u-display u-display--gold', role: 'status' }, SETTINGS.resetDone);
 
-  const rows = h('div', { class: 'st-rows' }, music.row, sfx.row, qualityRow, motionRow, h('div', { class: 'st-row st-row--reset' }, resetBtn));
+  const rows = h('div', { class: 'st-rows' }, music.row, sfx.row, qualityRow, motionRow, languageRow, h('div', { class: 'st-row st-row--reset' }, resetBtn));
   const close = button(bus, '', () => setOpen(false), { class: 'u-btn--icon st-close', icon: icons.close, sound: 'back', label: SETTINGS.close });
   const panel = h(
     'section',
@@ -147,6 +173,7 @@ export function createSettings(deps: UiDeps): Screen {
     sfx.paint();
     paintQuality();
     paintMotion();
+    paintLanguage();
   }
 
   function setOpen(on: boolean): void {
@@ -183,6 +210,11 @@ export function createSettings(deps: UiDeps): Screen {
     const t = trapTab(e, panel);
     if (t) return t;
     const active = document.activeElement as HTMLElement | null;
+    if (active && lButtons.includes(active as HTMLButtonElement) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+      const i = lButtons.indexOf(active as HTMLButtonElement);
+      lButtons[(i + (e.code === 'ArrowRight' ? 1 : LANGS.length - 1)) % LANGS.length]!.focus();
+      return 'stop';
+    }
     if (active && qButtons.includes(active as HTMLButtonElement) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
       const i = qButtons.indexOf(active as HTMLButtonElement);
       const next = qButtons[(i + (e.code === 'ArrowRight' ? 1 : QUALITIES.length - 1)) % QUALITIES.length];
@@ -194,7 +226,7 @@ export function createSettings(deps: UiDeps): Screen {
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
       if (confirming) return 'stop';
       // A simple top-to-bottom order: the rows are one column (two on short screens).
-      const items: HTMLElement[] = [close, music.input, sfx.input, qButtons[QUALITIES.indexOf(store.get().settings.quality)], toggle, resetBtn];
+      const items: HTMLElement[] = [close, music.input, sfx.input, qButtons[QUALITIES.indexOf(store.get().settings.quality)], toggle, lButtons[Math.max(0, LANGS.indexOf(store.get().settings.language))]!, resetBtn];
       const i = items.indexOf(document.activeElement as HTMLElement);
       const n = i < 0 ? 1 : Math.max(0, Math.min(items.length - 1, i + (e.code === 'ArrowDown' ? 1 : -1)));
       items[n].focus();

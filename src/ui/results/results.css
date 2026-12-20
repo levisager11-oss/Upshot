@@ -81,7 +81,7 @@
 .rs-menu.u-btn { width: 54px; min-height: 54px; padding: 0; border: 3px solid var(--edge); box-shadow: 0 4px 0 var(--edge); background: linear-gradient(#3a468c, #252e6c); }
 .rs-menu.u-btn svg { width: 24px; height: 24px; }
 .rs-tip {
-  position: absolute; right: 24px; bottom: calc(100% - 6px); z-index: 2; transform: rotate(-2deg);
+  position: absolute; left: 6px; bottom: calc(100% - 6px); z-index: 2; transform: rotate(-2deg);
   padding: 4px 12px; border-radius: 10px; background: #fffaf0; color: #1b2252; font-weight: 800; font-size: 14px;
   border: 3px solid var(--edge); box-shadow: 0 3px 0 var(--edge); white-space: nowrap; pointer-events: none; transition: opacity 0.4s;
 }
@@ -142,6 +142,8 @@
   .rs-buttons__row { flex: 1; }
   .rs-shop.u-btn { min-height: 52px; font-size: 1.05em; padding: 0 10px; }
   .rs-menu.u-btn { width: 52px; min-height: 52px; }
+  /* One row for everything here: the missions stay a tap away in the menu. */
+  .rs-missions.u-btn { display: none; }
   .rs-shopwrap .rs-tip { display: none; }
   .rs-tip--side {
     display: block; position: relative; left: auto; bottom: auto; top: auto; right: auto; align-self: flex-end; margin-top: 6px;
@@ -173,3 +175,20 @@
 }
 html[data-reduce-motion] .rs-slam, html[data-reduce-motion] .rs-gulp, html[data-reduce-motion] .rs-badge { animation: none !important; }
 html[data-reduce-motion] .rs-route__shade, html[data-reduce-motion] .rs-route__mover--me { transition: none; }
+
+/* 2.0: the next mission, under the route strip. */
+.rs-next__mission { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: #ffd98a; line-height: 1.25; }
+@media (max-height: 480px) { .rs-next__mission { display: none; } }
+.rs-missions.u-btn { background: linear-gradient(#ffc9a8, #ff8a5c); }
+.rs-missions.u-btn svg { width: 30px; height: 30px; }
+/* Toki's small box on a phone: a wider card, Shop as an icon, so all three buttons fit in one row. */
+@media (max-height: 480px) and (max-width: 560px) and (min-aspect-ratio: 1/1) {
+  .rs-card { width: 60%; }
+  .rs-hero { max-width: 39%; }
+  .rs-shop.u-btn { width: 52px; padding: 0; flex: none; }
+  .rs-shop.u-btn > span { display: none; }
+  .rs-shopwrap { flex: none; }
+  .rs-buttons__row { flex: none; }
+  .rs-again.u-btn--big { font-size: 1em; padding: 0 8px; }
+  .rs-again.u-btn--big svg { display: none; }
+}

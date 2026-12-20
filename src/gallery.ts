@@ -97,7 +97,7 @@ if (kind === 'rocket') {
 
 const pose: RocketPose = { x: baseX, y: num('height', 60), angle: 0, vx: 80, vy: 0, speed: 80, boosting: true, thrust: 0.6, grounded: false, tumbling: false, fuel: 1, flying: true };
 function frame(time: number, dt: number): FrameInfo {
-  return { dt, time, phase: 'flight', paused: false, rocket: pose, region: world.regionAt(baseX), world, reduceMotion: false };
+  return { dt, time, phase: 'flight', paused: false, rocket: pose, region: world.regionAt(baseX), world, reduceMotion: false, space: 0 };
 }
 
 // The sky follows the rocket; the gallery keeps the model at the origin, so shift lights back.

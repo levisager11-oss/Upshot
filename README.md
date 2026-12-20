@@ -1,6 +1,15 @@
 # Upshot
 
-A browser game for [Toki](https://playtoki.app): fire a home-made rocket from a catapult and fly it as far as you can. Grab fuel, coins and boost rings, skip off the sea, buy upgrades between flights, and reach the spaceport 10 km away. After that the world goes on without end.
+A browser game for [Toki](https://playtoki.app): fire a home-made rocket from a catapult and fly it as far as you can. Grab fuel, coins and boost rings, skip off the sea, buy upgrades between flights, and reach the spaceport 10 km away. After that the world goes on without end, and the Sky Gate at the spaceport throws you up into orbit, where the Orbit Station waits.
+
+Version 2.0 ("Into orbit") added:
+
+- **Orbit.** Once docked, flying through the Sky Gate (9.5 km, a ring 230 m up) throws the rocket past the top of the sky. Above 1,600 m is space: no air (no lift, no drag, the nose stays where it is pointed), gravity at 40 %, the engine at full power. Star coins, fuel cells and satellites (fly close to tag them) lie along a lane that leads to the **Orbit Station** (17 km, 2,300 m up); rocks knock speed off and spin the rocket. The first flight into the station's ring docks there (its own welcome and ending screen); later it is a pit stop (full tank, a push). Falling back is a re-entry into the normal sky. Space has a top too (3,800 m).
+- **Parts.** Eight bolt-ons, two fitted at a time, each changing how a flight plays: booster, parachute, floats, spare tank, afterburner, ram scoop, solar wings, shield (`src/data/parts.ts`).
+- **Two rockets.** The Comet keeps engine power in thin air; the Shuttle glides well and burns half the fuel in space.
+- **Missions.** Four per area (the six regions and Orbit), with coin rewards and a bonus for each full list (`src/data/missions.ts`, `src/sim/missions.ts`). The next ones show in the menu, at the catapult and after a flight; the Missions panel lists them all.
+- **German.** Every text is in English and German (`src/strings/`, `L({ en, de })`); Settings has a language switch.
+- The save is version 2 (`src/save/save.ts` migrates 1.0 saves and credits the missions they have clearly done).
 
 Built with TypeScript, Vite and Three.js. Every model, sound effect and screen is made in code; the only asset files are the music loops and the fonts.
 
@@ -21,6 +30,34 @@ node tools/play.mjs --shots   # plays the built game at four screen sizes
 - `docs/STYLE.md`: the look of models and screens.
 - `src/core/`: shared types, the contracts between the parts, the event bus.
 - `src/sim/`: the game's logic (launch, flight, world, pickups, economy). No Three.js, runs in tests.
+  `orbit.ts` lays out space (star coins, fuel cells, rocks, satellites); `missions.ts` decides which missions a flight finishes.
 - `src/game/session.ts`: runs a flight from launch to results.
-- `src/render/`: everything drawn in 3D. `src/ui/`: every screen. `src/audio/`: sound and music.
+- `src/render/`: everything drawn in 3D (`models/orbit.ts`: Sky Gate, Orbit Station, rocks and satellites; `models/rockets/addons.ts`: parts on the rockets). `src/ui/`: every screen (`missions/`: the Missions panel and the card at the catapult). `src/audio/`: sound and music (`public/music/orbit.mp3` plays in space).
+- `src/strings/`: every text in English and German; `lang.ts` picks the language once at start.
 - `toki.json` and `.github/workflows/toki.yml`: how the game gets onto Toki on every push to `main`.
+
+## Toki
+
+- High-score lists: the main list is the distance of a flight; one list per rocket (`tincan`, `kite`,
+  `dart`, `pebble`, `anvil`, `comet`, `shuttle`), `altitude` (highest point of a flight, m) and
+  `space` (metres flown in space). All are sent by the session at the end of a flight.
+- 30 achievements (`src/data/achievements.ts`, the same list as `toki.json`; a test keeps them equal).
+- Stats moments (`toki.event`), each sent at most once per visit (`src/platform/achievements.ts`):
+
+| Name | When |
+| --- | --- |
+| `game-start` | The game has loaded. |
+| `launch` | The catapult fired (both launch taps done). |
+| `boost` | The engine was used for the first time. |
+| `skip` | The first skip off the ground or the sea. |
+| `flight` | A flight ended (results). |
+| `shop-buy` | Something was bought in the shop. |
+| `mission-done` | A mission was finished. |
+| `area-done` | Every mission of one area was finished. |
+| `part-fitted` | A part was fitted to the rocket. |
+| `new-rocket` | A new rocket was bought. |
+| `region-coast`, `region-desert`, `region-mountains`, `region-city`, `region-spaceport` | A region reached for the first time. |
+| `docked` | Docked at the spaceport. |
+| `gate` | Flew through the Sky Gate. |
+| `space` | Climbed into space. |
+| `station` | Reached the Orbit Station. |

@@ -1,5 +1,5 @@
 /**
- * How to play: six illustrated cards. Swipe or page through them on phones; all at once on
+ * How to play: eight illustrated cards. Swipe or page through them on phones; all at once on
  * big screens. Opened by the bus event 'ui:open' with panel 'howto'.
  */
 import './howto.css';
@@ -11,9 +11,10 @@ import type { Screen, UiDeps } from '../contracts';
 import { button, h, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { nativeActivate, onKeys, trapTab } from '../menu/common';
-import { ART_FLY, ART_LAUNCH, ART_SHOP, ART_SKIP, HAND, MOUSE, RING } from './art';
+import { ART_FLY, ART_LAUNCH, ART_MISSIONS, ART_ORBIT, ART_SHOP, ART_SKIP, HAND, MOUSE, RING } from './art';
 
-const COLORS = ['#ff7a4d', '#5cc6e8', '#b79cff', '#ffc533', '#7be07f', '#ff8fb1'];
+const COLORS = ['#ff7a4d', '#5cc6e8', '#b79cff', '#ffc533', '#7be07f', '#ff8fb1', '#ffb35c', '#8b8ff0'];
+const CARDS = 8;
 
 export function createHowto(deps: UiDeps): Screen {
   const { bus, input } = deps;
@@ -78,7 +79,7 @@ export function createHowto(deps: UiDeps): Screen {
     const pic = typeof art === 'string' ? h('div', { class: 'ht-art', html: art }) : h('div', { class: 'ht-art ht-art--html' }, art);
     return h(
       'article',
-      { class: 'ht-card', style: `--c:${COLORS[i]};--i:${i}`, role: 'group', 'aria-roledescription': 'card', 'aria-label': `${HOWTO.card(i + 1, 6)}: ${title}` },
+      { class: 'ht-card', style: `--c:${COLORS[i]};--i:${i}`, role: 'group', 'aria-roledescription': 'card', 'aria-label': `${HOWTO.card(i + 1, CARDS)}: ${title}` },
       h('div', { class: 'ht-card-head' }, h('span', { class: 'ht-num u-display' }, String(i + 1)), h('h3', { class: 'u-display ht-title' }, title)),
       pic,
       ...body,
@@ -91,6 +92,8 @@ export function createHowto(deps: UiDeps): Screen {
     card(3, HOWTO.pickups.title, pickups, h('p', { class: 'ht-text' }, HOWTO.pickups.text)),
     card(4, HOWTO.skip.title, ART_SKIP, skipTags, h('p', { class: 'ht-text' }, HOWTO.skip.text)),
     card(5, HOWTO.shop.title, ART_SHOP, h('p', { class: 'ht-text' }, HOWTO.shop.text)),
+    card(6, HOWTO.missions.title, ART_MISSIONS, h('p', { class: 'ht-text' }, HOWTO.missions.text)),
+    card(7, HOWTO.orbit.title, ART_ORBIT, h('p', { class: 'ht-text' }, HOWTO.orbit.text)),
   ];
 
   const track = h('div', { class: 'ht-track', 'data-ui': '', tabindex: '-1' }, ...cards);

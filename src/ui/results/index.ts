@@ -6,13 +6,18 @@
 import './results.css';
 import { DOCK_X, TRACKS } from '../../core/constants';
 import type { FlightResult } from '../../core/types';
-import { REGION_NAMES } from '../../strings/common';
+import { AREA_NAMES, REGION_NAMES } from '../../strings/common';
+import { MISSIONS } from '../../data/missions';
+import { currentMissions } from '../../sim/missions';
+import { missionText } from '../../strings/missions';
 import { HUD, RESULTS } from '../../strings/flight';
+import { dec, int } from '../../strings/lang';
 import type { Screen, UiDeps } from '../contracts';
 import { burst, button, countUp, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { FLAG_SVG, PORT_SVG, ROCKET_SVG, nextOnRoute, routeSegments, routeShare, splitDistance } from '../hud/route';
 import { createReveal, type Step } from './reveal';
+import { CLIPBOARD } from '../missions';
 
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc533" stroke="#0a0e2e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const LINE_ICONS = {
@@ -21,6 +26,8 @@ const LINE_ICONS = {
   perfect: STAR,
   best: FLAG_SVG,
   region: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20l7-11 4 6 3-4 6 9z" fill="#7be07f" stroke="#0a0e2e" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="6" r="3" fill="#ffc533" stroke="#0a0e2e" stroke-width="2"/></svg>',
+  mission: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="19" rx="3" fill="#fff8ec" stroke="#0a0e2e" stroke-width="2"/><rect x="8" y="1.5" width="8" height="4" rx="1.5" fill="#ff7a4d" stroke="#0a0e2e" stroke-width="1.8"/><path d="M8 13l3 3 5-6" fill="none" stroke="#2e9e83" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  station: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#0a0e2e" stroke-width="5"/><circle cx="12" cy="12" r="8" fill="none" stroke="#7be07f" stroke-width="2.6"/><rect x="10" y="10" width="4" height="4" rx="1" fill="#fff8ec" stroke="#0a0e2e" stroke-width="1.4"/></svg>',
 };
 
 export function createResults(deps: UiDeps): Screen {
@@ -39,8 +46,9 @@ export function createResults(deps: UiDeps): Screen {
   const stripBest = h('div', { class: 'rs-route__mover' }, h('i', { class: 'rs-route__flag', html: FLAG_SVG }));
   const stripMe = h('div', { class: 'rs-route__mover rs-route__mover--me' }, h('i', { class: 'rs-route__me', html: ROCKET_SVG }));
   const nextLabel = h('p', { class: 'rs-next__label' });
+  const nextMission = h('p', { class: 'rs-next__mission' });
   const next = h('div', { class: 'rs-next u-sticker' }, nextLabel,
-    h('div', { class: 'rs-route' }, strip.el, stripShade, stripBest, stripMe, h('i', { class: 'rs-route__port', html: PORT_SVG })));
+    h('div', { class: 'rs-route' }, strip.el, stripShade, stripBest, stripMe, h('i', { class: 'rs-route__port', html: PORT_SVG })), nextMission);
 
   // On short sideways phones the Shop button shares a row with Fly again, so the tip sits in the hero there.
   const tipSide = h('div', { class: 'rs-tip rs-tip--side u-hidden' }, RESULTS.shopHint);
@@ -58,7 +66,8 @@ export function createResults(deps: UiDeps): Screen {
   const tip = h('div', { class: 'rs-tip u-hidden' }, RESULTS.shopHint);
   const shopWrap = h('span', { class: 'rs-shopwrap' }, shopBtn, badge, tip);
   const menuBtn = button(bus, '', () => game.openMenu(), { class: 'rs-menu', icon: icons.home, label: RESULTS.menu, sound: 'back' });
-  const buttons = h('div', { class: 'rs-buttons' }, again, h('div', { class: 'rs-buttons__row' }, shopWrap, menuBtn));
+  const missionsBtn = button(bus, '', () => bus.emit('ui:open', { panel: 'missions' }), { class: 'rs-menu rs-missions', icon: CLIPBOARD, label: RESULTS.missions });
+  const buttons = h('div', { class: 'rs-buttons' }, again, h('div', { class: 'rs-buttons__row' }, shopWrap, missionsBtn, menuBtn));
   const card = h('div', { class: 'rs-card u-sticker' }, lines, total, buttons);
 
   const el = h('div', { class: 'rs u-screen u-hidden', 'data-ui': '' }, hero, card);
@@ -107,7 +116,7 @@ export function createResults(deps: UiDeps): Screen {
     el.dataset.end = s.endReason;
     const [finalNum, unit] = splitDistance(s.distance);
     const km = unit === 'km';
-    const fmtDist = (v: number): string => (km ? (v / 1000).toFixed(1) : Math.floor(v).toLocaleString('en-US'));
+    const fmtDist = (v: number): string => (km ? dec(v / 1000, 1) : int(v));
     distNum.textContent = '0';
     distUnit.textContent = unit;
     void finalNum;
@@ -132,6 +141,11 @@ export function createResults(deps: UiDeps): Screen {
       nextLabel.textContent = `${RESULTS.beyond} · ${HUD.nextIn(REGION_NAMES[nextSpan.id], `${n} ${u}`)}`;
     }
 
+    // The next mission to aim for (after this flight's ones are in the save).
+    const upNext = currentMissions(store.get(), 1)[0];
+    nextMission.textContent = upNext ? `${RESULTS.nextMission}: ${missionText(upNext)}` : '';
+    show(nextMission, !!upNext);
+
     // Coin lines: the ones worth showing.
     type Line = { icon: string; label: string; coins: number };
     const list: Line[] = [
@@ -142,9 +156,18 @@ export function createResults(deps: UiDeps): Screen {
     if (p.best > 0) list.push({ icon: LINE_ICONS.best, label: RESULTS.lines.best, coins: p.best });
     if (p.regions.length > 2) list.push({ icon: LINE_ICONS.region, label: RESULTS.lines.regions(p.regions.length), coins: p.regions.reduce((a, b) => a + b.coins, 0) });
     else for (const reg of p.regions) list.push({ icon: LINE_ICONS.region, label: RESULTS.lines.region(REGION_NAMES[reg.region]), coins: reg.coins });
+    // 2.0: the Orbit Station, missions (one line each, or one for many) and full mission lists.
+    if (p.station > 0) list.push({ icon: LINE_ICONS.station, label: RESULTS.lines.station, coins: p.station });
+    if (p.missions.length > 2) list.push({ icon: LINE_ICONS.mission, label: RESULTS.lines.missions(p.missions.length), coins: p.missions.reduce((a, b) => a + b.coins, 0) });
+    else for (const m of p.missions) {
+      const def = MISSIONS.find((d) => d.id === m.id);
+      if (def) list.push({ icon: LINE_ICONS.mission, label: RESULTS.lines.mission(missionText(def)), coins: m.coins });
+    }
+    for (const a of p.areas) list.push({ icon: LINE_ICONS.mission, label: RESULTS.lines.area(AREA_NAMES[a.area]), coins: a.coins });
     const rows = list.map((l) => {
       const val = h('b', { class: 'rs-line__val' }, '+0');
-      const row = h('div', { class: `rs-line rs-wait${l.icon === LINE_ICONS.region || l.icon === LINE_ICONS.best ? ' rs-line--bonus' : ''}` },
+      const bonus = l.icon === LINE_ICONS.region || l.icon === LINE_ICONS.best || l.icon === LINE_ICONS.mission || l.icon === LINE_ICONS.station;
+      const row = h('div', { class: `rs-line rs-wait${bonus ? ' rs-line--bonus' : ''}` },
         h('span', { class: 'rs-line__icon', html: l.icon }), h('span', { class: 'rs-line__label' }, l.label), val);
       return { row, val, coins: l.coins };
     });

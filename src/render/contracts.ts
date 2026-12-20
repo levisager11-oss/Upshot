@@ -104,6 +104,8 @@ export interface FrameInfo {
   region: RegionSpan;
   world: World;
   reduceMotion: boolean;
+  /** 0..1: how far into space the rocket is on a flight through the Sky Gate (0 otherwise). */
+  space: number;
 }
 
 /* ───────────── Camera (src/render/camera.ts: createCameraRig(core): CameraRig) ───────────── */

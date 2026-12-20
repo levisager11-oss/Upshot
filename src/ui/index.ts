@@ -7,6 +7,8 @@ import { createHowto } from './howto';
 import { createHud } from './hud';
 import { createLaunchBars } from './launchBars';
 import { createMenu } from './menu';
+import { createMissions } from './missions';
+import { createMissionCard } from './missions/card';
 import { createPause } from './pause';
 import { createRegionTitle } from './regionTitle';
 import { createResults } from './results';
@@ -19,6 +21,7 @@ export function createUi(deps: UiDeps): { update(dt: number): void } {
     createHud(deps),
     createRegionTitle(deps),
     createLaunchBars(deps),
+    createMissionCard(deps),
     createHints(deps),
     createResults(deps),
     createMenu(deps),
@@ -27,6 +30,7 @@ export function createUi(deps: UiDeps): { update(dt: number): void } {
     createPause(deps),
     createHowto(deps),
     createSettings(deps),
+    createMissions(deps),
   ];
   return {
     update(dt) {

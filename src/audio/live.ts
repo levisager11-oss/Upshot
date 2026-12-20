@@ -190,7 +190,9 @@ export class LiveLayer {
     // Wind: silent at rest, a rush at 300 m/s, thinner (less body, quieter) high up.
     const v = speed / 300;
     const thin = y / 1000 > 1 ? 1 : y / 1000;
-    const w = speed < 1 ? 0 : WIND_LEVEL * Math.pow(v > 1.3 ? 1.3 : v, 1.6) * (1 - 0.45 * thin);
+    // 2.0: past the top of the sky (on the way to space) the air, and so the wind, dies away.
+    const vacuum = y > 1000 ? Math.max(0, 1 - (y - 1000) / 600) : 1;
+    const w = speed < 1 ? 0 : WIND_LEVEL * Math.pow(v > 1.3 ? 1.3 : v, 1.6) * (1 - 0.45 * thin) * vacuum;
     this.windTarget = w;
     if (Math.abs(w - this.lastWind) > 0.0004) {
       this.windGain.gain.setTargetAtTime(w, t, TAU * 1.5);

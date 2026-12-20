@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BODIES, MAX_LEVEL, REGION_ORDER, ROUTE, TRACKS } from '../src/core/constants';
+import { BODIES, MAX_LEVEL, PARTS, REGION_ORDER, ROUTE, TRACKS } from '../src/core/constants';
 import type { Bus, SaveStore } from '../src/core/contracts';
 import { createBus } from '../src/core/events';
 import type { FlightResult, FlightSummary, RegionId } from '../src/core/types';
 import { ACH, ACHIEVEMENTS } from '../src/data/achievements';
+import { MISSIONS } from '../src/data/missions';
 import { startAchievements } from '../src/platform/achievements';
 import { createPlatform } from '../src/platform/toki';
 import { createSaveStore, freshSave } from '../src/save/save';
@@ -56,7 +57,7 @@ function summary(over: Partial<FlightSummary> = {}): FlightSummary {
   return {
     seed: 1, body: 'tincan', distance: 300, duration: 10, coinsCollected: 0, fuelCans: 0, rings: 0, bestChain: 0,
     skips: 0, maxHeight: 50, maxSpeed: 60, perfects: 0, regions: ['meadows'], farthestIndex: 0, reachedHigh: false,
-    endReason: 'stopped', ...over,
+    endReason: 'stopped', waterSkips: 0, endRegion: 'meadows', endSurface: 'land', boosted: true, gate: false, spaceDistance: 0, cleanSpace: 0, station: false, satellites: 0, rocks: 0, parts: [], ...over,
   };
 }
 
@@ -65,8 +66,8 @@ function endFlight(h: Harness, over: Partial<FlightSummary> = {}): void {
   const s = summary(over);
   const before = h.store.get();
   const result: FlightResult = {
-    summary: s, payout: { collected: 0, distance: 0, perfect: 0, best: 0, regions: [], total: 0 },
-    newBest: s.distance > before.best, previousBest: before.best, firstDock: s.endReason === 'docked' && !before.docked,
+    summary: s, payout: { collected: 0, distance: 0, perfect: 0, best: 0, regions: [], missions: [], areas: [], station: 0, total: 0 },
+    newBest: s.distance > before.best, previousBest: before.best, firstDock: s.endReason === 'docked' && !before.docked, firstStation: false,
   };
   h.store.update((d) => {
     d.best = Math.max(d.best, s.distance);
@@ -192,11 +193,80 @@ const CASES: Case[] = [
     almost: (h) => endFlight(h, { distance: 29999 }),
     earn: (h) => endFlight(h, { distance: 30400 }),
   },
+  // 2.0
+  {
+    id: ACH.firstMission,
+    almost: (h) => endFlight(h, { distance: 100 }),
+    earn: (h) => h.bus.emit('mission', { id: 'meadows-dist' }),
+  },
+  {
+    id: ACH.areaDone,
+    almost: (h) => h.store.update((d) => { d.missions = ['meadows-dist', 'meadows-coins', 'meadows-perfect', 'coast-skips']; }),
+    earn: (h) => h.store.update((d) => { if (!d.missions.includes('meadows-height')) d.missions.push('meadows-height'); }),
+  },
+  {
+    id: ACH.allMissions,
+    almost: (h) => h.store.update((d) => { d.missions = MISSIONS.slice(1).map((m) => m.id); }),
+    earn: (h) => h.store.update((d) => { d.missions = MISSIONS.map((m) => m.id); }),
+  },
+  {
+    id: ACH.firstPart,
+    almost: (h) => { createShop(h.store, createEconomy(), h.bus).buyPart('booster'); },
+    earn: (h) => {
+      h.store.update((d) => { d.coins = 1e5; });
+      const part = PARTS.find((p) => !h.store.get().parts.includes(p) && p !== 'shield' && p !== 'solar')!;
+      h.store.update((d) => { d.farthest = 5; });
+      expect(createShop(h.store, createEconomy(), h.bus).buyPart(part)).toBe(true);
+    },
+  },
+  {
+    id: ACH.allParts,
+    almost: (h) => h.store.update((d) => { d.parts = PARTS.slice(0, -1); }),
+    earn: (h) => h.store.update((d) => { d.parts = [...PARTS]; }),
+  },
+  {
+    id: ACH.gate,
+    almost: (h) => endFlight(h, { distance: 9600, farthestIndex: 5 }),
+    earn: (h) => h.bus.emit('gate', { x: 9500, y: 230 }),
+  },
+  {
+    id: ACH.space,
+    almost: (h) => h.bus.emit('space', { on: false }),
+    earn: (h) => h.bus.emit('space', { on: true }),
+  },
+  {
+    id: ACH.sats5,
+    almost: (h) => { for (let n = 1; n <= 4; n++) h.bus.emit('satellite', { x: 0, y: 0, n, coins: 25 }); },
+    earn: (h) => h.bus.emit('satellite', { x: 0, y: 0, n: 5, coins: 25 }),
+  },
+  {
+    id: ACH.rockDodger,
+    almost: (h) => endFlight(h, { cleanSpace: 4999, spaceDistance: 6000 }),
+    earn: (h) => endFlight(h, { cleanSpace: 5000, spaceDistance: 6000 }),
+  },
+  {
+    id: ACH.station,
+    almost: (h) => endFlight(h, { distance: 16900, gate: true }),
+    earn: (h) => endFlight(h, { distance: 17000, gate: true, endReason: 'station' }),
+  },
+  {
+    id: ACH.fleet,
+    almost: (h) => h.store.update((d) => { d.bodies = BODIES.filter((b) => b !== 'shuttle'); d.body = 'tincan'; d.farthest = 5; d.docked = true; d.orbit = true; d.coins = 1e6; }),
+    earn: (h) => {
+      createShop(h.store, createEconomy(), h.bus).buyBody('shuttle');
+      expect(h.store.get().bodies).toContain('shuttle');
+    },
+  },
+  {
+    id: ACH.far50,
+    almost: (h) => endFlight(h, { distance: 49999 }),
+    earn: (h) => endFlight(h, { distance: 50000 }),
+  },
 ];
 
 describe('achievements', () => {
-  it('has a test case for each of the 18', () => {
-    expect(ACHIEVEMENTS).toHaveLength(18);
+  it('has a test case for each of the 30', () => {
+    expect(ACHIEVEMENTS).toHaveLength(30);
     expect(CASES.map((c) => c.id).sort()).toEqual(ACHIEVEMENTS.map((a) => a.id).sort());
   });
 
@@ -237,7 +307,7 @@ describe('achievements', () => {
   it('catches up on achievements an older save already qualifies for', () => {
     storage.setItem('upshot.save.v1', JSON.stringify({ ...freshSave(), farthest: 2, bodies: [...BODIES] }));
     const h = boot();
-    expect(h.fired.sort()).toEqual([ACH.allRockets, ACH.coast, ACH.desert].sort());
+    expect(h.fired.sort()).toEqual([ACH.allRockets, ACH.fleet, ACH.coast, ACH.desert].sort());
   });
 
   it('a progress reset lets them be earned again', () => {
@@ -250,7 +320,7 @@ describe('achievements', () => {
     expect(h.fired).toEqual([ACH.perfectLaunch, ACH.perfectLaunch]);
   });
 
-  it('sends stats events: flight, region-<id> the first time, docked', () => {
+  it('sends stats events: game-start, launch, flight, region-<id> the first time, docked', () => {
     const h = boot();
     fire(h, 0);
     h.bus.emit('region', { span: span('coast'), first: true });
@@ -260,7 +330,29 @@ describe('achievements', () => {
     h.bus.emit('region', { span: span('coast'), first: false });
     h.bus.emit('region', { span: span('spaceport'), first: true });
     endFlight(h, { endReason: 'docked', distance: 10000, farthestIndex: 5 });
-    expect(h.events).toEqual(['region-coast', 'flight', 'region-spaceport', 'docked', 'flight']);
+    expect(h.events).toEqual(['game-start', 'launch', 'region-coast', 'flight', 'region-spaceport', 'docked', 'flight']);
+  });
+
+  it('keeps to at most 20 stats moment names, each from the README list', () => {
+    const h = boot();
+    fire(h, 2);
+    h.bus.emit('boost', { on: true });
+    h.bus.emit('skip', { x: 0, y: 0, speed: 30, surface: 'water', count: 1 });
+    h.bus.emit('mission', { id: 'meadows-dist' });
+    h.bus.emit('gate', { x: 9500, y: 230 });
+    h.bus.emit('space', { on: true });
+    h.bus.emit('station', { first: true });
+    h.store.update((d) => { d.coins = 1e6; d.farthest = 5; });
+    const shop = createShop(h.store, createEconomy(), h.bus);
+    shop.buyPart('booster');
+    shop.buyBody('kite');
+    for (const r of REGION_ORDER.slice(1)) h.bus.emit('region', { span: span(r), first: true });
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+    const names = new Set(h.events);
+    expect(names.size).toBeLessThanOrEqual(20);
+    for (const n of names) expect(readme).toContain(`\`${n}\``);
+    // Each name once per visit.
+    expect(h.events.length).toBe(names.size);
   });
 });
 

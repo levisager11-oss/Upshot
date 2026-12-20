@@ -8,13 +8,17 @@ export type LayerId = 'low' | 'mid' | 'high';
 export type RegionId = 'meadows' | 'coast' | 'desert' | 'mountains' | 'city' | 'spaceport';
 export type SurfaceKind = 'land' | 'water';
 export type TrackId = 'catapult' | 'engine' | 'tank' | 'wings' | 'fins' | 'hull' | 'magnet' | 'value';
-export type BodyId = 'tincan' | 'kite' | 'dart' | 'pebble' | 'anvil';
+export type BodyId = 'tincan' | 'kite' | 'dart' | 'pebble' | 'anvil' | 'comet' | 'shuttle';
+/** Bolt-on parts (2.0): bought once, up to MAX_FITTED fitted at a time, each changes how a flight plays. */
+export type PartId = 'booster' | 'chute' | 'floats' | 'sparetank' | 'afterburner' | 'scoop' | 'solar' | 'shield';
+/** The areas that have a mission list: the six route regions and orbit. */
+export type AreaId = RegionId | 'orbit';
 export type PickupKind = 'coin' | 'fuel' | 'ring';
 export type Phase = 'boot' | 'menu' | 'shop' | 'launch' | 'flight' | 'results' | 'ending';
 export type Device = 'keyboard' | 'mouse' | 'touch';
 export type QualityLevel = 'low' | 'medium' | 'high';
 export type QualitySetting = 'auto' | QualityLevel;
-export type EndReason = 'stopped' | 'tumbled' | 'docked';
+export type EndReason = 'stopped' | 'tumbled' | 'docked' | 'station';
 
 /** Upgrade levels per track, 0 (nothing bought) to MAX_LEVEL. */
 export type Levels = Record<TrackId, number>;
@@ -62,6 +66,14 @@ export interface RocketStats {
   magnet: number;
   /** Multiplier on all coin income. */
   coinValue: number;
+  /** Share of engine power kept at the top of the sky (0 = it fades to nothing, as for most bodies). */
+  thinAir: number;
+  /** Fuel burnt per second of boost (1 = normal; the afterburner burns faster). */
+  burn: number;
+  /** Extra multiplier on the burn while in space (the Shuttle burns half). */
+  spaceBurn: number;
+  /** The parts fitted for this flight. */
+  parts: readonly PartId[];
 }
 
 /** What the player does in flight. */
@@ -129,6 +141,22 @@ export interface FlightState {
   maxSpeed: number;
   ended: boolean;
   endReason: EndReason | null;
+  /** Thrown up by the Sky Gate on this flight: no top of the sky, space above SPACE_Y. */
+  orbit: boolean;
+  /** Above SPACE_Y right now (only possible in orbit). */
+  inSpace: boolean;
+  /** Seconds the rocket still spins out of control after hitting a rock. */
+  stun: number;
+  /** Seconds the booster part still pushes (0 = none or burnt out). */
+  booster: number;
+  /** Seconds of fuel in the spare tank that is still strapped on (0 = none or dropped). */
+  spare: number;
+  /** The parachute part has saved a landing on this flight. */
+  chuteUsed: boolean;
+  /** Skips off the water so far. */
+  waterSkips: number;
+  /** The engine was used at all. */
+  boosted: boolean;
 }
 
 /** Things the flight physics report. Read with FlightSim.drainEvents(). */
@@ -138,7 +166,10 @@ export type SimEvent =
   | { type: 'layer'; from: LayerId; to: LayerId }
   | { type: 'skip'; x: number; y: number; speed: number; surface: SurfaceKind; count: number }
   | { type: 'tumble'; x: number; y: number; speed: number; surface: SurfaceKind }
-  | { type: 'touch'; x: number; y: number; speed: number; surface: SurfaceKind };
+  | { type: 'touch'; x: number; y: number; speed: number; surface: SurfaceKind }
+  | { type: 'space'; on: boolean }
+  | { type: 'chute'; x: number; y: number }
+  | { type: 'drop'; part: 'booster' | 'sparetank' };
 
 /** A pickup that exists near the rocket right now. */
 export interface LivePickup {
@@ -192,6 +223,25 @@ export interface FlightSummary {
   farthestIndex: number;
   reachedHigh: boolean;
   endReason: EndReason;
+  /** Skips off the water. */
+  waterSkips: number;
+  /** Where the flight ended. */
+  endRegion: RegionId;
+  endSurface: SurfaceKind;
+  /** The engine was used at all. */
+  boosted: boolean;
+  /** Flew through the Sky Gate. */
+  gate: boolean;
+  /** Metres flown (along x) above SPACE_Y. */
+  spaceDistance: number;
+  /** Longest stretch flown in space without hitting a rock (m). */
+  cleanSpace: number;
+  /** Reached the Orbit Station (docked the first time, or passed through its ring). */
+  station: boolean;
+  satellites: number;
+  rocks: number;
+  /** Parts fitted on this flight. */
+  parts: PartId[];
 }
 
 /** How the coins of a flight add up. All values are already multiplied by coin value. */
@@ -203,6 +253,11 @@ export interface Payout {
   best: number;
   /** One-time bonuses for regions reached for the first time. */
   regions: { region: RegionId; coins: number }[];
+  /** Missions finished on this flight, and the bonus of every area whose list is now complete. */
+  missions: { id: string; coins: number }[];
+  areas: { area: AreaId; coins: number }[];
+  /** One-time bonus for the first docking at the Orbit Station (0 if none). */
+  station: number;
   total: number;
 }
 
@@ -213,6 +268,8 @@ export interface FlightResult {
   previousBest: number;
   /** True when this flight docked at the spaceport for the first time. */
   firstDock: boolean;
+  /** True when this flight docked at the Orbit Station for the first time. */
+  firstStation: boolean;
 }
 
 export interface Settings {
@@ -221,6 +278,8 @@ export interface Settings {
   sfx: number;
   quality: QualitySetting;
   reduceMotion: boolean;
+  /** 'auto' follows the browser's language. */
+  language: 'auto' | 'en' | 'de';
 }
 
 export interface SaveStats {
@@ -232,7 +291,7 @@ export interface SaveStats {
 }
 
 export interface SaveData {
-  v: 1;
+  v: 2;
   coins: number;
   levels: Levels;
   /** Bodies owned, and the one in use. */
@@ -248,6 +307,16 @@ export interface SaveData {
   hints: string[];
   settings: Settings;
   stats: SaveStats;
+  /** Parts owned, and the ones fitted (at most MAX_FITTED). */
+  parts: PartId[];
+  fitted: PartId[];
+  /** Ids of finished missions. */
+  missions: string[];
+  /** Flown through the Sky Gate at least once, and docked at the Orbit Station at least once. */
+  orbit: boolean;
+  station: boolean;
+  /** Highest point ever reached (m). */
+  bestHeight: number;
 }
 
 export interface Insets {

@@ -20,6 +20,7 @@ import type {
   LaunchState,
   Levels,
   LivePickup,
+  PartId,
   Payout,
   Phase,
   PickupHit,
@@ -103,6 +104,12 @@ export interface FlightSim {
   push(speed: number): void;
   /** Ends the flight from outside (docking). */
   end(reason: EndReason): void;
+  /** The Sky Gate: no top of the sky for the rest of the flight, this velocity, a full tank. */
+  enterOrbit(vx: number, vy: number): void;
+  /** A rock: keep this share of the speed and spin out of control for `stun` seconds. */
+  knock(keep: number, stun: number): void;
+  /** Fills the tank (the Orbit Station's pit stop). */
+  fillTank(): void;
   /** What happened since the last call. */
   drainEvents(): SimEvent[];
 }
@@ -115,6 +122,15 @@ export interface BodyInfo {
   cost: number;
   /** The region that has to be reached before it can be bought, or null. */
   needsRegion: RegionId | null;
+  /** 2.0: also the first docking or the first flight through the Sky Gate. */
+  needs: 'docked' | 'orbit' | null;
+}
+
+export interface PartInfo {
+  id: PartId;
+  cost: number;
+  /** A region to reach, the first docking, the first flight through the Sky Gate, or nothing. */
+  needs: RegionId | 'docked' | 'orbit' | null;
 }
 
 /** What one level of a track does, for the shop. */
@@ -128,17 +144,20 @@ export interface TrackEffect {
 /** createEconomy(): Economy — pure functions, no state. */
 export interface Economy {
   stats(save: SaveData): RocketStats;
-  statsFor(body: BodyId, levels: Levels): RocketStats;
+  /** `parts`: the parts fitted (none if left out). */
+  statsFor(body: BodyId, levels: Levels, parts?: readonly PartId[]): RocketStats;
   /** Price of going from `level` to `level + 1`, or null at the top level. */
   upgradeCost(track: TrackId, level: number): number | null;
   trackEffect(track: TrackId, level: number, body: BodyId): TrackEffect;
   body(body: BodyId): BodyInfo;
+  part(part: PartId): PartInfo;
   /** Coins for a flight, given the save as it was before the flight. */
   payout(summary: FlightSummary, before: SaveData): Payout;
 }
 
 export type BuyState = 'ok' | 'poor' | 'max';
 export type BodyState = 'selected' | 'owned' | 'ok' | 'poor' | 'locked';
+export type PartState = 'fitted' | 'owned' | 'ok' | 'poor' | 'locked';
 
 /** createShop(store: SaveStore, economy: Economy, bus: Bus): ShopService */
 export interface ShopService {
@@ -150,6 +169,12 @@ export interface ShopService {
   buyBody(body: BodyId): boolean;
   /** Switches to an owned body. Emits `body:select`. */
   selectBody(body: BodyId): boolean;
+  partState(part: PartId): PartState;
+  /** Buys a part if possible and fits it. Emits `purchase` and `part:fit`. */
+  buyPart(part: PartId): boolean;
+  /** Fits an owned part; when MAX_FITTED are on already, the one fitted longest ago comes off. Emits `part:fit`. */
+  fitPart(part: PartId): boolean;
+  unfitPart(part: PartId): boolean;
 }
 
 /* ───────────── Save (src/save/save.ts: createSaveStore(bus: Bus): SaveStore) ───────────── */

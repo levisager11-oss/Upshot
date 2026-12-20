@@ -174,3 +174,22 @@ export const LIFTOFF_ACCEL = 1;
 export const NEW_LANDING_AFTER = 0.5;
 /** The flight ends once the rocket is on the ground and slower than this (m/s). */
 export const STOP_SPEED = 1;
+
+/* ───────────── Orbit (2.0) ───────────── */
+
+/**
+ * On a flight through the Sky Gate the top of the sky opens: above CEILING the air thins to nothing
+ * at SPACE_Y and gravity fades to this share of its strength, so space is a long, slow arc.
+ */
+export const SPACE_GRAVITY = 0.4;
+/** The gate throws the rocket so that, without air or engine, it would top out at this height (m). */
+export const GATE_APEX = 2900;
+/** Forward speed after the gate, at least and at most (m/s). */
+export const GATE_VX_MIN = 160;
+export const GATE_VX_MAX = 240;
+/** Hitting a rock keeps this share of the speed, and the rocket spins out of control for ROCK_STUN s at ROCK_SPIN rad/s. */
+export const ROCK_KEEP = 0.6;
+export const ROCK_STUN = 0.8;
+export const ROCK_SPIN = 6;
+/** How close (m) the rocket's middle may come to a rock's surface before it hits. */
+export const ROCKET_RADIUS = 3.5;

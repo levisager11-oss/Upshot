@@ -1,11 +1,18 @@
-import type { BodyId, LayerId, RegionId, TrackId } from './types';
+import type { AreaId, BodyId, LayerId, PartId, RegionId, TrackId } from './types';
 
 /** The game logic always advances in steps of this length. */
 export const SIM_DT = 1 / 60;
 
 export const MAX_LEVEL = 10;
 export const TRACKS: readonly TrackId[] = ['catapult', 'engine', 'tank', 'wings', 'fins', 'hull', 'magnet', 'value'];
-export const BODIES: readonly BodyId[] = ['tincan', 'kite', 'dart', 'pebble', 'anvil'];
+export const BODIES: readonly BodyId[] = ['tincan', 'kite', 'dart', 'pebble', 'anvil', 'comet', 'shuttle'];
+/** The five rockets of 1.0 (the "Full hangar" achievement asks for these). */
+export const FIRST_BODIES: readonly BodyId[] = ['tincan', 'kite', 'dart', 'pebble', 'anvil'];
+/** Bolt-on parts, in the order the shop shows them; at most MAX_FITTED fitted at once. */
+export const PARTS: readonly PartId[] = ['booster', 'chute', 'floats', 'sparetank', 'afterburner', 'scoop', 'solar', 'shield'];
+export const MAX_FITTED = 2;
+/** The areas with a mission list, in order. */
+export const AREAS: readonly AreaId[] = ['meadows', 'coast', 'desert', 'mountains', 'city', 'spaceport', 'orbit'];
 /** Upgrade levels at which a rocket part visibly changes. */
 export const VISUAL_TIERS: readonly number[] = [1, 4, 7, 10];
 
@@ -36,6 +43,27 @@ export const ROUTE: readonly { id: RegionId; start: number; end: number }[] = [
 export const REGION_ORDER: readonly RegionId[] = ROUTE.map((r) => r.id);
 /** Where the spaceport's arm catches the rocket. */
 export const DOCK_X = 10000;
+
+/* ───────────── Orbit (2.0) ───────────── */
+
+/**
+ * The Sky Gate: a giant ring at the spaceport. Once the rocket has docked, flying through it throws
+ * the rocket up past the top of the sky into space. Before the first docking it stays dark.
+ */
+export const GATE_X = 9500;
+export const GATE_Y = 230;
+export const GATE_RADIUS = 75;
+/** The edge of space: above it (on a flight through the gate) no air, low gravity, the engine burns again. */
+export const SPACE_Y = 1600;
+/** Space pickups, rocks and satellites are placed up to this height. */
+export const SPACE_TOP = 3300;
+/** The top of space: above it the planet pulls the rocket back down, like the top of the sky does. */
+export const ORBIT_CEILING = 3800;
+/** The Orbit Station: the big goal of 2.0. Its docking ring faces along x. */
+export const STATION_X = 17000;
+export const STATION_Y = 2300;
+export const STATION_RADIUS = 55;
+
 /** The catapult stands a little before the start line so its arm releases at x = 0. */
 export const START_X = 0;
 /** How high above the ground the catapult lets go. */

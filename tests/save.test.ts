@@ -26,7 +26,7 @@ afterEach(() => { delete g.localStorage; });
 
 /** Checks every rule a save must keep. */
 function expectValid(s: SaveData): void {
-  expect(s.v).toBe(1);
+  expect(s.v).toBe(2);
   expect(Number.isFinite(s.coins) && s.coins >= 0 && Number.isInteger(s.coins)).toBe(true);
   for (const t of TRACKS) expect(Number.isInteger(s.levels[t]) && s.levels[t] >= 0 && s.levels[t] <= MAX_LEVEL).toBe(true);
   expect(Object.keys(s.levels).sort()).toEqual([...TRACKS].sort());
@@ -139,7 +139,7 @@ describe('save', () => {
     expect(s.docked).toBe(false);
     expect(s.achievements).toEqual(['a', 'b']);
     expect(s.hints).toEqual([]);
-    expect(s.settings).toEqual({ music: 1, sfx: 0, quality: 'auto', reduceMotion: false });
+    expect(s.settings).toEqual({ music: 1, sfx: 0, quality: 'auto', reduceMotion: false, language: 'auto' });
     expect('extra' in s).toBe(false);
   });
 
@@ -170,7 +170,7 @@ describe('save', () => {
     const old = cleanSave({ coins: 40, levels: { engine: 2 } });
     expect(old.coins).toBe(40);
     expect(old.levels.engine).toBe(2);
-    expect(old.v).toBe(1);
+    expect(old.v).toBe(2);
     const storage = new MemoryStorage();
     storage.setItem(SAVE_KEY, JSON.stringify({ ...freshSave(), v: 7, coins: 900, levels: { ...freshSave().levels, wings: 6 }, newThing: [1, 2] }));
     useStorage(storage);

@@ -1,5 +1,5 @@
 /**
- * The five rocket bodies. Upgrade levels are shared; a body multiplies the stats the tracks
+ * The rocket bodies (five in 1.0, the Comet and the Shuttle since 2.0). Upgrade levels are shared; a body multiplies the stats the tracks
  * produce (src/data/upgrades.ts), so each one flies differently with the same upgrades.
  * Every number here is a tuning knob; the balance package may change any of them.
  */
@@ -8,15 +8,27 @@ import type { TrackStat } from './upgrades';
 
 export type BodyStat = TrackStat | 'drag' | 'gravity';
 
+/**
+ * What has to happen before something can be bought: a route region reached, the first docking
+ * ('docked'), the first flight through the Sky Gate ('orbit'), or nothing (null).
+ */
+export type Need = RegionId | 'docked' | 'orbit' | null;
+
 export interface RocketDef {
   /** Coins to unlock (0 = owned from the start). */
   cost: number;
   /** The route region that has to be reached before it can be bought (null = none). */
   needsRegion: RegionId | null;
+  /** 2.0: what else has to happen first (the first docking, or the first flight through the Sky Gate). */
+  needs?: 'docked' | 'orbit';
   /** Multipliers on the stats; a stat that is not listed stays ×1. */
   mul: Partial<Record<BodyStat, number>>;
   /** Seconds of fuel each skip puts back in the tank (the Pebble's trick). */
   skipFuel?: number;
+  /** Share of engine power kept at the top of the sky (the Comet's trick; 0 = fades to nothing). */
+  thinAir?: number;
+  /** Fuel burn in space (the Shuttle's trick; 1 = normal). */
+  spaceBurn?: number;
 }
 
 export const ROCKETS: Record<BodyId, RocketDef> = {
@@ -78,5 +90,39 @@ export const ROCKETS: Record<BodyId, RocketDef> = {
       turnRate: 0.85,
       stability: 1.2,
     },
+  },
+
+  /** 2.0. Slim and slippery, made for thin air: its engine keeps most of its power at the top of the sky. */
+  comet: {
+    cost: 14000,
+    needsRegion: 'spaceport',
+    needs: 'docked',
+    mul: {
+      drag: 0.78, // very slippery
+      lift: 0.8, // small wings
+      gravity: 0.92,
+      thrust: 1.15,
+      fuelCapacity: 1.15,
+      turnRate: 1.15,
+      launchSpeed: 1.05,
+    },
+    thinAir: 0.65, // keeps 65% of its power at 1,000 m
+  },
+
+  /** 2.0. A space plane: glides almost like the Kite, and in space its engine burns half as much. */
+  shuttle: {
+    cost: 22000,
+    needsRegion: 'spaceport',
+    needs: 'orbit',
+    mul: {
+      lift: 1.6,
+      gravity: 0.85,
+      drag: 0.92,
+      thrust: 1.1,
+      fuelCapacity: 1.3,
+      skipKeep: 1.1,
+      turnRate: 1.05,
+    },
+    spaceBurn: 0.5,
   },
 };

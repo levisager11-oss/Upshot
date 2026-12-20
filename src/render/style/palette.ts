@@ -148,6 +148,8 @@ export const BODY_PAINT: Record<BodyId, { main: number; second: number; trim: nu
   dart: { main: 0xf23e6a, second: 0x2b3050, trim: 0xffd166 },
   pebble: { main: 0xff8a3c, second: 0xfff3dd, trim: 0x7a4a2e },
   anvil: { main: 0xd9483a, second: 0xc9d3e6, trim: 0xffc533 },
+  comet: { main: 0x4fb2ff, second: 0xfff8ec, trim: 0xff7a4d },
+  shuttle: { main: 0xfff3dd, second: 0x2b3050, trim: 0xff5a4a },
 };
 
 const KEYS = Object.keys(PALETTES.meadows) as (keyof RegionPalette)[];

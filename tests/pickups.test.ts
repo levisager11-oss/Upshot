@@ -14,6 +14,7 @@ function stateAt(x: number, y: number, vx = 0, vy = 0): FlightState {
     t: 0, x, y, vx, vy, angle: Math.atan2(vy, vx), speed: Math.hypot(vx, vy), fuel: 5, fuelCapacity: 5,
     boosting: false, enginePower: 1, grounded: false, tumbling: false, layer: layerAt(y), skips: 0,
     maxY: y, maxSpeed: 0, ended: false, endReason: null,
+    orbit: false, inSpace: false, stun: 0, booster: 0, spare: 0, chuteUsed: false, waterSkips: 0, boosted: false,
   };
 }
 

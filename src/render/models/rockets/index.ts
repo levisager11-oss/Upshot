@@ -14,6 +14,8 @@ const BUILDERS: Record<BodyId, (levels: Levels) => RocketModel> = {
   dart: buildDart,
   pebble: buildPebble,
   anvil: buildAnvil,
+  comet: buildDart,
+  shuttle: buildKite,
 };
 
 export function buildRocket(body: BodyId, levels: Levels): RocketModel {

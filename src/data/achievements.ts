@@ -1,5 +1,5 @@
 /**
- * The 18 achievements. toki.json lists the same ones (a test keeps them equal), and
+ * The 30 achievements (18 from 1.0, 12 for 2.0's missions, parts and orbit). toki.json lists the same ones (a test keeps them equal), and
  * src/platform/achievements.ts decides when each is earned.
  */
 
@@ -37,6 +37,19 @@ export const ACH = {
   allRockets: 'all-rockets',
   far20: 'fly-20km',
   far30: 'fly-30km',
+  // 2.0
+  firstMission: 'first-mission',
+  areaDone: 'missions-area',
+  allMissions: 'missions-all',
+  firstPart: 'first-part',
+  allParts: 'all-parts',
+  gate: 'sky-gate',
+  space: 'reach-space',
+  sats5: 'satellites-5',
+  rockDodger: 'rock-dodger',
+  station: 'reach-station',
+  fleet: 'full-fleet',
+  far50: 'fly-50km',
 } as const;
 
 /** Numbers the achievements ask for. */
@@ -44,7 +57,10 @@ export const PERFECT_STREAK_GOAL = 3;
 export const CHAIN_GOALS = { small: 5, big: 10 } as const;
 export const COINS_GOAL = 100;
 export const SKIPS_GOAL = 5;
-export const DISTANCE_GOALS = { far: 20000, farther: 30000 } as const;
+export const DISTANCE_GOALS = { far: 20000, farther: 30000, farthest: 50000 } as const;
+export const SATS_GOAL = 5;
+/** Metres in space without hitting a rock. */
+export const CLEAN_SPACE_GOAL = 5000;
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
@@ -170,10 +186,10 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: ACH.allRockets,
     name: 'Full hangar',
-    description: 'Own all five rockets.',
+    description: 'Own the first five rockets, from the Tin Can to the Anvil.',
     icon: '🧰',
     name_de: 'Voller Hangar',
-    description_de: 'Besitze alle fünf Raketen.',
+    description_de: 'Besitze die ersten fünf Raketen, von der Blechdose bis zum Amboss.',
   },
   {
     id: ACH.far20,
@@ -190,5 +206,101 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     icon: '🌠',
     name_de: 'Ganz weit weg',
     description_de: 'Flieg 30 km in einem Flug.',
+  },
+  {
+    id: ACH.firstMission,
+    name: 'Mission accomplished',
+    description: 'Finish your first mission.',
+    icon: '📋',
+    name_de: 'Mission erfüllt',
+    description_de: 'Erledige deine erste Mission.',
+  },
+  {
+    id: ACH.areaDone,
+    name: 'Clean sweep',
+    description: 'Finish every mission of one area.',
+    icon: '🗂️',
+    name_de: 'Alles erledigt',
+    description_de: 'Erledige alle Missionen eines Gebiets.',
+  },
+  {
+    id: ACH.allMissions,
+    name: 'Mission master',
+    description: 'Finish all 28 missions, from the Meadows to Orbit.',
+    icon: '🎖️',
+    name_de: 'Missionsmeister',
+    description_de: 'Erledige alle 28 Missionen, von den Wiesen bis in den Orbit.',
+  },
+  {
+    id: ACH.firstPart,
+    name: 'Bolted on',
+    description: 'Fit your first part to a rocket.',
+    icon: '🔩',
+    name_de: 'Angeschraubt',
+    description_de: 'Bau dein erstes Teil an eine Rakete.',
+  },
+  {
+    id: ACH.allParts,
+    name: 'Spare parts',
+    description: 'Own all eight parts.',
+    icon: '🧩',
+    name_de: 'Ersatzteillager',
+    description_de: 'Besitze alle acht Teile.',
+  },
+  {
+    id: ACH.gate,
+    name: 'Through the gate',
+    description: 'Fly through the Sky Gate at the spaceport.',
+    icon: '💠',
+    name_de: 'Durchs Tor',
+    description_de: 'Flieg durch das Himmelstor am Raumhafen.',
+  },
+  {
+    id: ACH.space,
+    name: 'Lift-off',
+    description: 'Climb into space, 1,600 m up.',
+    icon: '🌍',
+    name_de: 'Ab ins All',
+    description_de: 'Steig ins All, 1600 m hoch.',
+  },
+  {
+    id: ACH.sats5,
+    name: 'Satellite spotter',
+    description: 'Tag 5 satellites in one flight.',
+    icon: '📡',
+    name_de: 'Satellitenjäger',
+    description_de: 'Funk in einem Flug 5 Satelliten an.',
+  },
+  {
+    id: ACH.rockDodger,
+    name: 'Rock dodger',
+    description: 'Fly 5 km in space without hitting a rock.',
+    icon: '☄️',
+    name_de: 'Felsenflitzer',
+    description_de: 'Flieg 5 km im All, ohne einen Felsen zu treffen.',
+  },
+  {
+    id: ACH.station,
+    name: 'Welcome aboard',
+    description: 'Dock at the Orbit Station.',
+    icon: '🪐',
+    name_de: 'Willkommen an Bord',
+    description_de: 'Dock an der Orbitalstation an.',
+  },
+  {
+    id: ACH.fleet,
+    name: 'Full fleet',
+    description: 'Own all seven rockets.',
+    icon: '🛩️',
+    name_de: 'Volle Flotte',
+    description_de: 'Besitze alle sieben Raketen.',
+  },
+  {
+    id: ACH.far50,
+    name: 'Lost in space',
+    description: 'Fly 50 km in one flight.',
+    icon: '✨',
+    name_de: 'Verloren im All',
+    description_de: 'Flieg 50 km in einem Flug.',
   },
 ];

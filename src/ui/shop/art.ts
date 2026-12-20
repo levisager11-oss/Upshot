@@ -100,6 +100,22 @@ function bodyArt(id: BodyId): string {
         `<path d="M20 12h74l18 8v20l-18 8H20z" fill="${main}" ${S}/><path d="M20 12h74l18 8H20z" fill="${second}" ${S}/>` +
         `<rect x="44" y="20" width="10" height="28" fill="${trim}" ${S}/><g fill="${second}"><circle cx="30" cy="40" r="2.2"/><circle cx="84" cy="40" r="2.2"/></g>`
       );
+    case 'comet':
+      return (
+        flame +
+        `<path d="M26 26L10 12l22 6 8 8z" fill="${trim}" ${S}/><path d="M26 34L10 48l22-6 8-8z" fill="${trim}" ${S}/>` +
+        `<rect x="12" y="25" width="10" height="10" rx="3" fill="#c9d3e6" ${S}/>` +
+        `<path d="M18 24h56c18 0 32 3 42 6-10 3-24 6-42 6H18z" fill="${main}" ${S}/><path d="M40 24h26v12H40z" fill="${second}" ${S}/>` +
+        `<path d="M74 24c18 0 32 3 42 6-10 3-24 6-42 6z" fill="${second}" ${S}/><circle cx="84" cy="30" r="3.6" fill="#8fe6ff" ${S} stroke-width="2"/>`
+      );
+    case 'shuttle':
+      return (
+        flame +
+        `<path d="M30 30L52 8c3-2 8 0 7 4l-6 18z" fill="${second}" ${S}/><path d="M18 20l-6-12 14 4 8 10z" fill="${trim}" ${S}/>` +
+        `<rect x="12" y="24" width="10" height="13" rx="3" fill="#c9d3e6" ${S}/>` +
+        `<path d="M18 21h66c14 0 26 5 30 9-4 4-16 10-30 10H18z" fill="${main}" ${S}/><path d="M20 34h80c-4 3-10 6-16 6H20z" fill="${second}" ${S}/>` +
+        `<path d="M78 24h10l6 5H80z" fill="#8fe6ff" ${S} stroke-width="2"/><path d="M30 38L52 56c3 2 8 0 7-4l-6-16z" fill="${second}" ${S}/>`
+      );
   }
 }
 

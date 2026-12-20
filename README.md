@@ -24,3 +24,29 @@ node tools/play.mjs --shots   # plays the built game at four screen sizes
 - `src/game/session.ts`: runs a flight from launch to results.
 - `src/render/`: everything drawn in 3D. `src/ui/`: every screen. `src/audio/`: sound and music.
 - `toki.json` and `.github/workflows/toki.yml`: how the game gets onto Toki on every push to `main`.
+
+## Toki
+
+- High-score lists: the main list is the distance of a flight; one list per rocket (`tincan`, `kite`,
+  `dart`, `pebble`, `anvil`, `comet`, `shuttle`), `altitude` (highest point of a flight, m) and
+  `space` (metres flown in space). All are sent by the session at the end of a flight.
+- 30 achievements (`src/data/achievements.ts`, the same list as `toki.json`; a test keeps them equal).
+- Stats moments (`toki.event`), each sent at most once per visit (`src/platform/achievements.ts`):
+
+| Name | When |
+| --- | --- |
+| `game-start` | The game has loaded. |
+| `launch` | The catapult fired (both launch taps done). |
+| `boost` | The engine was used for the first time. |
+| `skip` | The first skip off the ground or the sea. |
+| `flight` | A flight ended (results). |
+| `shop-buy` | Something was bought in the shop. |
+| `mission-done` | A mission was finished. |
+| `area-done` | Every mission of one area was finished. |
+| `part-fitted` | A part was fitted to the rocket. |
+| `new-rocket` | A new rocket was bought. |
+| `region-coast`, `region-desert`, `region-mountains`, `region-city`, `region-spaceport` | A region reached for the first time. |
+| `docked` | Docked at the spaceport. |
+| `gate` | Flew through the Sky Gate. |
+| `space` | Climbed into space. |
+| `station` | Reached the Orbit Station. |

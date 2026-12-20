@@ -171,7 +171,7 @@
   .ht-done { min-height: 50px; }
 }
 /* Big screens: all six cards at once. */
-@media (min-width: 1000px) and (min-height: 700px) {
+@media (min-width: 1000px) and (min-height: 900px) {
   .ht { padding: 32px 40px; }
   .ht-track { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; overflow: visible; padding: 18px 4px; margin: 0; gap: 26px 24px; scroll-snap-type: none; }
   .ht-card { max-width: none; }

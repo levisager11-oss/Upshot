@@ -3,7 +3,8 @@ import type { RegionId } from '../core/types';
 import type { MissionDef } from '../data/missions';
 import { L, dec, int } from './lang';
 
-const km = (m: number): string => (m >= 1000 ? `${dec(m / 1000, m % 1000 === 0 ? 0 : 1)} km` : `${int(m)} m`);
+// A number and its unit never part at the end of a row (no-break space).
+const km = (m: number): string => (m >= 1000 ? `${dec(m / 1000, m % 1000 === 0 ? 0 : 1)}\u00a0km` : `${int(m)}\u00a0m`);
 
 const LAND_IN: Record<RegionId, string> = L({
   en: { meadows: 'Land in the meadows', coast: 'Land on the coast', desert: 'Land in the desert canyons', mountains: 'Land in the snowy mountains', city: 'Land in the night city', spaceport: 'Land at the spaceport' },

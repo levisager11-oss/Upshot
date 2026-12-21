@@ -233,19 +233,22 @@ html[data-reduce-motion] .ht, html[data-reduce-motion] .ht *, html[data-reduce-m
   .ht-done { min-height: 46px; padding: 0 12px; font-size: 18px; }
   .ht-done svg { display: none; }
 }
-/* The smallest boxes: no room for a picture beside the words. The pickups card (the 4th) shows
-   its three pickups in a row above the words; at 320 px the cards with a drawn picture show
-   their words across the whole card. */
+/* The smallest boxes. A card whose words and picture do not both fit scrolls up and down (a
+   swipe across still turns the page). The pickups card (the 4th) shows its three pickups in a
+   row above the words. */
 @media (max-height: 480px) and (max-width: 560px) {
+  .ht-track { touch-action: pan-x pan-y; }
+  .ht-card { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
   .ht-card:nth-child(4) { display: flex; flex-direction: column; gap: 4px; }
   .ht-card:nth-child(4) .ht-art { flex: none; height: auto; }
-  .ht-card:nth-child(4) .ht-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ht-card:nth-child(4) .ht-pick { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 3px 4px; }
+  .ht-card:nth-child(4) .ht-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .ht-card:nth-child(4) .ht-pick { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 3px 4px; align-content: start; }
   .ht-card:nth-child(4) .ht-pick-art { grid-row: auto; }
   .ht-card:nth-child(4) .ht-pick b { font-size: 14px; }
-  .ht-card:nth-child(4) .ht-pick > span:last-child { display: none; }
+  .ht-pick > span:last-child { font-size: 11px; line-height: 1.15; }
 }
+/* 320 px wide: no room for a picture beside the words, so the picture sits smaller above them. */
 @media (max-height: 480px) and (max-width: 360px) {
   .ht-card--pic { display: flex; flex-direction: column; gap: 4px; }
-  .ht-card--pic .ht-art { display: none; }
+  .ht-card--pic .ht-art { flex: none; height: 74px; min-height: 0; border-radius: 14px; border-width: 2px; }
 }

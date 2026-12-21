@@ -173,8 +173,10 @@ export function createResults(deps: UiDeps): Screen {
     const rows = list.map((l) => {
       const val = h('b', { class: 'rs-line__val' }, '+0');
       const bonus = l.icon === LINE_ICONS.region || l.icon === LINE_ICONS.best || l.icon === LINE_ICONS.mission || l.icon === LINE_ICONS.station;
+      // The amount comes before the words (CSS shows it after them), so that in the small box it
+      // can float at the end of the first row and a long label wraps under it (results.css).
       const row = h('div', { class: `rs-line rs-wait${bonus ? ' rs-line--bonus' : ''}` },
-        h('span', { class: 'rs-line__icon', html: l.icon }), h('span', { class: 'rs-line__label' }, l.label), val);
+        h('span', { class: 'rs-line__icon', html: l.icon }), val, h('span', { class: 'rs-line__label' }, l.label));
       return { row, val, coins: l.coins };
     });
     lines.replaceChildren(...rows.map((x) => x.row));

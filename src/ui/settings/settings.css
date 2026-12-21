@@ -136,3 +136,8 @@ html[data-reduce-motion] .st, html[data-reduce-motion] .st *, html[data-reduce-m
 .st-segs--3 { grid-template-columns: repeat(3, 1fr); }
 .st-segs--3 .st-seg-blob { width: calc((100% - 8px) / 3); }
 .st-rows > :nth-child(6) { animation-delay: 0.38s; }
+
+/* 2.0.2: Battery saver. While it is on, the graphics choice is dimmed and locked. */
+.st-rows > :nth-child(7) { animation-delay: 0.44s; }
+.st-row.is-locked .st-label, .st-row.is-locked .st-segs { opacity: 0.45; filter: grayscale(0.7); }
+.st-row.is-locked .st-seg { cursor: not-allowed; }

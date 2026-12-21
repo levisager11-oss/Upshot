@@ -93,6 +93,18 @@ function start(): void {
   bus.on('save', wake);
   bus.on('phase', wake);
   quality.onChange(wake);
+  // The splash in index.html stays until the menu's first picture is drawn.
+  let splash = document.getElementById('splash');
+  const hideSplash = (): void => {
+    const el = splash;
+    splash = null;
+    if (!el) return;
+    if (record) el.remove();
+    else {
+      el.classList.add('sp-out');
+      window.setTimeout(() => el.remove(), 400);
+    }
+  };
   let last = performance.now();
   let acc = 0;
   const frame = (now: number): void => {
@@ -125,6 +137,7 @@ function start(): void {
     if (still) return;
     view.camera.setControls(input.touchInsets().bottom);
     view.frame(dt, acc / SIM_DT);
+    if (splash) hideSplash();
   };
   requestAnimationFrame(frame);
 }

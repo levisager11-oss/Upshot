@@ -11,11 +11,11 @@ import { createDocking } from '../sequences/docking';
 import { createStationDock } from '../sequences/station';
 import { createCameraRig } from './camera';
 import { createChunkView } from './chunks';
-import type { CameraMode, FrameInfo, RenderCore, RocketModel, RocketPose, Sequence } from './contracts';
+import type { CameraMode, FrameInfo, RenderCore, RocketModel, RocketPose, Sequence, SpaceportModel } from './contracts';
 import { createGroundPoser } from './groundPose';
 import { buildCatapult } from './models/catapult';
 import { createPickupView } from './models/pickups';
-import { buildCanopy, buildSkyGate, buildStation, createSpaceView } from './models/orbit';
+import { buildCanopy, buildSkyGate, buildStation, createSpaceView, type SkyGateModel, type SpaceView, type StationModel } from './models/orbit';
 import { buildRocket } from './models/rockets';
 import { addParts, type PartsLook } from './models/rockets/addons';
 import { buildSpaceport } from './models/spaceport';
@@ -56,31 +56,72 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   catapult.reset();
   scene.add(catapult.root);
 
-  const spaceport = buildSpaceport();
-  spaceport.root.position.set(DOCK_X, world.groundHeight(DOCK_X), 0);
-  scene.add(spaceport.root);
   const dockWorld = new THREE.Vector3();
 
-  /* 2.0: the Sky Gate, the Orbit Station, the rocks and satellites of space, the parachute. */
-  const gateGround = world.groundHeight(GATE_X);
-  const gate = buildSkyGate(GATE_Y - gateGround);
-  gate.root.position.set(GATE_X, gateGround, 0);
-  scene.add(gate.root);
-  const station = buildStation();
-  station.root.position.set(STATION_X, STATION_Y, 0);
-  scene.add(station.root);
-  const space = createSpaceView(core);
-  scene.add(space.root);
-  const canopy = buildCanopy();
-  canopy.visible = false;
-  scene.add(canopy);
+  /* The spaceport (10 km out) and, since 2.0, the Sky Gate, the Orbit Station, the rocks and
+   * satellites of space and the parachute. None of them can be seen from the catapult, so they
+   * are built a moment after the menu shows, one per idle moment, or all at once when a flight
+   * starts before that: the first picture comes sooner. */
+  let spaceport: SpaceportModel | null = null;
+  let gate: SkyGateModel | null = null;
+  let station: StationModel | null = null;
+  let space: SpaceView | null = null;
+  let canopy: THREE.Object3D | null = null;
+  const later: Array<() => void> = [
+    () => {
+      const m = buildSpaceport();
+      m.root.position.set(DOCK_X, world.groundHeight(DOCK_X), 0);
+      scene.add(m.root);
+      spaceport = m;
+    },
+    () => {
+      const gateGround = world.groundHeight(GATE_X);
+      const m = buildSkyGate(GATE_Y - gateGround);
+      m.root.position.set(GATE_X, gateGround, 0);
+      scene.add(m.root);
+      gate = m;
+    },
+    () => {
+      const m = buildStation();
+      m.root.position.set(STATION_X, STATION_Y, 0);
+      scene.add(m.root);
+      station = m;
+    },
+    () => {
+      const m = createSpaceView(core);
+      scene.add(m.root);
+      space = m;
+    },
+    () => {
+      const m = buildCanopy();
+      m.visible = false;
+      scene.add(m);
+      canopy = m;
+    },
+  ];
+  /** Builds the next one (or all that are left). */
+  const buildLater = (all: boolean): void => {
+    while (later.length > 0) {
+      later.shift()!();
+      if (!all) return;
+    }
+  };
+  const idle = (fn: () => void, wait: number): void => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    window.setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 1000 }) : fn()), wait);
+  };
+  const buildSoon = (): void => {
+    buildLater(false);
+    if (later.length > 0) idle(buildSoon, 60);
+  };
+  idle(buildSoon, 800);
   let canopyT = 0;
   const merged: LivePickup[] = [];
-  bus.on('gate', () => gate.pulse());
-  bus.on('station', () => station.pulse());
+  bus.on('gate', () => gate?.pulse());
+  bus.on('station', () => station?.pulse());
   bus.on('chute', () => {
     canopyT = 2.6;
-    canopy.visible = true;
+    if (canopy) canopy.visible = true;
   });
 
   /* The rocket: rebuilt whenever the body or a level changes. */
@@ -141,6 +182,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   bus.on('rock', (e) => camera.shake(e.shield ? 0.35 : 0.8));
   bus.on('gate', () => camera.shake(0.6));
   bus.on('phase', ({ from, to }) => {
+    if (to !== 'menu' && to !== 'shop' && to !== 'boot') buildLater(true);
     camera.setMode(CAMERA_MODE[to] ?? 'menu');
     if (to === 'launch' || to === 'menu' || to === 'shop') {
       catapult.reset();
@@ -149,10 +191,10 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       groundPoser.reset();
       partsLook?.reset();
       canopyT = 0;
-      canopy.visible = false;
+      if (canopy) canopy.visible = false;
       if (from === 'results' || from === 'ending') chunks.warm(START_X);
     }
-    if (to === 'ending' && game.lastResult()?.summary.endReason === 'station') {
+    if (to === 'ending' && station && game.lastResult()?.summary.endReason === 'station') {
       const s = game.flight();
       station.root.updateMatrixWorld(true);
       const bay = station.bay.clone().applyMatrix4(station.root.matrixWorld);
@@ -165,11 +207,11 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         ring: station.root.position.clone(),
         from: { x: s?.x ?? STATION_X, y: s?.y ?? STATION_Y, angle: s?.angle ?? 0 },
         setRocket: (pose) => { override = pose; },
-        pulse: () => station.pulse(),
+        pulse: () => station?.pulse(),
         reduceMotion: store.get().settings.reduceMotion,
       });
       docked = false;
-    } else if (to === 'ending') {
+    } else if (to === 'ending' && spaceport) {
       const s = game.flight();
       spaceport.root.updateMatrixWorld(true);
       dockWorld.copy(spaceport.dockPoint).applyMatrix4(spaceport.root.matrixWorld);
@@ -190,7 +232,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
     } else {
       sequence = null;
       override = null;
-      if (docked) spaceport.setDock(0);
+      if (docked) spaceport?.setDock(0);
       docked = false;
     }
   });
@@ -318,18 +360,24 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
           pickups.sync(merged, frameInfo);
         } else pickups.sync(near, frameInfo);
       }
-      space.root.visible = !!orbitField;
-      if (orbitField) space.sync(orbitField.objects(range.x0, range.x1), frameInfo);
-      spaceport.root.visible = Math.abs(pose.x - DOCK_X) < core.quality.params.drawDistance + 600 && frameInfo.space < 0.97;
-      gate.root.visible = Math.abs(pose.x - GATE_X) < core.quality.params.drawDistance + 900 && frameInfo.space < 0.97;
-      if (gate.root.visible) {
-        gate.setOpen(store.get().docked ? 1 : 0);
-        gate.update(step, time);
+      if (space) {
+        space.root.visible = !!orbitField;
+        if (orbitField) space.sync(orbitField.objects(range.x0, range.x1), frameInfo);
       }
-      // The station shows on flights that went through the gate (and while it welcomes the rocket).
-      station.root.visible = (inOrbit || !!sequence) && Math.abs(pose.x - STATION_X) < 4000;
-      if (station.root.visible) station.update(step, time);
-      if (canopyT > 0) {
+      if (spaceport) spaceport.root.visible = Math.abs(pose.x - DOCK_X) < core.quality.params.drawDistance + 600 && frameInfo.space < 0.97;
+      if (gate) {
+        gate.root.visible = Math.abs(pose.x - GATE_X) < core.quality.params.drawDistance + 900 && frameInfo.space < 0.97;
+        if (gate.root.visible) {
+          gate.setOpen(store.get().docked ? 1 : 0);
+          gate.update(step, time);
+        }
+      }
+      if (station) {
+        // The station shows on flights that went through the gate (and while it welcomes the rocket).
+        station.root.visible = (inOrbit || !!sequence) && Math.abs(pose.x - STATION_X) < 4000;
+        if (station.root.visible) station.update(step, time);
+      }
+      if (canopyT > 0 && canopy) {
         canopyT = Math.max(0, canopyT - step);
         canopy.visible = canopyT > 0;
         const k = Math.min(1, (2.6 - canopyT) * 4) * Math.min(1, canopyT * 2);
@@ -338,7 +386,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         canopy.rotation.z = Math.sin(time * 3) * 0.12;
       }
       catapult.root.visible = pose.x < START_X + 900;
-      if (spaceport.root.visible) spaceport.update(step, time);
+      if (spaceport?.root.visible) spaceport.update(step, time);
       if (rocket) {
         rocketHolder.updateMatrixWorld(true);
         rocket.nozzle.getWorldPosition(nozzlePos);

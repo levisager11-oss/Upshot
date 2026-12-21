@@ -35,12 +35,19 @@ export function L<T>(t: { en: T; de: NoInfer<T> }): T {
   return LANG === 'de' ? t.de : t.en;
 }
 
+/* The formatters are made once: toLocaleString makes a new one on every call, and the HUD
+   formats numbers every frame. */
+const INT = typeof Intl !== 'undefined' ? new Intl.NumberFormat(LOCALE) : null;
+const DEC: Intl.NumberFormat[] = [];
+
 /** A whole number with thousands separators. */
 export function int(v: number): string {
-  return Math.floor(v).toLocaleString(LOCALE);
+  return INT ? INT.format(Math.floor(v)) : Math.floor(v).toLocaleString(LOCALE);
 }
 
 /** A number with a fixed count of decimals ("1.5" / "1,5"). */
 export function dec(v: number, digits: number): string {
-  return v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  if (typeof Intl === 'undefined') return v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const f = (DEC[digits] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+  return f.format(v);
 }

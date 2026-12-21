@@ -39,3 +39,15 @@ html[data-reduce-motion] .pz-card.pz-in { animation: none; }
   .pz-row--end .u-btn { min-height: 56px; font-size: 19px; }
   .pz-keys { font-size: 16px; }
 }
+
+/* Toki's small box on a phone: title and Resume side by side, then the round buttons, then
+   End flight and Menu, each row as wide as the card so nothing sticks out at the side. */
+@media (max-height: 480px) and (max-width: 560px) {
+  .pz-card { width: min(400px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); padding: 24px 12px 12px; gap: 8px 10px; }
+  .pz-title { font-size: 34px; }
+  .pz-resume.u-btn--big { min-height: 54px; font-size: 21px; padding: 0 10px; }
+  .pz-row { grid-column: 1 / -1; grid-row: auto; gap: 8px; }
+  .pz-round.u-btn { width: 48px; height: 48px; }
+  .pz-row--end .u-btn { min-width: 0; min-height: 46px; padding: 0 8px; font-size: 15px; }
+  .pz-badge { top: -26px; width: 50px; height: 50px; margin-left: -25px; }
+}

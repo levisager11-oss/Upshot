@@ -145,3 +145,9 @@ html[data-reduce-motion] .lb-power__star svg, html[data-reduce-motion] .lb-lock,
   .lb-val { font-size: 23px; }
   .lb-card { padding-left: 10px; padding-right: 10px; }
 }
+
+/* Toki's small box: a first-time tip says the same as the prompt and would lie over it, so the
+   prompt steps aside while the tip shows. */
+@media (max-height: 480px) and (max-width: 560px) {
+  #ui:has(.hint:not(.u-hidden)) .lb-prompt { visibility: hidden; }
+}

@@ -311,3 +311,27 @@
   .sh *, .sh *::before, .sh *::after, .sh { animation: none !important; transition: none !important; }
 }
 html[data-reduce-motion] .sh, html[data-reduce-motion] .sh *, html[data-reduce-motion] .sh *::before, html[data-reduce-motion] .sh *::after { animation: none !important; transition: none !important; }
+
+/* Toki's small box on a phone (about 390x291): the list takes the whole width under the top bar,
+   and Fly sits in the top bar between Home and the coins, so it never covers a card. */
+@media (max-height: 480px) and (max-width: 560px) {
+  .sh-top { left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); top: calc(var(--safe-t) + 6px); gap: 8px; }
+  .sh-sign { display: none; }
+  .sh-coins { padding: 3px 12px 3px 4px; gap: 6px; }
+  .sh-coins-icon { width: 30px; height: 30px; }
+  .sh-coins-num { font-size: 22px; }
+  .sh-sheet {
+    left: 0; right: 0; top: calc(var(--safe-t) + 62px); bottom: 0; width: auto; height: auto;
+    border-left: 0; border-top: 4px solid #0a0e2e; border-radius: 22px 22px 0 0;
+    padding: 6px calc(var(--safe-r) + 8px) 0 calc(var(--safe-l) + 8px); animation-name: sh-sheet-in;
+  }
+  .sh-sheet::after { display: none; }
+  .sh-handle { display: none; }
+  .sh-tab { min-height: 42px; }
+  .sh-scroll { padding: 10px 10px calc(var(--safe-b) + 14px); }
+  .sh-fly.u-btn--big {
+    top: calc(var(--safe-t) + 6px); bottom: auto; left: calc(var(--safe-l) + 64px); right: auto; width: auto;
+    min-height: 48px; padding: 0 14px; font-size: 21px; border-radius: 16px;
+  }
+  .sh-fly svg { width: 22px; height: 22px; }
+}

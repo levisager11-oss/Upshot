@@ -192,3 +192,50 @@ html[data-reduce-motion] .rs-route__shade, html[data-reduce-motion] .rs-route__m
   .rs-again.u-btn--big { font-size: 1em; padding: 0 8px; }
   .rs-again.u-btn--big svg { display: none; }
 }
+/* 2.0.2, the small box: the shop tip wraps inside its column instead of running off the left edge. */
+@media (max-height: 480px) and (max-width: 560px) and (min-aspect-ratio: 1/1) {
+  .rs-tip--side { white-space: normal; max-width: 100%; font-size: 13px; line-height: 1.2; padding: 5px 10px; text-align: center; }
+}
+/* 2.0.2, the small box: Fly again across the whole card under Shop and Menu, so its words always
+   fit (German too), and the hero a little smaller, so it stays beside the card. */
+@media (max-height: 480px) and (max-width: 560px) and (min-aspect-ratio: 1/1) {
+  .rs-buttons { flex-direction: column-reverse; gap: 6px; }
+  .rs-buttons__row { flex: none; gap: 6px; }
+  .rs-shopwrap { flex: 1; }
+  .rs-shop.u-btn { width: auto; flex: 1; min-height: 44px; padding: 0 8px; font-size: 1em; }
+  .rs-shop.u-btn > span { display: inline; }
+  .rs-menu.u-btn { width: 46px; min-height: 44px; }
+  /* The menu hides its mission ticket in the small box, so the missions are a tap away here. */
+  .rs-missions.u-btn { display: inline-flex; }
+  .rs-missions.u-btn svg { width: 26px; height: 26px; }
+  .rs-again.u-btn--big { width: 100%; flex: none; min-height: 46px; font-size: 1.15em; padding: 0 8px; }
+  .rs-head { font-size: 22px; }
+  .rs-dist { font-size: 48px; }
+  .rs-best__ribbon { font-size: 17px; padding: 3px 10px 2px; }
+  .rs-best__sub { font-size: 12px; }
+  .rs-next { padding: 4px 10px 8px; }
+  .rs-next__label { font-size: 14px; margin-bottom: 4px; }
+}
+/* The smallest box (320 px wide): a wider card, so the labels fit. */
+@media (max-height: 480px) and (max-width: 360px) and (min-aspect-ratio: 1/1) {
+  .rs-card { width: 63%; padding: 8px 8px 10px; }
+  .rs-hero { max-width: 36%; }
+  .rs-dist { font-size: 36px; }
+  .rs-head { font-size: 19px; }
+  .rs-hero { gap: 3px; }
+  .rs-next__label { font-size: 13px; overflow-wrap: anywhere; hyphens: auto; }
+  .rs-tip--side { font-size: 12px; padding: 4px 8px; margin-top: 2px; }
+  .rs-line__label { font-size: 13px; }
+  .rs-line__val { font-size: 16px; }
+  .rs-total__num { font-size: 26px; }
+  /* Shop, Missions and Menu share one row: Shop as its picture only. */
+  .rs-shop.u-btn > span { display: none; }
+}
+/* Short sideways screens (and the small box): a good flight has many lines. The card never
+   grows past the screen; the lines scroll and the total and the buttons stay in view. */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .rs-card { max-height: 100%; }
+  .rs-lines { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+  .rs-lines::-webkit-scrollbar { display: none; }
+  .rs-line { flex: none; }
+}

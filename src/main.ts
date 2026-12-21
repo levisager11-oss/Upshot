@@ -5,6 +5,7 @@ import { createGame } from './game/session';
 import { createInput } from './input';
 import { startAchievements } from './platform/achievements';
 import { createPlatform } from './platform/toki';
+import { createPacer, frameCap, PAUSED_FPS } from './render/pacing';
 import { createQuality } from './render/quality';
 import { createRenderCore } from './render/renderer';
 import { createView } from './render/view';
@@ -41,7 +42,8 @@ function start(): void {
   const debugStart = params.has('x') ? { x: Number(params.get('x')), y: Number(params.get('y') ?? 200) } : undefined;
   const game = createGame({ bus, store, economy, world, platform, input, seed: seedParam ? Number(seedParam) : undefined, debugStart });
 
-  const quality = createQuality(store.get().settings.quality);
+  // Recording mode films at the quality it sets itself, never with the battery saver.
+  const quality = createQuality(store.get().settings.quality, !record && store.get().settings.saver);
   const core = createRenderCore(canvas, quality);
   const view = createView(core, { world, bus, store, game });
   game.deps.project = (x, y) => view.camera.project(x, y);
@@ -56,8 +58,10 @@ function start(): void {
   const ui = createUi({ root: uiRoot, bus, store, economy, shop, game, input });
 
   let quality0 = store.get().settings.quality;
+  let saver0 = quality.saver;
   const applySettings = (): void => {
     const s = store.get().settings;
+    if (!record && s.saver !== saver0) quality.setSaver((saver0 = s.saver));
     if (s.quality !== quality0) quality.setSetting((quality0 = s.quality));
     document.documentElement.toggleAttribute('data-reduce-motion', s.reduceMotion);
   };
@@ -78,9 +82,38 @@ function start(): void {
   // Testing aid: ?slow=0.2 runs everything at a fifth of the speed.
   const slow = Math.min(4, Math.max(0.02, Number(params.get('slow') ?? 1) || 1));
   const audioFrame: Parameters<typeof audio.update>[0] = { dt: 0, phase: game.phase, paused: false, flight: null, region: world.regionAt(0) };
+  // How often a picture is drawn (render/pacing.ts). The logic below always runs in fixed SIM_DT
+  // steps, whatever the drawing rate. Recording mode draws every frame (the recorder drives time).
+  const pacer = createPacer();
+  const coarse = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
+  const pace = { phase: game.phase, saver: false, touch: false };
+  // While paused nothing is drawn, except for a moment after something changed (a setting, the size).
+  let wakeUntil = 0;
+  const wake = (): void => { wakeUntil = performance.now() + 1500; };
+  bus.on('save', wake);
+  bus.on('phase', wake);
+  quality.onChange(wake);
+  // The splash in index.html stays until the menu's first picture is drawn.
+  let splash = document.getElementById('splash');
+  const hideSplash = (): void => {
+    const el = splash;
+    splash = null;
+    if (!el) return;
+    if (record) el.remove();
+    else {
+      el.classList.add('sp-out');
+      window.setTimeout(() => el.remove(), 400);
+    }
+  };
   let last = performance.now();
   let acc = 0;
   const frame = (now: number): void => {
+    requestAnimationFrame(frame);
+    const still = game.paused && !record && now > wakeUntil && !core.dirty;
+    pace.phase = game.phase;
+    pace.saver = quality.saver;
+    pace.touch = !!coarse?.matches;
+    if (!pacer.due(now, record ? 0 : still ? PAUSED_FPS : frameCap(pace))) return;
     const dt = Math.min(0.1, (now - last) / 1000) * slow;
     last = now;
     acc += dt;
@@ -100,9 +133,11 @@ function start(): void {
     audioFrame.region = world.regionAt(inFlight && s ? s.x : 0);
     audio.update(audioFrame);
     ui.update(dt);
+    // Paused, the picture behind the pause menu stands still: nothing to draw.
+    if (still) return;
     view.camera.setControls(input.touchInsets().bottom);
     view.frame(dt, acc / SIM_DT);
-    requestAnimationFrame(frame);
+    if (splash) hideSplash();
   };
   requestAnimationFrame(frame);
 }

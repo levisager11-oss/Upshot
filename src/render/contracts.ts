@@ -41,6 +41,9 @@ export interface Quality {
   readonly params: QualityParams;
   /** 'auto' measures the frame rate and settles on a level; anything else is fixed. */
   setSetting(setting: QualitySetting): void;
+  /** Battery saver: the lowest level until it is turned off again (then the setting applies). */
+  setSaver(on: boolean): void;
+  readonly saver: boolean;
   /** Feed every frame's length (seconds) while playing; in auto mode this may change the level. */
   sample(dt: number): void;
   onChange(fn: (params: QualityParams) => void): () => void;

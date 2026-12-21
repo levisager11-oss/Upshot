@@ -186,3 +186,66 @@
   .ht, .ht *, .ht *::before, .ht *::after { animation: none !important; transition: none !important; }
 }
 html[data-reduce-motion] .ht, html[data-reduce-motion] .ht *, html[data-reduce-motion] .ht *::before, html[data-reduce-motion] .ht *::after { animation: none !important; transition: none !important; }
+
+/* Toki's small box on a phone (about 390x291): wider cards with a narrower picture, smaller
+   words, and a footer that fits 320 px. */
+@media (max-height: 480px) and (max-width: 560px) {
+  .ht { padding: calc(var(--safe-t) + 6px) calc(var(--safe-r) + 8px) calc(var(--safe-b) + 6px) calc(var(--safe-l) + 8px); }
+  .ht-heading { font-size: 24px; }
+  .ht-close.u-btn--icon { width: 42px; height: 42px; min-height: 42px; }
+  .ht-panel { gap: 2px; }
+  .ht-track { padding: 8px 4% 10px; margin: 0 -8px; gap: 10px; }
+  .ht-card { flex-basis: 92%; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); column-gap: 10px; row-gap: 4px; padding: 8px 10px; border-radius: 20px; }
+  .ht-num { width: 28px; height: 28px; font-size: 16px; border-width: 2px; }
+  .ht-title { font-size: 18px; flex: 1 1 auto; min-width: 0; }
+  .ht-card-head { gap: 6px; }
+  .ht-text { font-size: 13px; line-height: 1.28; }
+  .ht-controls { gap: 6px; }
+  .ht-ctl { gap: 1px; }
+  .ht-ctl small, .ht-ctl-note { font-size: 11px; }
+  .ht-key { min-width: 24px; height: 20px; padding: 0 4px; border-radius: 6px; box-shadow: 0 2px 0 #0a0e2e; }
+  .ht-key svg { width: 13px; height: 13px; }
+  .ht-ctl--big svg { width: 32px; height: 32px; }
+  .ht-boost { width: 34px; height: 34px; border-width: 2px; }
+  .ht-boost svg { width: 18px; height: 18px; }
+  .ht-ctl--hand svg { width: 26px; height: 26px; }
+  .ht-tags { gap: 4px; }
+  .ht-tag { padding: 1px 8px 1px 3px; font-size: 12px; gap: 3px; box-shadow: 0 2px 0 #0a0e2e; }
+  .ht-tag > span { width: 16px; height: 16px; }
+  .ht-tag svg { width: 11px; height: 11px; }
+  .ht-art { min-width: 0; }
+  .ht-layers { min-height: 0; border-radius: 14px; border-width: 2px; }
+  .ht-band { padding: 2px 8px; column-gap: 6px; }
+  .ht-band-name { font-size: 15px; min-width: 0; }
+  .ht-band-h { font-size: 11px; }
+  .ht-band-text { display: none; }
+  .ht-layer-rocket { width: 22px; height: 22px; right: 12%; }
+  .ht-picks { gap: 4px; align-content: start; }
+  .ht-pick { grid-template-columns: 28px minmax(0, 1fr); padding: 2px 6px; column-gap: 6px; border-radius: 12px; font-size: 11px; line-height: 1.15; }
+  .ht-pick b { font-size: 15px; }
+  .ht-pick-art { width: 28px; height: 26px; }
+  .ht-pick-art svg, .ht-pick--coin .ht-pick-art svg, .ht-pick--fuel .ht-pick-art svg { width: 24px; }
+  .ht-foot { gap: 6px; }
+  .ht-pager { gap: 4px; min-width: 0; }
+  .ht-nav.u-btn--icon { width: 44px; height: 44px; min-height: 44px; }
+  .ht-dots { gap: 4px; }
+  .ht-dot { width: 8px; height: 8px; }
+  .ht-done { min-height: 46px; padding: 0 12px; font-size: 18px; }
+  .ht-done svg { display: none; }
+}
+/* The smallest boxes: no room for a picture beside the words. The pickups card (the 4th) shows
+   its three pickups in a row above the words; at 320 px the cards with a drawn picture show
+   their words across the whole card. */
+@media (max-height: 480px) and (max-width: 560px) {
+  .ht-card:nth-child(4) { display: flex; flex-direction: column; gap: 4px; }
+  .ht-card:nth-child(4) .ht-art { flex: none; height: auto; }
+  .ht-card:nth-child(4) .ht-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ht-card:nth-child(4) .ht-pick { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 3px 4px; }
+  .ht-card:nth-child(4) .ht-pick-art { grid-row: auto; }
+  .ht-card:nth-child(4) .ht-pick b { font-size: 14px; }
+  .ht-card:nth-child(4) .ht-pick > span:last-child { display: none; }
+}
+@media (max-height: 480px) and (max-width: 360px) {
+  .ht-card--pic { display: flex; flex-direction: column; gap: 4px; }
+  .ht-card--pic .ht-art { display: none; }
+}

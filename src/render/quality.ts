@@ -13,6 +13,10 @@
  *     down, and a level that was left for being slow is never chosen again, so the level can only
  *     go down from here: it never flip-flops.
  * A fixed setting stays fixed. onChange fires on every change of level.
+ *
+ * Battery saver (a setting of its own): the lowest level, whatever the setting says, and auto
+ * never raises it. Turning it off brings the player's own setting back (auto starts again from
+ * its guess). The setting can still be stored meanwhile; it takes effect when the saver is off.
  */
 import type { QualityLevel, QualitySetting } from '../core/types';
 import type { Quality, QualityParams } from './contracts';
@@ -58,10 +62,11 @@ export interface QualityStats {
   ceiling: QualityLevel;
 }
 
-export function createQuality(initial: QualitySetting): Quality & { stats(): QualityStats } {
+export function createQuality(initial: QualitySetting, saver = false): Quality & { stats(): QualityStats } {
   const listeners = new Set<(p: QualityParams) => void>();
   let setting: QualitySetting = initial;
-  let params = QUALITY_LEVELS[initial === 'auto' ? guessLevel() : initial];
+  let saving = saver;
+  let params = QUALITY_LEVELS[saving ? 'low' : initial === 'auto' ? guessLevel() : initial];
   let ceiling = 2;
   let settled = initial !== 'auto';
   let steppedUp = false;
@@ -90,15 +95,22 @@ export function createQuality(initial: QualitySetting): Quality & { stats(): Qua
     apply(ORDER[to]!);
   };
 
-  return {
+  const quality: Quality & { stats(): QualityStats } = {
     get params() {
       return params;
+    },
+    get saver() {
+      return saving;
     },
     setSetting(next) {
       setting = next;
       played = 0;
       resetWindow();
-      if (next === 'auto') {
+      if (saving) {
+        // Kept for when the saver is turned off; the level stays the lowest meanwhile.
+        settled = true;
+        apply('low');
+      } else if (next === 'auto') {
         settled = false;
         steppedUp = false;
         ceiling = 2;
@@ -108,8 +120,13 @@ export function createQuality(initial: QualitySetting): Quality & { stats(): Qua
         apply(next);
       }
     },
+    setSaver(on) {
+      if (on === saving) return;
+      saving = on;
+      quality.setSetting(setting);
+    },
     sample(dt) {
-      if (setting !== 'auto' || !(dt > 0)) return;
+      if (saving || setting !== 'auto' || !(dt > 0)) return;
       played += dt;
       // A single long frame is a hitch; long frames one after another are the real frame rate.
       const hitch = dt > HITCH && dt > typical * 2.5;
@@ -149,4 +166,5 @@ export function createQuality(initial: QualitySetting): Quality & { stats(): Qua
       return { setting, settled, fps: lastFps, ceiling: ORDER[ceiling]! };
     },
   };
+  return quality;
 }

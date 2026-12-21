@@ -15,6 +15,7 @@ const BARS = (n: number): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true">${[0, 1, 2].map((i) => `<rect x="${3 + i * 7}" y="${16 - i * 5}" width="5" height="${5 + i * 5}" rx="1.5" fill="${i < n ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"/>`).join('')}</svg>`;
 const AUTO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 5 5 .5-4 3.5 1.2 5L12 14.5 7.8 17 9 12 5 8.5l5-.5z"/></svg>';
 const MOTION = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8h9M3 12h13M3 16h7"/><circle cx="19" cy="14" r="2.5"/></svg>';
+const BATTERY = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M11.8 9l-2.6 3.4h3.4L10 15.8" stroke-width="2"/></svg>';
 const WARN = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5L45 42H3z" fill="#ffc533" stroke="#0a0e2e" stroke-width="3" stroke-linejoin="round"/><path d="M24 18v11" stroke="#0a0e2e" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="35.5" r="2.8" fill="#0a0e2e"/></svg>';
 
 export function createSettings(deps: UiDeps): Screen {
@@ -72,13 +73,36 @@ export function createSettings(deps: UiDeps): Screen {
   const paintQuality = (): void => {
     const cur = store.get().settings.quality;
     const idx = QUALITIES.indexOf(cur);
+    // The battery saver picks the lowest level itself: the player's own choice shows dimmed and
+    // locked meanwhile, and is back when the saver is turned off.
+    const locked = store.get().settings.saver;
     qButtons.forEach((b, i) => {
       b.setAttribute('aria-checked', String(i === idx));
-      b.tabIndex = i === idx ? 0 : -1;
+      b.tabIndex = i === idx && !locked ? 0 : -1;
+      b.disabled = locked;
     });
     qBlob.style.transform = `translateX(${idx * 100}%)`;
+    qualityRow.classList.toggle('is-locked', locked);
+    quality.setAttribute('aria-disabled', String(locked));
   };
   const qualityRow = h('div', { class: 'st-row st-row--col' }, h('span', { class: 'st-label st-label--head' }, SETTINGS.quality), quality);
+
+  // ── Battery saver toggle (2.0.2): 30 frames a second and the lowest graphics level.
+  const saver = h('button', { class: 'st-toggle st-saver', type: 'button', role: 'switch', 'aria-label': SETTINGS.saver }, h('i', { class: 'st-knob' }));
+  saver.addEventListener('click', () => {
+    bus.emit('ui:click', { kind: 'tap' });
+    change((s) => { s.saver = !s.saver; });
+    paintSaver();
+    paintQuality();
+  });
+  const paintSaver = (): void => saver.setAttribute('aria-checked', String(store.get().settings.saver));
+  const saverRow = h(
+    'div',
+    { class: 'st-row', style: '--c:#ffc533' },
+    h('span', { class: 'st-icon', html: BATTERY }),
+    h('div', { class: 'st-slider' }, h('span', { class: 'st-label' }, SETTINGS.saver), h('span', { class: 'st-note' }, SETTINGS.saverNote)),
+    saver,
+  );
 
   // ── Reduce motion toggle.
   const toggle = h('button', { class: 'st-toggle', type: 'button', role: 'switch', 'aria-label': SETTINGS.motion }, h('i', { class: 'st-knob' }));
@@ -144,7 +168,7 @@ export function createSettings(deps: UiDeps): Screen {
   );
   const toast = h('div', { class: 'st-toast u-hidden u-display u-display--gold', role: 'status' }, SETTINGS.resetDone);
 
-  const rows = h('div', { class: 'st-rows' }, music.row, sfx.row, qualityRow, motionRow, languageRow, h('div', { class: 'st-row st-row--reset' }, resetBtn));
+  const rows = h('div', { class: 'st-rows' }, music.row, sfx.row, qualityRow, saverRow, motionRow, languageRow, h('div', { class: 'st-row st-row--reset' }, resetBtn));
   const close = button(bus, '', () => setOpen(false), { class: 'u-btn--icon st-close', icon: icons.close, sound: 'back', label: SETTINGS.close });
   const panel = h(
     'section',
@@ -172,6 +196,7 @@ export function createSettings(deps: UiDeps): Screen {
     music.paint();
     sfx.paint();
     paintQuality();
+    paintSaver();
     paintMotion();
     paintLanguage();
   }
@@ -226,7 +251,8 @@ export function createSettings(deps: UiDeps): Screen {
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
       if (confirming) return 'stop';
       // A simple top-to-bottom order: the rows are one column (two on short screens).
-      const items: HTMLElement[] = [close, music.input, sfx.input, qButtons[QUALITIES.indexOf(store.get().settings.quality)], toggle, lButtons[Math.max(0, LANGS.indexOf(store.get().settings.language))]!, resetBtn];
+      const qItem = store.get().settings.saver ? [] : [qButtons[QUALITIES.indexOf(store.get().settings.quality)]];
+      const items: HTMLElement[] = [close, music.input, sfx.input, ...qItem, saver, toggle, lButtons[Math.max(0, LANGS.indexOf(store.get().settings.language))]!, resetBtn];
       const i = items.indexOf(document.activeElement as HTMLElement);
       const n = i < 0 ? 1 : Math.max(0, Math.min(items.length - 1, i + (e.code === 'ArrowDown' ? 1 : -1)));
       items[n].focus();

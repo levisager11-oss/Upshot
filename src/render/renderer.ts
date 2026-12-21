@@ -29,6 +29,8 @@ export interface RenderCoreExtras {
   readonly contextLost: boolean;
   /** Draw calls and triangles of the last frame, post passes included. */
   readonly stats: { calls: number; triangles: number };
+  /** The canvas may have changed size since the last frame (a frame should be drawn). */
+  readonly dirty: boolean;
 }
 
 export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality): RenderCore & RenderCoreExtras {
@@ -163,6 +165,9 @@ export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality): R
     size,
     get contextLost() {
       return lost;
+    },
+    get dirty() {
+      return dirty;
     },
     stats,
     render() {

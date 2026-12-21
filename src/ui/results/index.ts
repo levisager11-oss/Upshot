@@ -83,6 +83,12 @@ export function createResults(deps: UiDeps): Screen {
   const reveal = (node: HTMLElement, cls = 'u-slide-up', instant = false): void => {
     node.classList.remove('rs-wait');
     if (!instant && !reducedMotion()) pop(node, cls);
+    // On short screens the lines scroll (results.css): keep the newest one in view.
+    if (node.parentElement === lines && lines.scrollHeight > lines.clientHeight + 1) {
+      const a = node.getBoundingClientRect();
+      const b = lines.getBoundingClientRect();
+      if (a.bottom > b.bottom) lines.scrollTop += a.bottom - b.bottom;
+    }
   };
   const tick = (step: number): void => bus.emit('ui:count', { step });
 

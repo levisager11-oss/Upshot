@@ -357,10 +357,34 @@
   send("hello");
 })();
 </script>
+    <link rel="preload" href="/node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* The splash: shows at once, before the game's code has arrived; main.ts fades it out when
+         the menu is drawn. Same logo as the menu, in the same font (preloaded above). */
+      @font-face { font-family: 'Upshot Logo'; src: url('/node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2') format('woff2'); font-display: block; }
+      html, body { margin: 0; height: 100%; background: #101538; }
+      #splash {
+        position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin;
+        background: linear-gradient(#3f8fe0, #8fc9f2 45%, #ffe3b8 72%, #8ecf5a 72.2%, #5fae4e); transition: opacity 0.35s ease; pointer-events: none;
+      }
+      #splash.sp-out { opacity: 0; }
+      .sp-logo { font: 400 min(19vw, 15vh, 120px)/1 'Upshot Logo', system-ui, sans-serif; display: flex; align-items: flex-end; transform: rotate(-6deg); margin-top: -12vh; }
+      .sp-logo span { -webkit-text-stroke: 0.075em #0a0e2e; paint-order: stroke fill; color: #ffc533;
+        text-shadow: 0 0.035em 0 #d27a10, 0 0.07em 0 #b05f08, 0 0.105em 0 #0a0e2e, 0 0.13em 0 #0a0e2e, 0 0.24em 0.3em rgba(6, 8, 36, 0.45); }
+      .sp-logo .sp-up { font-size: 0.82em; margin-right: 0.02em; color: #ff7a4d;
+        text-shadow: 0 0.035em 0 #d9452c, 0 0.07em 0 #a5301f, 0 0.105em 0 #0a0e2e, 0 0.13em 0 #0a0e2e, 0 0.24em 0.3em rgba(6, 8, 36, 0.45); }
+      .sp-dots { display: flex; gap: 10px; }
+      .sp-dots i { width: 12px; height: 12px; border-radius: 50%; background: #fff8ec; border: 3px solid #0a0e2e; animation: sp-bob 0.9s ease-in-out infinite; }
+      .sp-dots i:nth-child(2) { animation-delay: 0.15s; }
+      .sp-dots i:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes sp-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
+      @media (prefers-reduced-motion: reduce) { .sp-dots i { animation: none; } }
+    </style>
   </head>
   <body>
     <canvas id="game" tabindex="0" aria-label="Upshot"></canvas>
     <div id="ui"></div>
+    <div id="splash" aria-hidden="true"><div class="sp-logo"><span class="sp-up">UP</span><span>SHOT</span></div><div class="sp-dots"><i></i><i></i><i></i></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -79,7 +79,7 @@ export function createHowto(deps: UiDeps): Screen {
     const pic = typeof art === 'string' ? h('div', { class: 'ht-art', html: art }) : h('div', { class: 'ht-art ht-art--html' }, art);
     return h(
       'article',
-      { class: 'ht-card', style: `--c:${COLORS[i]};--i:${i}`, role: 'group', 'aria-roledescription': 'card', 'aria-label': `${HOWTO.card(i + 1, CARDS)}: ${title}` },
+      { class: `ht-card ${typeof art === 'string' ? 'ht-card--pic' : 'ht-card--html'}`, style: `--c:${COLORS[i]};--i:${i}`, role: 'group', 'aria-roledescription': 'card', 'aria-label': `${HOWTO.card(i + 1, CARDS)}: ${title}` },
       h('div', { class: 'ht-card-head' }, h('span', { class: 'ht-num u-display' }, String(i + 1)), h('h3', { class: 'u-display ht-title' }, title)),
       pic,
       ...body,

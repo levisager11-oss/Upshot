@@ -36,6 +36,23 @@ node tools/play.mjs --shots   # plays the built game at four screen sizes
 - `src/strings/`: every text in English and German; `lang.ts` picks the language once at start.
 - `toki.json` and `.github/workflows/toki.yml`: how the game gets onto Toki on every push to `main`.
 
+## Speed and battery (2.0.2)
+
+- **Frame pacing** (`src/render/pacing.ts`, used by the loop in `src/main.ts`): only drawing is paced; the logic
+  always runs in fixed `SIM_DT` steps, so flights, missions and scores do not depend on the frame rate. Calm
+  screens (menu, shop, results) draw 30 frames a second; play draws every frame the screen shows on computers and
+  at most 60 on phones and tablets (coarse pointer); a paused flight draws nothing (only after a resize or a
+  settings change). `?record=1` is never paced.
+- **Battery saver** (Settings, saved as `settings.saver`): at most 30 frames a second everywhere and the Low level
+  (pixel ratio 1, no glow, no real shadows, fewer particles); auto quality never raises it
+  (`createQuality(setting, saver)` in `src/render/quality.ts`). Meanwhile the Graphics choice is dimmed and locked;
+  turning the saver off brings it back.
+- **Start-up**: `index.html` shows a splash (the menu's logo in the preloaded Lilita One) until the menu's first
+  picture is drawn. The spaceport, Sky Gate, Orbit Station, space and the parachute are built in idle moments after
+  the menu shows, or all at once when a flight starts (`later` in `src/render/view.ts`).
+- **Toki's small box** (about 390x291 on a phone): the screens have `(max-height: 480px) and (max-width: 560px)`
+  rules, and some `max-width: 360px` ones for 320x291. Check both sizes with real taps after layout changes.
+
 ## Toki
 
 - High-score lists: the main list is the distance of a flight; one list per rocket (`tincan`, `kite`,

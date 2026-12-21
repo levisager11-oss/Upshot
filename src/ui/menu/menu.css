@@ -196,6 +196,18 @@
   .mn-mission { display: none; }
   .mn-tile { font-size: 13px; }
 }
+/* The smallest box (320 px wide): the column takes the whole width (it is at least 330 px
+   otherwise), and the tiles share it evenly, so "Optionen" fits too. */
+@media (max-height: 480px) and (max-width: 360px) {
+  .mn { padding-left: calc(var(--safe-l) + 8px); padding-right: calc(var(--safe-r) + 8px); }
+  .mn-col { width: 100%; }
+  .mn-play { flex: 1; font-size: 23px; padding: 0 8px; gap: 6px; }
+  .mn-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .mn-tile { font-size: 12px; padding: 0 2px; }
+  .mn-chip-num { font-size: 17px; }
+  .mn-stamp { width: 32px; height: 32px; }
+  .mn-stamp svg { width: 20px; height: 20px; }
+}
 /* Big screens: everything larger (2.0: from 900 px tall, so the mission ticket fits at 1280x760 too). */
 @media (min-aspect-ratio: 1/1) and (min-width: 1200px) and (min-height: 900px) {
   .mn { padding-left: calc(var(--safe-l) + 56px); }

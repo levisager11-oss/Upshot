@@ -52,6 +52,9 @@ node tools/play.mjs --shots   # plays the built game at four screen sizes
   the menu shows, or all at once when a flight starts (`later` in `src/render/view.ts`).
 - **Toki's small box** (about 390x291 on a phone): the screens have `(max-height: 480px) and (max-width: 560px)`
   rules, and some `max-width: 360px` ones for 320x291. Check both sizes with real taps after layout changes.
+  There, How to play cards scroll up and down when words and picture do not both fit (at 320 the picture sits
+  smaller above the words), and result lines float their picture and amount so long labels wrap onto a second
+  row (2.0.3).
 
 ## Toki
 

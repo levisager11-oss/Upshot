@@ -53,7 +53,7 @@
 .rs-line__icon { width: 26px; height: 26px; flex: none; }
 .rs-line__icon svg { width: 100%; height: 100%; display: block; }
 .rs-line__label { flex: 1; font-weight: 700; font-size: 16px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rs-line__val { font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--coin); font-variant-numeric: tabular-nums; }
+.rs-line__val { order: 1; font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--coin); font-variant-numeric: tabular-nums; }
 
 .rs-total {
   display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 6px 14px; border-radius: 16px;
@@ -215,18 +215,29 @@ html[data-reduce-motion] .rs-route__shade, html[data-reduce-motion] .rs-route__m
   .rs-best__sub { font-size: 12px; }
   .rs-next { padding: 4px 10px 8px; }
   .rs-next__label { font-size: 14px; margin-bottom: 4px; }
+  /* 2.0.3: long labels wrap instead of ending in "…": the picture and the amount sit at the
+     ends of the first row and the words run on under them, so most labels need at most two
+     rows (the lines scroll). */
+  .rs-line { display: block; min-height: 0; padding: 4px 8px 4px 4px; }
+  .rs-line::after { content: ''; display: block; clear: both; }
+  .rs-line__icon { float: left; width: 18px; height: 18px; margin: 0 5px -3px 0; }
+  .rs-line__val { float: right; margin: 0 0 -5px 6px; font-size: 18px; line-height: 1; }
+  .rs-line__label { display: block; white-space: normal; overflow: visible; text-overflow: clip; font-size: 13px; line-height: 15px; overflow-wrap: anywhere; hyphens: auto; }
 }
 /* The smallest box (320 px wide): a wider card, so the labels fit. */
 @media (max-height: 480px) and (max-width: 360px) and (min-aspect-ratio: 1/1) {
-  .rs-card { width: 63%; padding: 8px 8px 10px; }
+  .rs-card { width: 63%; padding: 8px 6px 10px; }
   .rs-hero { max-width: 36%; }
   .rs-dist { font-size: 36px; }
   .rs-head { font-size: 19px; }
   .rs-hero { gap: 3px; }
   .rs-next__label { font-size: 13px; overflow-wrap: anywhere; hyphens: auto; }
   .rs-tip--side { font-size: 12px; padding: 4px 8px; margin-top: 2px; }
-  .rs-line__label { font-size: 13px; }
   .rs-line__val { font-size: 16px; }
+  .rs-line { padding: 4px 5px 4px 3px; }
+  .rs-line__icon { margin-right: 4px; }
+  .rs-line__val { margin-left: 4px; }
+  .rs-line__label { font-size: 12.5px; letter-spacing: -0.01em; }
   .rs-total__num { font-size: 26px; }
   /* Shop, Missions and Menu share one row: Shop as its picture only. */
   .rs-shop.u-btn > span { display: none; }

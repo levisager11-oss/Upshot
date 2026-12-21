@@ -6,12 +6,10 @@
   "controls": "Space, click or tap to launch. Keys: A/D, W/S or the arrow keys tilt (left or up lifts the nose), Space boosts, Esc or P pauses, R flies again. Mouse: point where the nose should go, hold the button to boost. Touch: the left thumb tilts, the right thumb boosts.",
   "category": "arcade",
   "engine": "Three.js",
-  "version": "2.0.2",
-  "update_title": "Faster and kinder to your battery",
+  "version": "2.0.3",
+  "update_title": "Small box touch-ups",
   "notes": [
-    "Starts faster on phones, with the logo on screen right away, and the menus and a paused flight use much less battery.",
-    "New Battery saver in Settings: a calmer 30 frames a second and less detail, for long games on a phone.",
-    "Everything fits in Toki's small phone box now: Settings, Pause, the shop, How to play and the results, with every button in reach."
+    "In Toki's small phone box, How to play keeps its little drawings (the cards scroll), and long result lines wrap onto a second line instead of being cut off."
   ],
   "folder": "dist",
   "cover_image": "cover.jpg",

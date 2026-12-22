@@ -1,4 +1,4 @@
-/** The Rockets tab: one card per body with a side view, comparison bars and buy/select. */
+/** The Rockets tab: one card per body with its picture and pilot, comparison bars and buy/select. */
 import { BODIES, REGION_ORDER } from '../../core/constants';
 import type { BodyState } from '../../core/contracts';
 import type { BodyId, RocketStats } from '../../core/types';
@@ -6,13 +6,13 @@ import { BODY_BLURBS, BODY_NAMES, REGION_NAMES } from '../../strings/common';
 import { SHOP } from '../../strings/meta';
 import type { UiDeps } from '../contracts';
 import { formatCoins, h, pop } from '../kit/dom';
+import { picture, pilotPic, rocketPic } from '../kit/comic';
 import { icons } from '../kit/icons';
-import { bodySvg } from './art';
 import { celebrate, type ShopFx } from './fx';
 
 type StatKey = keyof typeof SHOP.stats;
 const STAT_KEYS: StatKey[] = ['speed', 'engine', 'tank', 'glide', 'skip'];
-const STAT_COLORS: Record<StatKey, string> = { speed: '#ffb35c', engine: '#ff7a4d', tank: '#ff5a4a', glide: '#8fe6ff', skip: '#7be07f' };
+const STAT_COLORS: Record<StatKey, string> = { speed: '#ffb02e', engine: '#ff7a3d', tank: '#f2452f', glide: '#39b4f3', skip: '#52c96a' };
 
 function statValue(s: RocketStats, key: StatKey): number {
   switch (key) {
@@ -48,7 +48,7 @@ export function createRockets(deps: UiDeps, fx: ShopFx): { el: HTMLElement; butt
     const actionIcon = h('span', { class: 'sh-act-icon' });
     const actionText = h('span', null);
     const action = h('button', { class: 'u-btn sh-act', type: 'button' }, actionIcon, actionText);
-    const art = h('div', { class: 'sh-bd-art', html: bodySvg(body) });
+    const art = h('div', { class: 'sh-bd-art' }, picture(rocketPic(body), 'sh-bd-pic'), h('span', { class: 'sh-bd-pilot' }, picture(pilotPic(body), 'sh-bd-face')));
     const ribbon = h('span', { class: 'u-ribbon u-ribbon--sky sh-bd-ribbon' }, SHOP.selected);
     const el = h(
       'article',

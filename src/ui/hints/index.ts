@@ -1,6 +1,6 @@
 /**
  * One-line tips that appear the first time they matter and never again (remembered in the save).
- * At most one at a time, placed away from the rocket, gone after a few seconds or once done.
+ * The rocket's pilot says them in a speech bubble. At most one at a time, placed away from the rocket, gone after a few seconds or once done.
  * The shop tip lives on the results screen, next to the Shop button.
  */
 import './hints.css';
@@ -9,24 +9,9 @@ import type { LayerId } from '../../core/types';
 import { HINTS } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
 import { h, pop, show } from '../kit/dom';
-import { icons } from '../kit/icons';
+import { bubble, picture, pilotPic } from '../kit/comic';
 
 type HintId = 'power' | 'angle' | 'tilt' | 'boost' | 'fuel' | 'mid' | 'high' | 'skip' | 'gate' | 'space' | 'rocks';
-
-const ICON: Record<HintId, string> = {
-  power: icons.flame,
-  angle: icons.up,
-  tilt: icons.rocket,
-  boost: icons.flame,
-  fuel: icons.fuel,
-  mid: icons.up,
-  high: icons.star,
-  skip: icons.down,
-  gate: icons.up,
-  space: icons.star,
-  rocks: icons.rocket,
-};
-const TONE: Record<HintId, string> = { power: 'hot', angle: 'sky', tilt: 'sky', boost: 'hot', fuel: 'fuel', mid: 'mid', high: 'high', skip: 'sky', gate: 'sky', space: 'high', rocks: 'hot' };
 
 /** Seconds a tip stays up. */
 const SHOW_FOR = 5;
@@ -36,16 +21,10 @@ const READ_FOR = 2;
 export function createHints(deps: UiDeps): Screen {
   const { bus, game, store, input } = deps;
 
-  // One icon per tip, built once; showing a tip only switches which one is visible.
-  const iconEls = new Map<HintId, HTMLElement>();
-  const icon = h('span', { class: 'hint__icon' });
-  for (const id of Object.keys(ICON) as HintId[]) {
-    const i = h('span', { class: 'hint__glyph u-hidden', html: ICON[id] });
-    iconEls.set(id, i);
-    icon.append(i);
-  }
+  // The pilot says it.
+  const me = picture('', 'hint__me');
   const text = document.createTextNode('');
-  const el = h('div', { class: 'hint u-hidden', role: 'status' }, icon, h('span', { class: 'hint__text' }, text));
+  const el = h('div', { class: 'hint u-hidden', role: 'status' }, me, bubble('hint__say', 'left', text));
   deps.root.append(el);
 
   let current: HintId | null = null;
@@ -68,6 +47,7 @@ export function createHints(deps: UiDeps): Screen {
       const p = game.project(s.x, s.y);
       if (p && Math.abs(p.y - top) < 90) y = Math.abs(p.y - low) > Math.abs(p.y - top) ? low : top;
     }
+    el.classList.toggle('hint--flight', game.phase === 'flight');
     el.style.top = `${Math.round(y)}px`;
   };
 
@@ -80,8 +60,7 @@ export function createHints(deps: UiDeps): Screen {
     current = id;
     left = SHOW_FOR;
     text.data = HINTS[id]!(input.device);
-    for (const [k, i] of iconEls) show(i, k === id);
-    el.dataset.tone = TONE[id];
+    me.src = pilotPic(store.get().body);
     el.classList.remove('is-out');
     place();
     show(el, true);

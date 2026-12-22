@@ -1,15 +1,17 @@
 /**
- * Expanding rings of light: shock rings at boost rings, ripples on water, the soft ring when a new
+ * Expanding rings, drawn like a comic's shock waves (a white line inside a coloured band, breaking
+ * into dashes as they die): shock rings at boost rings, ripples on water, the soft ring when a new
  * region opens up. One instanced mesh (one draw call), a fixed number of slots.
  */
 import * as THREE from 'three';
+import { COVER } from './particles';
 
 const VERT = /* glsl */ `
 attribute vec4 iCol;   // colour, alpha
-attribute vec2 iShape; // thickness (share of the radius), inner fill
+attribute vec3 iShape; // thickness (share of the radius), inner fill, age (0..1)
 varying vec2 vP;
 varying vec4 vCol;
-varying vec2 vShape;
+varying vec3 vShape;
 void main() {
   vP = position.xy;
   vCol = iCol;
@@ -21,17 +23,23 @@ void main() {
 const FRAG = /* glsl */ `
 varying vec2 vP;
 varying vec4 vCol;
-varying vec2 vShape;
+varying vec3 vShape;
 void main() {
   float r = length( vP );
   float th = vShape.x;
-  float d = ( r - ( 1.0 - th ) ) / th;
-  float band = exp( -d * d * 2.2 );
-  float fill = vShape.y * smoothstep( 0.0, 1.0 - th, r ) * step( r, 1.0 - th * 0.5 );
-  float a = ( band + fill ) * vCol.a * step( r, 1.0 );
+  float d = abs( r - ( 1.0 - th ) ) / th;
+  float w = fwidth( r ) / th;
+  float ang = atan( vP.y, vP.x );
+  // Dashes of uneven length that shorten.
+  float dash = sin( ang * 9.0 + sin( ang * 4.0 ) * 1.3 ) * 0.5 + 0.5;
+  float cut = smoothstep( 0.35, 1.0, vShape.z ) * 1.15;
+  float keep = smoothstep( cut - 0.08, cut + 0.08, dash + 0.08 );
+  float band = ( 1.0 - smoothstep( 1.0 - w, 1.0 + w, d ) ) * keep;
+  float fill = vShape.y * smoothstep( 0.0, 1.0 - th, r ) * step( r, 1.0 - th );
+  float a = max( band, fill ) * vCol.a * step( r, 1.0 );
   if ( a < 0.004 ) discard;
-  vec3 col = mix( vCol.rgb, vec3( 1.0 ), band * band * 0.2 );
-  gl_FragColor = vec4( linearToOutputTexel( vec4( col, 1.0 ) ).rgb * a, a * 0.7 );
+  vec3 col = mix( vCol.rgb, vec3( 1.0 ), 0.85 * ( 1.0 - smoothstep( 0.42 - w, 0.42 + w, d ) ) );
+  gl_FragColor = vec4( linearToOutputTexel( vec4( col, 1.0 ) ).rgb * a, a * 0.92 );
 }
 `;
 
@@ -57,7 +65,7 @@ export class Rings {
     this.cap = cap;
     const geo = new THREE.PlaneGeometry(2, 2);
     this.aCol = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    this.aShape = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    this.aShape = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('iCol', this.aCol);
     geo.setAttribute('iShape', this.aShape);
     const mat = new THREE.ShaderMaterial({
@@ -68,9 +76,8 @@ export class Rings {
       side: THREE.DoubleSide,
       fog: false,
       toneMapped: false,
-      blending: THREE.CustomBlending,
+      ...COVER,
       blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     this.mesh = new THREE.InstancedMesh(geo, mat, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -125,9 +132,10 @@ export class Rings {
       this.m.compose(this.p, this.q, this.s);
       this.mesh.setMatrixAt(i, this.m);
       C[i * 4] = st[o + 11]; C[i * 4 + 1] = st[o + 12]; C[i * 4 + 2] = st[o + 13];
-      C[i * 4 + 3] = age < 0 ? 0 : st[o + 7] * Math.min(1, t * 12) * (1 - t) * (1 - t);
-      SH[i * 2] = st[o + 8] * (1 - 0.5 * t);
-      SH[i * 2 + 1] = st[o + 9];
+      C[i * 4 + 3] = age < 0 ? 0 : st[o + 7] * Math.min(1, t * 12) * Math.min(1, (1 - t) * 2.5);
+      SH[i * 3] = st[o + 8] * (1 - 0.72 * t) * 0.62;
+      SH[i * 3 + 1] = st[o + 9] * (1 - t);
+      SH[i * 3 + 2] = t;
       i++;
     }
     this.mesh.count = this.n;
@@ -140,7 +148,7 @@ export class Rings {
       this.aCol.addUpdateRange(0, this.n * 4);
       this.aCol.needsUpdate = true;
       this.aShape.clearUpdateRanges();
-      this.aShape.addUpdateRange(0, this.n * 2);
+      this.aShape.addUpdateRange(0, this.n * 3);
       this.aShape.needsUpdate = true;
     }
   }

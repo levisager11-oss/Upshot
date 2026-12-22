@@ -4,8 +4,8 @@ import { L } from './lang';
 export const MENU = L({
   en: {
     tagline: 'Fire it. Fly it. Go far.',
-    play: 'Play',
-    shop: 'Shop',
+    play: 'Play!',
+    shop: 'Workshop',
     howto: 'How to',
     settings: 'Settings',
     missions: 'Missions',
@@ -20,11 +20,14 @@ export const MENU = L({
     orbitNote: 'The Sky Gate is open: fly through it into space!',
     stationNote: 'Next goal: the Orbit Station',
     stationDone: 'Orbit Station reached!',
+    issue: (n: string): string => `No. ${n}`,
+    here: 'You are here',
+    secret: 'Not seen yet',
   },
   de: {
     tagline: 'Zünden. Fliegen. Weit!',
-    play: 'Los',
-    shop: 'Shop',
+    play: 'Los!',
+    shop: 'Werkstatt',
     howto: 'Hilfe',
     settings: 'Optionen',
     missions: 'Missionen',
@@ -39,6 +42,9 @@ export const MENU = L({
     orbitNote: 'Das Himmelstor ist offen: flieg hindurch ins All!',
     stationNote: 'Nächstes Ziel: die Orbitalstation',
     stationDone: 'Orbitalstation erreicht!',
+    issue: (n: string): string => `Nr. ${n}`,
+    here: 'Hier bist du',
+    secret: 'Noch nie gesehen',
   },
 });
 
@@ -148,6 +154,8 @@ export const SETTINGS = L({
     qualities: { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High' },
     motion: 'Reduce motion',
     motionNote: 'Less bouncing and shaking.',
+    vibrate: 'Vibration',
+    vibrateNote: 'The phone buzzes when you bounce or crash.',
     saver: 'Battery saver',
     saverNote: 'Calmer 30 frames a second and less detail, for long games on a phone.',
     language: 'Language',
@@ -168,6 +176,8 @@ export const SETTINGS = L({
     qualities: { auto: 'Auto', low: 'Niedrig', medium: 'Mittel', high: 'Hoch' },
     motion: 'Weniger Bewegung',
     motionNote: 'Weniger Hüpfen und Wackeln.',
+    vibrate: 'Vibration',
+    vibrateNote: 'Das Handy vibriert bei Hüpfern und Bruchlandungen.',
     saver: 'Akkusparmodus',
     saverNote: 'Ruhigere 30 Bilder pro Sekunde und weniger Details, für lange Runden am Handy.',
     language: 'Sprache',
@@ -227,11 +237,11 @@ export const HOWTO = L({
     },
     shop: {
       title: 'Upgrade',
-      text: 'Spend your coins in the shop, then fly farther. The Spaceport is 10 km away.',
+      text: 'Spend your coins in the workshop, then fly farther. The Spaceport is 10 km away.',
     },
     missions: {
       title: 'Missions',
-      text: 'Every area has missions. Finish them for coins, and fit parts in the workshop to try new tricks.',
+      text: 'Every area has missions. Finish them for coins, and fit parts to try new tricks.',
     },
     orbit: {
       title: 'Into orbit',
@@ -283,7 +293,7 @@ export const HOWTO = L({
     },
     shop: {
       title: 'Aufrüsten',
-      text: 'Gib deine Münzen im Shop aus und flieg weiter. Der Raumhafen ist 10 km weit weg.',
+      text: 'Gib deine Münzen in der Werkstatt aus und flieg weiter. Der Raumhafen ist 10 km weit weg.',
     },
     missions: {
       title: 'Missionen',

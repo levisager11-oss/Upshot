@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import type { World } from '../../../core/contracts';
 import { smoothstep } from '../../../core/math';
-import { toon, water } from '../../style';
+import { SURF, toon, water, type Surf } from '../../style';
 import type { Kit } from './kit';
 
 /** Depth of the bed under water at the play plane. */
@@ -71,6 +71,8 @@ export interface GroundStyle {
   shape(x: number, z: number, base: number): number;
   /** Vertex colour of the ground; n is the surface normal. */
   paint(x: number, z: number, y: number, n: THREE.Vector3, out: THREE.Color): void;
+  /** What the ground is made of there (style/tiles.ts); one answer per triangle. */
+  surf?(x: number, z: number, y: number, n: THREE.Vector3): Surf;
   /** Extra rows (z) for crisp colour edges (roads, banks). */
   rows?: number[];
   /** Column spacing in x (default 6 m). */
@@ -100,6 +102,7 @@ export function buildGround(kit: Kit, style: GroundStyle): void {
   const pos = new Float32Array(nx * nz * 3);
   const nor = new Float32Array(nx * nz * 3);
   const colr = new Float32Array(nx * nz * 3);
+  const srf = new Float32Array(nx * nz);
   const c = new THREE.Color();
   const e = 1.5;
   for (let i = 0; i < nx; i++) {
@@ -120,6 +123,7 @@ export function buildGround(kit: Kit, style: GroundStyle): void {
       nor[k + 1] = nrm.y;
       nor[k + 2] = nrm.z;
       style.paint(x, z, y, nrm, c);
+      if (style.surf) srf[i * nz + j] = SURF[style.surf(x, z, y, nrm)];
       colr[k] = c.r;
       colr[k + 1] = c.g;
       colr[k + 2] = c.b;
@@ -138,10 +142,12 @@ export function buildGround(kit: Kit, style: GroundStyle): void {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+  geo.setAttribute('surf', new THREE.BufferAttribute(srf, 1));
   geo.setIndex(index);
   geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, toon({ rim: 0.35 }));
+  const mesh = new THREE.Mesh(geo, toon({ rim: 0.35, land: true }));
   mesh.name = 'ground';
+  mesh.renderOrder = 1; // After what stands on it.
   kit.group.add(mesh);
 
   // Skirts: a curtain hanging under both chunk ends, so a neighbour with other heights never
@@ -157,10 +163,10 @@ export function buildGround(kit: Kit, style: GroundStyle): void {
       const z1 = pos[k1 + 2]!;
       c.setRGB(colr[k0]!, colr[k0 + 1]!, colr[k0 + 2]!).multiplyScalar(0.8);
       // Both windings, so it shows from either side.
-      kit.solid.tri(x, y0, z0, x, y1, z1, x, y0 - 40, z0, 0, 1, 0, c);
-      kit.solid.tri(x, y1, z1, x, y1 - 40, z1, x, y0 - 40, z0, 0, 1, 0, c);
-      kit.solid.tri(x, y0, z0, x, y0 - 40, z0, x, y1, z1, 0, 1, 0, c);
-      kit.solid.tri(x, y1, z1, x, y0 - 40, z0, x, y1 - 40, z1, 0, 1, 0, c);
+      kit.far.tri(x, y0, z0, x, y1, z1, x, y0 - 40, z0, 0, 1, 0, c);
+      kit.far.tri(x, y1, z1, x, y1 - 40, z1, x, y0 - 40, z0, 0, 1, 0, c);
+      kit.far.tri(x, y0, z0, x, y0 - 40, z0, x, y1, z1, 0, 1, 0, c);
+      kit.far.tri(x, y1, z1, x, y0 - 40, z0, x, y1 - 40, z1, 0, 1, 0, c);
     }
   }
 }
@@ -210,6 +216,7 @@ export function buildWater(kit: Kit, areas: WaterArea[], paint: (x: number, z: n
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, water());
   mesh.name = 'water';
+  mesh.renderOrder = 2;
   kit.group.add(mesh);
 }
 

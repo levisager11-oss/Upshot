@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toon } from './materials';
+import { SURF, type Surf } from './tiles';
 
 export type Hex = number;
 const tmp = new THREE.Color();
@@ -102,6 +103,16 @@ export function paintWhere<T extends THREE.BufferGeometry>(geo: T, color: Hex, w
   return geo;
 }
 
+/**
+ * Says what a part is made of (see tiles.ts): the material paints its brush strokes from this.
+ * `vary` 0..1 shifts the pattern, so that two planks side by side are not twins.
+ */
+export function surf<T extends THREE.BufferGeometry>(geo: T, kind: Surf, vary = 0): T {
+  const a = new Float32Array(geo.getAttribute('position').count).fill(SURF[kind] + Math.min(0.98, Math.max(0, vary)));
+  geo.setAttribute('surf', new THREE.BufferAttribute(a, 1));
+  return geo;
+}
+
 export interface Placement {
   at?: [number, number, number];
   /** Euler angles in radians, applied in XYZ order. */
@@ -126,16 +137,17 @@ export function place<T extends THREE.BufferGeometry>(geo: T, p: Placement): T {
 }
 
 /**
- * Joins parts into one geometry (position, normal, colour). Parts without colour become white.
+ * Joins parts into one geometry (position, normal, colour, surface). Parts without colour become white.
  * The inputs are disposed.
  */
 export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const ready = parts.map((part) => {
     const g = part.index ? part.toNonIndexed() : part;
     if (g !== part) part.dispose();
-    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'color') g.deleteAttribute(name);
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'color' && name !== 'surf') g.deleteAttribute(name);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     if (!g.getAttribute('color')) paint(g, 0xffffff);
+    if (!g.getAttribute('surf')) surf(g, 'plain');
     g.morphAttributes = {};
     return g;
   });
@@ -163,7 +175,55 @@ export function toonMesh(geo: THREE.BufferGeometry, material: THREE.Material = t
 
 /** A box with rounded edges. `r` is the edge radius; keep it at least 8% of the smallest side. */
 export function roundedBox(w: number, h: number, d: number, r: number, segments = 2): THREE.BufferGeometry {
+  if (segments < 2) return chamferBox(w, h, d, r);
   return new RoundedBoxGeometry(w, h, d, segments, Math.min(r, Math.min(w, h, d) / 2 - 1e-4));
+}
+
+/**
+ * A box with its edges cut off, 44 triangles: the faces are flat and the light runs softly round
+ * the cut edges, which looks like a rounded box from any distance scenery is seen at.
+ */
+export function chamferBox(w: number, h: number, d: number, r: number): THREE.BufferGeometry {
+  r = Math.min(r, Math.min(w, h, d) / 2 - 1e-4) * 0.8;
+  const H = [w / 2, h / 2, d / 2];
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const idx: number[] = [];
+  // Every corner of the box is three points, one on each face: point(axis, corner signs).
+  const id = (axis: number, sx: number, sy: number, sz: number): number => axis * 8 + (sx > 0 ? 4 : 0) + (sy > 0 ? 2 : 0) + (sz > 0 ? 1 : 0);
+  for (let axis = 0; axis < 3; axis++) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const sign = [sx, sy, sz];
+    for (let k = 0; k < 3; k++) {
+      pos.push(sign[k]! * (H[k]! - (k === axis ? 0 : r)));
+      nor.push(k === axis ? sign[k]! : 0);
+    }
+  }
+  /** Adds a polygon, turned so that it faces away from the middle. */
+  const poly = (...v: number[]): void => {
+    const p = (i: number): THREE.Vector3 => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    const [a, b, c] = [p(v[0]!), p(v[1]!), p(v[2]!)];
+    const out = b.clone().sub(a).cross(c.clone().sub(a)).dot(a.clone().add(b).add(c)) > 0;
+    const o = out ? v : [...v].reverse();
+    for (let i = 1; i < o.length - 1; i++) idx.push(o[0]!, o[i]!, o[i + 1]!);
+  };
+  const S = [-1, 1];
+  for (const s of S) {
+    poly(id(0, s, -1, -1), id(0, s, 1, -1), id(0, s, 1, 1), id(0, s, -1, 1));
+    poly(id(1, -1, s, -1), id(1, 1, s, -1), id(1, 1, s, 1), id(1, -1, s, 1));
+    poly(id(2, -1, -1, s), id(2, 1, -1, s), id(2, 1, 1, s), id(2, -1, 1, s));
+    for (const t of S) {
+      poly(id(0, s, t, -1), id(0, s, t, 1), id(1, s, t, 1), id(1, s, t, -1));
+      poly(id(0, s, -1, t), id(0, s, 1, t), id(2, s, 1, t), id(2, s, -1, t));
+      poly(id(1, -1, s, t), id(1, 1, s, t), id(2, 1, s, t), id(2, -1, s, t));
+      for (const u of S) poly(id(0, s, t, u), id(1, s, t, u), id(2, s, t, u));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setIndex(idx);
+  return g;
 }
 
 /**

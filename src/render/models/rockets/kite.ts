@@ -9,7 +9,7 @@ import type { Levels } from '../../../core/types';
 import type { RocketModel } from '../../contracts';
 import { ACCENT, BODY_PAINT, ball, lathe, place, shade, slab, tube, type Hex } from '../../style';
 import { tiersOf } from './common';
-import { type Hot, Parts, bell, finish, pillLow, seam, tank } from './parts';
+import { type Hot, Parts, bell, finish, pillLow, seam, tank, cockpit, patch, plaster, racingNumber, bolt, badge } from './parts';
 
 type V3 = [number, number, number];
 
@@ -22,15 +22,13 @@ export function buildKite(levels: Levels): RocketModel {
   const p = new Parts();
 
   /* ── Fuselage: a tapering tail boom, a fat little pod and a red nose ── */
-  p.lit(lathe(PROFILE.slice(0, 4), 16), shade(paint.main, -0.06));
-  p.lit(lathe(PROFILE.slice(3, 6), 16), paint.main);
-  p.lit(lathe(PROFILE.slice(5), 16), t.hull >= 4 ? ACCENT.metal : paint.trim);
+  p.lit(lathe(PROFILE.slice(0, 4), 32), shade(paint.main, -0.06));
+  p.lit(lathe(PROFILE.slice(3, 6), 32), paint.main);
+  p.lit(lathe(PROFILE.slice(5), 32), t.hull >= 4 ? ACCENT.metal : paint.trim);
   seam(p, 0.95, 0.275, paint.second, 0.03);
   seam(p, -0.5, 0.215, paint.trim, 0.03);
-  // The bubble canopy with a cream frame.
-  p.lit(place(ball(0.25, 12, 8), { scale: [1.5, 0.78, 0.82], at: [0.62, 0.2, 0] }), ACCENT.glass, 0.3);
-  p.lit(place(tube(0.03, 0.03, 0.62, 6), { rot: [0, 0, -0.08], at: [0.6, 0.39, 0] }), paint.second);
-  p.lit(place(ball(0.06, 6, 4), { scale: [1, 0.5, 1], at: [0.48, 0.38, 0.1] }), 0xffffff, 0);
+  // An open cockpit in front of the wing.
+  cockpit(p, 0.7, 0.265, 0.22, paint.main, 0xa8623a);
 
   /* ── Wings: fabric bays over a spar and ribs, tilted up (dihedral) ── */
   const span = 1.55 + t.wings * 0.12;
@@ -68,7 +66,21 @@ export function buildKite(levels: Levels): RocketModel {
     }
     const sparLen = Math.hypot(span + 0.06, le(span) - le(0));
     local.push([place(pillLow(0.055, sparLen, 8), { rot: [0, 0, Math.atan2(span, le(span) - le(0))], at: [(le(0) + le(span)) / 2 - 0.01, span / 2 + 0.02, 0] }), paint.trim]);
-    for (const [g, c] of local) p.lit(place(g, { rot: wingRot(side), at: [0, rootY, side * 0.06] }), c);
+    for (const [g, c] of local) p.lit(place(g, { rot: wingRot(side), at: [0, rootY, side * 0.06] }), c, undefined, 'cloth');
+    // Sewn-on patches with big stitches, one on each wing.
+    {
+      const s0 = span * (side > 0 ? 0.68 : 0.42);
+      const x0 = (le(s0) + te(s0)) / 2 + 0.05;
+      const w = 0.17;
+      const sew: [THREE.BufferGeometry, Hex][] = [[place(slab([[-w, -w * 0.8], [w, -w * 0.9], [w * 0.9, w * 0.8], [-w * 0.95, w * 0.85]], 0.08, 0.01), { at: [x0, s0, 0] }), side > 0 ? 0x4fb2ff : paint.trim]];
+      for (let i = 0; i < 12; i++) {
+        const e = i % 4;
+        const f = (Math.floor(i / 4) - 1) * w * 0.62;
+        const at: V3 = e === 0 ? [x0 + f, s0 + w * 0.82, 0] : e === 1 ? [x0 + f, s0 - w * 0.84, 0] : e === 2 ? [x0 + w * 0.95, s0 + f, 0] : [x0 - w * 0.97, s0 + f, 0];
+        sew.push([place(slab(e < 2 ? [[-0.009, -0.03], [0.009, -0.03], [0.009, 0.03], [-0.009, 0.03]] : [[-0.03, -0.009], [0.03, -0.009], [0.03, 0.009], [-0.03, 0.009]], 0.092, 0.004), { at }), 0xffffff]);
+      }
+      for (const [g, c] of sew) p.lit(place(g, { rot: wingRot(side), at: [0, rootY, side * 0.06] }), c, 0.05, 'cloth');
+    }
 
     // Upturned wingtips, then struts bracing the wing to the belly.
     if (t.wings >= 3) {
@@ -121,7 +133,7 @@ export function buildKite(levels: Levels): RocketModel {
   }
 
   /* ── Hull: nose cap, a wooden landing skid, bands ── */
-  if (t.hull >= 1) p.lit(lathe([[1.27, 0.15], [1.36, 0.1], [1.42, 0.04], [1.44, 0]], 12), ACCENT.metal);
+  if (t.hull >= 1) p.lit(lathe([[1.27, 0.15], [1.36, 0.1], [1.42, 0.04], [1.44, 0]], 22), ACCENT.metal);
   if (t.hull >= 2) {
     p.lit(place(slab([[-0.45, 0], [0.6, 0], [0.82, 0.08], [0.78, 0.13], [0.6, 0.08], [-0.45, 0.08]], 0.11, 0.035), { at: [0.1, -0.44, 0] }), ACCENT.wood);
     for (const x of [-0.2, 0.45]) p.lit(place(tube(0.04, 0.04, 0.2, 6), { rot: [0, 0, Math.PI / 2], at: [x, -0.33, 0] }), ACCENT.woodDark);
@@ -142,5 +154,15 @@ export function buildKite(levels: Levels): RocketModel {
     }
   }
 
-  return finish(p, { name: 'kite', length: 3, nozzle: [-1.2 - bellL, 0, 0], hot, haloSize: bellR * 6 });
+  /* ── Marks: a number on the pod, a patch on the boom, a propeller that only helps when the engine sulks ── */
+  for (const side of [1, -1]) {
+    badge(p, 0.28, side * Math.PI / 2, 0.265, 0.13, paint.second, paint.trim);
+    racingNumber(p, '3', 0.28, side * Math.PI / 2, 0.288, 0.16, 0x2b3050);
+    for (const x of [-0.72, -0.34, 0.92]) bolt(p, x, side * 1.2, x > 0 ? 0.28 : 0.2 + (x + 0.72) * 0.05, 0.026);
+  }
+  patch(p, -0.62, 1.1, 0.2, 0.2, 1.0, ACCENT.metal, ACCENT.metalDark);
+  plaster(p, 1.12, 1.35, 0.215, 0.07, 0.4);
+  p.lit(place(ball(0.05, 10, 7), { at: [1.46, 0, 0] }), paint.second);
+
+  return finish(p, { name: 'kite', pilot: { kind: 'duck', at: [0.69, 0.275, 0], scarf: 0xf2583e, scale: 0.92 }, length: 3, nozzle: [-1.2 - bellL, 0, 0], hot, haloSize: bellR * 6 });
 }

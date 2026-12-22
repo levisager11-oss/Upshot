@@ -6,11 +6,12 @@
  * Nose along +x, about 3 m long, centred on its middle. Everything that shares the house
  * material is merged into one mesh; only glowing parts are separate (see parts.ts).
  */
+import * as THREE from 'three';
 import type { Levels } from '../../../core/types';
 import type { RocketModel } from '../../contracts';
-import { ACCENT, BODY_PAINT, lathe, place, shade, slab, softSlab } from '../../style';
+import { ACCENT, BODY_PAINT, ball, lathe, place, shade, slab, softSlab } from '../../style';
 import { tiersOf } from './common';
-import { type Hot, Parts, TAU, bell, finish, porthole, pillLow, rivets, seam, tank } from './parts';
+import { type Hot, Parts, TAU, bell, finish, porthole, pillLow, rivets, seam, tank, badge, bolt, cockpit, dent, patch, plaster, racingNumber, weld } from './parts';
 
 const R = 0.5; // body radius
 
@@ -20,21 +21,22 @@ export function buildTinCan(levels: Levels): RocketModel {
   const p = new Parts();
 
   /* ── Body: tail skirt, tin can, band, shoulder and nose ── */
-  p.lit(lathe([[-1.38, 0.36], [-1.3, 0.44], [-1.16, R], [-1.06, R]], 18), shade(paint.main, -0.18));
-  p.lit(lathe([[-1.06, R], [-0.3, R]], 18), paint.main);
-  p.lit(lathe([[-0.3, R + 0.012], [0.02, R + 0.012]], 18), paint.second);
-  p.lit(lathe([[0.02, R], [0.56, R], [0.7, 0.485]], 18), paint.main);
+  p.lit(lathe([[-1.38, 0.36], [-1.3, 0.44], [-1.16, R], [-1.06, R]], 32), shade(paint.main, -0.18));
+  p.lit(lathe([[-1.06, R], [-0.3, R]], 32), paint.main);
+  p.lit(lathe([[-0.3, R + 0.012], [0.02, R + 0.012]], 32), paint.second);
+  p.lit(lathe([[0.02, R], [0.56, R], [0.7, 0.485]], 32), paint.main);
   const noseColor = t.hull >= 4 ? ACCENT.metal : paint.second;
-  p.lit(lathe([[0.7, 0.485], [0.92, 0.42], [1.14, 0.31], [1.32, 0.18], [1.43, 0.08], [1.47, 0]], 18), noseColor);
+  p.lit(lathe([[0.7, 0.485], [0.92, 0.42], [1.14, 0.31], [1.32, 0.18], [1.43, 0.08], [1.47, 0]], 32), noseColor);
   // Rolled seams of the can, rivets along the band.
   for (const x of [-1.06, 0.6]) seam(p, x, R + 0.012, paint.trim, 0.035, 18);
-  rivets(p, -0.14, R + 0.02, 8, paint.trim);
+  rivets(p, -0.265, R + 0.016, 14, ACCENT.metal, 0.024);
+  rivets(p, -0.015, R + 0.016, 14, ACCENT.metal, 0.024);
 
   /* ── Portholes on both sides ── */
-  for (const side of [1, -1]) porthole(p, 0.3, 0.06, side * (R - 0.02), side, 0.155, paint.trim);
+  for (const side of [1, -1]) porthole(p, 0.34, 0.04, side * (R - 0.02), side, 0.145, paint.trim);
 
   /* ── Hull upgrades: nose cap, belly skid, ribs ── */
-  if (t.hull >= 1) p.lit(lathe([[1.24, 0.25], [1.34, 0.17], [1.44, 0.09], [1.5, 0.02], [1.51, 0]], 14), ACCENT.metal);
+  if (t.hull >= 1) p.lit(lathe([[1.24, 0.25], [1.34, 0.17], [1.44, 0.09], [1.5, 0.02], [1.51, 0]], 28), ACCENT.metal);
   if (t.hull >= 2) {
     p.lit(place(slab([[-0.75, 0], [0.6, 0], [0.72, 0.06], [0.6, 0.1], [-0.75, 0.1]], 0.3, 0.035), { rot: [0, 0, 0], at: [-0.25, -R - 0.1, 0] }), ACCENT.metal);
     for (const x of [-0.8, 0.3]) p.lit(place(slab([[-0.05, 0], [0.05, 0], [0.05, 0.12], [-0.05, 0.12]], 0.2, 0.03), { at: [x, -R - 0.04, 0] }), ACCENT.metalDark);
@@ -98,5 +100,20 @@ export function buildTinCan(levels: Levels): RocketModel {
   }
   if (t.engine >= 4) hot.push(bell(p, -1.3, 0.48, 0, bellR * 0.5, bellL * 0.5, rim));
 
-  return finish(p, { name: 'tincan', length: 3, nozzle: [-1.38 - bellL, 0, 0], hot, haloSize: bellR * 5.8 });
+  /* ── A tin with a past: welds, a patch, a dent, a plaster, its number, a wobbly aerial ── */
+  for (const side of [1, -1]) {
+    badge(p, -0.68, side * Math.PI / 2, R - 0.01, 0.2, paint.second, paint.trim);
+    racingNumber(p, '7', -0.68, side * Math.PI / 2, R + 0.012, 0.25, 0x2b3050);
+    dent(p, 0.05 + side * 0.02, side * 2.05, R, 0.09, side > 0 ? paint.main : paint.main);
+    for (const x of [-0.98, -0.38, 0.08, 0.62]) bolt(p, x, side * 0.95, R);
+  }
+  weld(p, 0.7, 0.49, ACCENT.metalDark, 30, 0.026);
+  patch(p, -0.88, 0.62, R, 0.26, 0.62, 0xffa35e);
+  patch(p, -0.62, -0.7, R, 0.3, 0.5, ACCENT.metal, ACCENT.metalDark);
+  plaster(p, 0.98, 1.25, 0.4, 0.1, 0.7);
+  p.lit(place(new THREE.CylinderGeometry(0.012, 0.016, 0.42, 6), { rot: [0, 0, 0.4], at: [-0.33, R + 0.18, 0.1] }), ACCENT.metalDark);
+  p.lit(place(ball(0.05, 10, 7), { at: [-0.41, R + 0.38, 0.1] }), paint.main);
+  cockpit(p, 0.36, R - 0.015, 0.25, paint.main, 0xa8623a);
+
+  return finish(p, { name: 'tincan', pilot: { kind: 'hamster', at: [0.35, R, 0], scarf: 0x2f9fe8 }, length: 3, nozzle: [-1.38 - bellL, 0, 0], hot, haloSize: bellR * 5.8 });
 }

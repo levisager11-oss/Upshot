@@ -7,6 +7,7 @@ import type { World } from '../core/contracts';
 import { createRng, hash2 } from '../core/math';
 import type { FrameInfo, RenderCore, SceneryProvider } from './contracts';
 import { SCENERY } from './scenery';
+import { createCastStrip, type CastStrip } from './style';
 
 export const CHUNK_LENGTH = 240;
 /** How far behind the rocket chunks are kept. */
@@ -30,10 +31,15 @@ export interface ChunkView {
 
 export function createChunkView(core: RenderCore, world: World): ChunkView {
   const chunks = new Map<number, Chunk>();
+  let strip: CastStrip | null = null;
+  let stripFine = false;
   const drop = (chunk: Chunk): void => {
     core.scene.remove(chunk.object);
     chunk.provider.dispose(chunk.object);
-    if (chunks.get(chunk.index) === chunk) chunks.delete(chunk.index);
+    if (chunks.get(chunk.index) === chunk) {
+      chunks.delete(chunk.index);
+      strip?.remove(chunk.index);
+    }
   };
   /** Builds chunk `index`, then takes away the stale chunk it replaces (if any). */
   const build = (index: number): void => {
@@ -47,6 +53,15 @@ export function createChunkView(core: RenderCore, world: World): ChunkView {
     core.scene.add(object);
     const old = chunks.get(index);
     chunks.set(index, { index, object, provider, stale: false });
+    // The shadows it casts are drawn once, now.
+    const fine = core.quality.params.level === 'high';
+    if (!strip || stripFine !== fine) {
+      strip?.dispose();
+      strip = createCastStrip(core.renderer, fine);
+      stripFine = fine;
+      for (const c of chunks.values()) if (c.index !== index) strip.add(c.index, c.object);
+    }
+    strip.add(index, object);
     if (old) drop(old);
   };
   const ready = (index: number): boolean => chunks.get(index)?.stale === false;

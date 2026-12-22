@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import type { World } from '../../../core/contracts';
+import { SURF, type Surf } from '../../style';
 import { pal as colorAt } from './pal';
 
 export type Key = 'ground' | 'groundDark' | 'groundAccent' | 'water' | 'waterDeep' | 'foam' | 'far' | 'mid' | 'near' | 'propA' | 'propB' | 'lamp' | 'plant' | 'wood';
@@ -19,8 +20,10 @@ export interface PartSpec {
   paint: Paint;
   /** -1..1: darker or lighter than the paint. */
   shade?: number;
-  /** Strength of the lit-from-above paint job (default 0.16). */
+  /** Strength of the lit-from-above paint job (default 0.1). */
   lit?: number;
+  /** What it is made of (style/tiles.ts): the brush strokes painted over the colour. */
+  surf?: Surf;
   /** Extra shade per vertex (in the part's own coordinates). */
   vshade?: (p: THREE.Vector3, n: THREE.Vector3) => number;
 }
@@ -32,6 +35,7 @@ interface Part {
   paint: Paint;
   shade: number;
   lit: number;
+  surf: number;
 }
 
 const pv = new THREE.Vector3();
@@ -60,7 +64,7 @@ export class Proto {
       for (let i = 0; i < pos.length; i += 3) r = Math.max(r, Math.hypot(pos[i]!, pos[i + 1]!, pos[i + 2]!));
       if (g !== s.geo) g.dispose();
       s.geo.dispose();
-      return { pos, nor, vshade, paint: s.paint, shade: s.shade ?? 0, lit: s.lit ?? 0.16 };
+      return { pos, nor, vshade, paint: s.paint, shade: s.shade ?? 0, lit: s.lit ?? 0.1, surf: SURF[s.surf ?? 'plain'] };
     });
     this.vertices = this.parts.reduce((n, p) => n + p.pos.length / 3, 0);
     this.radius = r;
@@ -150,9 +154,12 @@ export class Batch {
     const pos = new Float32Array(this.verts * 3);
     const nor = new Float32Array(this.verts * 3);
     const col = new Float32Array(this.verts * 3);
+    const srf = new Float32Array(this.verts);
     let o = 0;
     for (const it of this.items) {
       const e = it.m.elements;
+      // Every copy lies elsewhere in the brush pattern, so no two barns are twins.
+      const vary = Math.abs((e[12]! * 0.137 + e[14]! * 0.071) % 0.98);
       nmat.getNormalMatrix(it.m);
       const n = nmat.elements;
       for (const part of it.proto.parts) {
@@ -166,6 +173,7 @@ export class Batch {
           const x = p[i3]!;
           const y = p[i3 + 1]!;
           const z = p[i3 + 2]!;
+          srf[o / 3] = part.surf + vary;
           pos[o] = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!;
           pos[o + 1] = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
           pos[o + 2] = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!;
@@ -202,6 +210,7 @@ export class Batch {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('surf', new THREE.BufferAttribute(srf, 1));
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const it of this.items) {
       const e = it.m.elements;

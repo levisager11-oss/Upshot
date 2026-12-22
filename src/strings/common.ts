@@ -9,6 +9,12 @@ export const REGION_NAMES: Record<RegionId, string> = L({
   de: { meadows: 'Wiesen', coast: 'Küste', desert: 'Wüstenschluchten', mountains: 'Schneeberge', city: 'Nachtstadt', spaceport: 'Raumhafen' },
 });
 
+/** The same in one word, for small panels. */
+export const REGION_SHORT: Record<RegionId, string> = L({
+  en: { meadows: 'Meadows', coast: 'Coast', desert: 'Desert', mountains: 'Snow', city: 'City', spaceport: 'Port' },
+  de: { meadows: 'Wiesen', coast: 'Küste', desert: 'Wüste', mountains: 'Berge', city: 'Stadt', spaceport: 'Hafen' },
+});
+
 /** The areas with a mission list: the regions, and Orbit. */
 export const AREA_NAMES: Record<AreaId, string> = { ...REGION_NAMES, orbit: L({ en: 'Orbit', de: 'Orbit' }) };
 

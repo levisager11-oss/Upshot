@@ -1,20 +1,19 @@
-/** The shop's drawings: an icon per upgrade track and a side view per rocket body. Inline SVG. */
-import type { BodyId, PartId, TrackId } from '../../core/types';
-import { BODY_PAINT } from '../../render/style/palette';
+/** The shop's drawings: an icon per upgrade track and per part. Inline SVG. */
+import type { PartId, TrackId } from '../../core/types';
 
 const O = 'stroke="#0a0e2e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
 const icon = (body: string): string => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 
-/** Background of each track's icon tile, and a stronger shade for its accents. */
-export const TRACK_COLORS: Record<TrackId, { tile: string; ink: string }> = {
-  catapult: { tile: '#ffd59a', ink: '#c9772e' },
-  engine: { tile: '#ffb59a', ink: '#e2542f' },
-  tank: { tile: '#ffc7bd', ink: '#e8463a' },
-  wings: { tile: '#c4f1ff', ink: '#2f9fcf' },
-  fins: { tile: '#ddd2ff', ink: '#7a5ce0' },
-  hull: { tile: '#c4f2e3', ink: '#2e9e83' },
-  magnet: { tile: '#ffd1de', ink: '#d93c66' },
-  value: { tile: '#fff0a0', ink: '#d08a10' },
+/** Background of each track's icon tile. */
+export const TRACK_COLORS: Record<TrackId, string> = {
+  catapult: '#ffd59a',
+  engine: '#ffb59a',
+  tank: '#ffc7bd',
+  wings: '#c4f1ff',
+  fins: '#ddd2ff',
+  hull: '#c4f2e3',
+  magnet: '#ffd1de',
+  value: '#fff0a0',
 };
 
 export const TRACK_ICONS: Record<TrackId, string> = {
@@ -53,90 +52,19 @@ export const TRACK_ICONS: Record<TrackId, string> = {
   ),
 };
 
-const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
-const S = 'stroke="#0a0e2e" stroke-width="2.4" stroke-linejoin="round"';
-
-function bodyArt(id: BodyId): string {
-  const p = BODY_PAINT[id];
-  const main = hex(p.main);
-  const second = hex(p.second);
-  const trim = hex(p.trim);
-  const flame = `<path class="bx-flame" d="M14 30c-6-6-12-4-13 0 1 4 7 6 13 0z" fill="#ffb23c"/>`;
-  switch (id) {
-    case 'tincan':
-      return (
-        flame +
-        `<path d="M30 17L20 4c-2-2-6-1-5 2l5 11z" fill="${main}" ${S}/><path d="M30 43L20 56c-2 2-6 1-5-2l5-11z" fill="${main}" ${S}/>` +
-        `<rect x="12" y="22" width="10" height="16" rx="3" fill="#c9d3e6" ${S}/>` +
-        `<rect x="20" y="16" width="66" height="28" rx="9" fill="${main}" ${S}/><rect x="42" y="16" width="9" height="28" fill="${second}" ${S}/>` +
-        `<path d="M84 16c14 0 25 8 28 14-3 6-14 14-28 14z" fill="${second}" ${S}/><circle cx="70" cy="30" r="6" fill="#8fe6ff" stroke="${trim}" stroke-width="3"/>`
-      );
-    case 'kite':
-      return (
-        flame +
-        `<path d="M44 24L66 2c3-2 8 0 7 4L64 24z" fill="${main}" ${S}/><path d="M44 36L66 58c3 2 8 0 7-4L64 36z" fill="${main}" ${S}/>` +
-        `<rect x="14" y="24" width="8" height="12" rx="3" fill="#c9d3e6" ${S}/>` +
-        `<path d="M20 22h70c10 0 20 5 24 8-4 3-14 8-24 8H20z" fill="${second}" ${S}/><path d="M48 22h8v16h-8z" fill="${trim}" ${S}/>` +
-        `<path d="M22 22l-8-10 12 2 6 8z" fill="${main}" ${S}/><circle cx="84" cy="30" r="4" fill="#8fe6ff" ${S} stroke-width="2"/>`
-      );
-    case 'dart':
-      return (
-        flame +
-        `<path d="M24 25L14 15l16 2 6 8z" fill="${trim}" ${S}/><path d="M24 35L14 45l16-2 6-8z" fill="${trim}" ${S}/>` +
-        `<rect x="12" y="25" width="10" height="10" rx="2" fill="#c9d3e6" ${S}/>` +
-        `<path d="M18 23h62c14 0 28 4 38 7-10 3-24 7-38 7H18z" fill="${main}" ${S}/><path d="M60 23h7v14h-7z" fill="${second}" ${S}/><path d="M86 26l14 4-14 4z" fill="${second}"/>`
-      );
-    case 'pebble':
-      return (
-        flame +
-        `<path d="M30 18l-8-9c-2-2-6 0-4 3l4 9z" fill="${trim}" ${S}/><path d="M30 42l-8 9c-2 2-6 0-4-3l4-9z" fill="${trim}" ${S}/>` +
-        `<rect x="12" y="23" width="10" height="14" rx="3" fill="#c9d3e6" ${S}/>` +
-        `<ellipse cx="62" cy="30" rx="44" ry="22" fill="${main}" ${S}/><path d="M24 22c10 4 30 5 40 1" fill="none" stroke="${second}" stroke-width="5" stroke-linecap="round"/><circle cx="78" cy="30" r="7" fill="#8fe6ff" stroke="${second}" stroke-width="3"/>`
-      );
-    case 'anvil':
-      return (
-        flame +
-        `<rect x="8" y="17" width="14" height="11" rx="3" fill="#c9d3e6" ${S}/><rect x="8" y="32" width="14" height="11" rx="3" fill="#c9d3e6" ${S}/>` +
-        `<path d="M20 12h74l18 8v20l-18 8H20z" fill="${main}" ${S}/><path d="M20 12h74l18 8H20z" fill="${second}" ${S}/>` +
-        `<rect x="44" y="20" width="10" height="28" fill="${trim}" ${S}/><g fill="${second}"><circle cx="30" cy="40" r="2.2"/><circle cx="84" cy="40" r="2.2"/></g>`
-      );
-    case 'comet':
-      return (
-        flame +
-        `<path d="M26 26L10 12l22 6 8 8z" fill="${trim}" ${S}/><path d="M26 34L10 48l22-6 8-8z" fill="${trim}" ${S}/>` +
-        `<rect x="12" y="25" width="10" height="10" rx="3" fill="#c9d3e6" ${S}/>` +
-        `<path d="M18 24h56c18 0 32 3 42 6-10 3-24 6-42 6H18z" fill="${main}" ${S}/><path d="M40 24h26v12H40z" fill="${second}" ${S}/>` +
-        `<path d="M74 24c18 0 32 3 42 6-10 3-24 6-42 6z" fill="${second}" ${S}/><circle cx="84" cy="30" r="3.6" fill="#8fe6ff" ${S} stroke-width="2"/>`
-      );
-    case 'shuttle':
-      return (
-        flame +
-        `<path d="M30 30L52 8c3-2 8 0 7 4l-6 18z" fill="${second}" ${S}/><path d="M18 20l-6-12 14 4 8 10z" fill="${trim}" ${S}/>` +
-        `<rect x="12" y="24" width="10" height="13" rx="3" fill="#c9d3e6" ${S}/>` +
-        `<path d="M18 21h66c14 0 26 5 30 9-4 4-16 10-30 10H18z" fill="${main}" ${S}/><path d="M20 34h80c-4 3-10 6-16 6H20z" fill="${second}" ${S}/>` +
-        `<path d="M78 24h10l6 5H80z" fill="#8fe6ff" ${S} stroke-width="2"/><path d="M30 38L52 56c3 2 8 0 7-4l-6-16z" fill="${second}" ${S}/>`
-      );
-  }
-}
-
-/** A side view of a rocket body, nose to the right. */
-export function bodySvg(id: BodyId): string {
-  return `<svg viewBox="-2 0 124 60" aria-hidden="true">${bodyArt(id)}</svg>`;
-}
-
 /** Wrench for the Upgrades tab. */
 export const WRENCH = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 1-2-2zM14.5 6.5L17 4l3 3-2.5 2.5"/></svg>`;
 
 /** 2.0: a picture per part, and the colours of its tile. */
-export const PART_COLORS: Record<PartId, { tile: string; ink: string }> = {
-  booster: { tile: '#ffd0c4', ink: '#e2542f' },
-  chute: { tile: '#ffc7bd', ink: '#d93c3c' },
-  floats: { tile: '#fff0a0', ink: '#c9900e' },
-  sparetank: { tile: '#ffe0d0', ink: '#e8463a' },
-  afterburner: { tile: '#ffd59a', ink: '#e2742f' },
-  scoop: { tile: '#c4f1ff', ink: '#2f9fcf' },
-  solar: { tile: '#cfe0ff', ink: '#2f6fbf' },
-  shield: { tile: '#c4f2e3', ink: '#2e9e83' },
+export const PART_COLORS: Record<PartId, string> = {
+  booster: '#ffd0c4',
+  chute: '#ffc7bd',
+  floats: '#fff0a0',
+  sparetank: '#ffe0d0',
+  afterburner: '#ffd59a',
+  scoop: '#c4f1ff',
+  solar: '#cfe0ff',
+  shield: '#c4f2e3',
 };
 
 export const PART_ICONS: Record<PartId, string> = {

@@ -1,30 +1,31 @@
-/** Pictures for the how-to cards, drawn as inline SVG. */
+/** Pictures for the how-to cards, drawn as inline SVG round the rocket's own picture. */
+import { rocketPic, starPoints } from '../kit/comic';
+
 const O = 'stroke="#0a0e2e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 
+/** The first rocket (the picture taken in the game), nose to the right, with a drawn flame. */
 const ROCKET = (x: number, y: number, rot: number, s = 1, flame = true): string =>
   `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">` +
-  (flame ? `<path class="ht-flame" d="M-20 0c-10-8-20-6-24 0 4 6 14 8 24 0z" fill="#ffb23c"/><path d="M-20 0c-5-4-10-3-12 0 2 3 7 4 12 0z" fill="#fff6d0"/>` : '') +
-  `<path d="M-14-9l-8-9 12 2 6 7zM-14 9l-8 9 12-2 6-7z" fill="#f2583e" ${O} stroke-width="2.4"/>` +
-  `<rect x="-20" y="-10" width="34" height="20" rx="6" fill="#f2583e" ${O} stroke-width="2.4"/><path d="M12-10c10 0 16 6 18 10-2 4-8 10-18 10z" fill="#fff3dd" ${O} stroke-width="2.4"/>` +
-  `<rect x="-8" y="-10" width="6" height="20" fill="#fff3dd"/><circle cx="6" cy="0" r="3.6" fill="#8fe6ff" stroke="#ffc533" stroke-width="2"/></g>`;
+  (flame ? `<g class="ht-flame"><path d="M-26 2c-6-9-14-9-20-14 0 6-4 7-12 8 6 3 6 5 2 9 8-1 10 0 14 5 5-5 11-4 16-8z" fill="#ff8a2a" ${O} stroke-width="2.4"/><path d="M-26 2c-6-4-10-5-14-6 0 4-2 4-6 6 5 1 6 3 8 5 4-2 8-2 12-5z" fill="#fff3b0"/></g>` : '') +
+  `<image href="${rocketPic('tincan')}" x="-36" y="-26" width="76" height="48"/></g>`;
 
 const svg = (body: string): string => `<svg viewBox="0 0 240 150" aria-hidden="true">${body}</svg>`;
 
+const wedge = (r: number, d0: number, d1: number): string => {
+  const p = (d: number): string => `${(56 + r * Math.cos((d * Math.PI) / 180)).toFixed(1)} ${(142 - r * Math.sin((d * Math.PI) / 180)).toFixed(1)}`;
+  return `M56 142L${p(d0)}A${r} ${r} 0 0 0 ${p(d1)}Z`;
+};
+const TAP = (n: number, x: number, y: number, fill: string): string =>
+  `<g transform="translate(${x} ${y})"><g class="ht-tap ht-tap--${n}"><polygon points="${starPoints(11, 72, 0.14, n + 2)}" transform="scale(.27)" fill="${fill}" stroke="#0a0e2e" stroke-width="11" stroke-linejoin="round"/><text y="8.5" text-anchor="middle" class="ht-tap-num">${n}</text></g></g>`;
+
 export const ART_LAUNCH = svg(
-  // Power bar
-  `<rect x="18" y="26" width="204" height="30" rx="15" fill="#0d1238" ${O}/>` +
-  `<rect x="21" y="29" width="198" height="24" rx="12" fill="url(#htPow)"/>` +
-  `<defs><linearGradient id="htPow"><stop offset="0" stop-color="#7be07f"/><stop offset=".6" stop-color="#ffc533"/><stop offset="1" stop-color="#ff5a4a"/></linearGradient></defs>` +
-  `<rect x="160" y="22" width="22" height="38" rx="6" fill="none" stroke="#fff8ec" stroke-width="3" stroke-dasharray="4 4" class="ht-zone"/>` +
-  `<g class="ht-marker"><path d="M0 16l-9-14h18z" fill="#fff8ec" ${O} stroke-width="2.4"/><rect x="-2.5" y="18" width="5" height="44" rx="2.5" fill="#fff8ec" ${O} stroke-width="2"/></g>` +
-  // Angle dial
-  `<path d="M60 140a70 70 0 0 1 70-70" fill="none" stroke="#0d1238" stroke-width="16" stroke-linecap="round"/>` +
-  `<path d="M60 140a70 70 0 0 1 70-70" fill="none" stroke="#8fe6ff" stroke-width="9" stroke-linecap="round" opacity=".85"/>` +
-  `<path d="M84 92a50 50 0 0 1 14-12" fill="none" stroke="#fff8ec" stroke-width="13" stroke-linecap="round" opacity=".9" class="ht-zone"/>` +
-  `<g transform="translate(130 140)"><g class="ht-needle"><path d="M0 0L-58 0" stroke="#0a0e2e" stroke-width="9" stroke-linecap="round"/><path d="M0 0L-58 0" stroke="#ff7a4d" stroke-width="4.5" stroke-linecap="round"/></g><circle r="8" fill="#ffc533" ${O}/></g>` +
-  // Taps
-  `<g class="ht-tap ht-tap--1"><circle cx="200" cy="96" r="20" fill="#ffc533" ${O}/><text x="200" y="104" text-anchor="middle" class="ht-tap-num">1</text></g>` +
-  `<g class="ht-tap ht-tap--2"><circle cx="200" cy="134" r="0" fill="none"/><circle cx="160" cy="124" r="20" fill="#8fe6ff" ${O}/><text x="160" y="132" text-anchor="middle" class="ht-tap-num">2</text></g>`,
+  // The power bar and the protractor, as in the game.
+  `<g ${O}><rect x="16" y="24" width="208" height="32" rx="4" fill="#4cc4ff"/><path d="M68 24h52v32H68z" fill="#63d86c"/><path d="M120 24h52v32h-52z" fill="#ffd23f"/><path d="M172 24h48a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4h-48z" fill="#ff6a3d"/>` +
+  `<rect x="160" y="19" width="22" height="42" rx="3" fill="#fff6b8" class="ht-zone"/></g>` +
+  `<g class="ht-marker"><rect x="-5" y="10" width="10" height="48" rx="3" fill="#fffdf6" ${O}/></g>` +
+  `<path d="${wedge(86, 14, 76)}" fill="#7fd6ff" ${O}/><path d="${wedge(90, 40, 50)}" fill="#ffd83d" ${O} class="ht-zone"/><path d="${wedge(32, 14, 76)}" fill="#fff7e3" ${O}/>` +
+  `<g transform="translate(56 142)"><g class="ht-needle"><path d="M0-4L64-2V2L0 4z" fill="#f2452f" ${O} stroke-width="2.4"/><g transform="translate(78 0)">${ROCKET(0, 2, 0, 0.72, false)}</g></g><circle r="8" fill="#ffd83d" ${O}/></g>` +
+  TAP(1, 200, 84, '#ffd83d') + TAP(2, 170, 122, '#8fe6ff'),
 );
 
 export const ART_FLY = svg(
@@ -37,7 +38,7 @@ export const ART_FLY = svg(
 );
 
 export const ART_SKIP = svg(
-  `<path d="M0 112c20-8 40-8 60 0s40 8 60 0 40-8 60 0 40 8 60 0V150H0z" fill="#3aa7d8" ${O}/>` +
+  `<path d="M0 112c20-8 40-8 60 0s40 8 60 0 40-8 60 0 40 8 60 0V150H0z" fill="#2f9fe8" ${O}/>` +
   `<path d="M0 124c20-6 40-6 60 0s40 6 60 0 40-6 60 0 40 6 60 0" fill="none" stroke="#bff0ff" stroke-width="3" stroke-linecap="round" opacity=".8"/>` +
   `<path d="M8 64C40 92 60 108 70 108c14-24 34-24 48 0 10-16 24-16 34 0 7-9 16-9 22 0" fill="none" stroke="#fff8ec" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" class="ht-dash"/>` +
   `<g fill="#bff0ff" ${O} stroke-width="2"><path d="M62 106l-6-14 10 8 2-14 6 14 8-8-4 14z" class="ht-splash"/><path d="M112 106l-4-10 7 6 2-10 4 10 6-6-3 10z" class="ht-splash ht-splash--2"/><path d="M148 106l-3-7 5 4 2-7 3 7 4-4-2 7z" class="ht-splash ht-splash--3"/></g>` +

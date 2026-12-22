@@ -5,6 +5,7 @@ import { TRACK_BLURBS, TRACK_NAMES } from '../../strings/common';
 import { SHOP } from '../../strings/meta';
 import type { UiDeps } from '../contracts';
 import { formatCoins, h, pop } from '../kit/dom';
+import { starburst } from '../kit/comic';
 import { icons } from '../kit/icons';
 import { TRACK_COLORS, TRACK_ICONS } from './art';
 import { celebrate, type ShopFx } from './fx';
@@ -32,13 +33,13 @@ export function createUpgrades(deps: UiDeps, fx: ShopFx): { el: HTMLElement; but
     const next = h('b', { class: 'sh-eff-val' });
     const nextBox = h('span', { class: 'sh-eff sh-eff--next' }, h('small', null, SHOP.next), next);
     const priceNum = h('span', { class: 'sh-price-num' });
-    const price = h('button', { class: 'u-btn sh-price', type: 'button' });
-    price.insertAdjacentHTML('beforeend', icons.coin);
-    price.append(priceNum);
+    const price = h('button', { class: 'u-burst sh-price', type: 'button' });
+    price.innerHTML = starburst('var(--red)', 'var(--yellow)', 15, i * 7 + 3, 0.76);
+    price.append(h('span', { class: 'sh-price-in' }, h('i', { html: icons.coin }), priceNum));
     const ribbon = h('span', { class: 'u-ribbon sh-max-ribbon' }, SHOP.max);
     const el = h(
       'article',
-      { class: 'sh-card sh-up', style: `--tile:${c.tile};--ink:${c.ink};--i:${i}` },
+      { class: 'sh-card sh-up', style: `--tile:${c};--i:${i}` },
       h('span', { class: 'sh-up-icon', html: TRACK_ICONS[track] }),
       h('div', { class: 'sh-up-head' }, h('h3', { class: 'sh-name' }, TRACK_NAMES[track]), h('p', { class: 'sh-blurb' }, TRACK_BLURBS[track])),
       price,
@@ -81,7 +82,7 @@ export function createUpgrades(deps: UiDeps, fx: ShopFx): { el: HTMLElement; but
       card.next.textContent = max ? SHOP.maxed : deps.economy.trackEffect(card.track, level + 1, save.body).text;
       card.nextBox.classList.toggle('is-max', max);
       card.priceNum.textContent = max ? SHOP.max : formatCoins(cost);
-      card.price.classList.toggle('u-btn--gold', state === 'ok');
+      card.price.classList.toggle('is-ok', state === 'ok');
       card.price.classList.toggle('is-poor', state === 'poor');
       card.price.classList.toggle('is-max', max);
       card.price.setAttribute('aria-label', `${TRACK_NAMES[card.track]}: ${max ? SHOP.maxed : state === 'ok' ? SHOP.buyFor(formatCoins(cost)) : SHOP.tooDear(formatCoins(cost))}`);

@@ -1,14 +1,15 @@
-/** Pause: a tilted sticker over the frozen flight. Resume (also Esc/P), give up, settings, how to play, menu. */
+/** Pause: a panel over the frozen flight, with the pilot looking out of it. Resume (also Esc/P), give up, settings, how to play, menu. */
 import './pause.css';
 import { PAUSE } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
-import { button, h, pop, show } from '../kit/dom';
+import { picture, pilotPic } from '../kit/comic';
+import { button, formatDistance, h, pop, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 
 const FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/></svg>';
 
 export function createPause(deps: UiDeps): Screen {
-  const { bus, game } = deps;
+  const { bus, game, store } = deps;
 
   const resume = button(bus, PAUSE.resume, () => game.resume(), { class: 'u-btn--primary u-btn--big pz-resume', icon: icons.play, sound: 'confirm' });
   const settings = button(bus, '', () => bus.emit('ui:open', { panel: 'settings' }), { class: 'pz-round', icon: icons.settings, label: PAUSE.settings });
@@ -16,14 +17,16 @@ export function createPause(deps: UiDeps): Screen {
   const giveUp = button(bus, PAUSE.giveUp, () => game.endFlight(), { class: 'pz-give', icon: FLAG, sound: 'back' });
   const menu = button(bus, PAUSE.menu, () => game.openMenu(), { class: 'pz-menu', icon: icons.home, sound: 'back' });
 
-  const card = h('div', { class: 'pz-card u-sticker', role: 'dialog', 'aria-modal': 'true', 'aria-label': PAUSE.title },
-    h('div', { class: 'pz-badge', html: icons.pause }),
-    h('h2', { class: 'pz-title u-display u-display--sky' }, PAUSE.title),
+  const me = picture('', 'pz-me');
+  const where = h('p', { class: 'pz-where u-caption' });
+  const card = h('div', { class: 'pz-card u-paper', role: 'dialog', 'aria-modal': 'true', 'aria-label': PAUSE.title },
+    where,
+    h('div', { class: 'pz-head' }, me, h('h2', { class: 'pz-title u-pow u-pow--gold' }, PAUSE.title)),
     resume,
     h('div', { class: 'pz-row' }, settings, howto),
     h('div', { class: 'pz-row pz-row--end' }, giveUp, menu),
     h('p', { class: 'pz-keys' }, PAUSE.keys));
-  const el = h('div', { class: 'pz u-screen u-dim u-hidden', 'data-ui': '' }, card);
+  const el = h('div', { class: 'pz u-screen u-hidden', 'data-ui': '' }, card);
   deps.root.append(el);
 
   const set = (on: boolean): void => {
@@ -31,6 +34,10 @@ export function createPause(deps: UiDeps): Screen {
     if (!on) return;
     // Giving up only makes sense once the rocket is flying.
     giveUp.classList.toggle('u-hidden', game.phase !== 'flight');
+    me.src = pilotPic(store.get().body);
+    const at = game.flight()?.x ?? 0;
+    where.textContent = PAUSE.meanwhile(formatDistance(at));
+    show(where, game.phase === 'flight');
     pop(card, 'pz-in');
     if (deps.input.device !== 'touch') resume.focus({ preventScroll: true });
   };

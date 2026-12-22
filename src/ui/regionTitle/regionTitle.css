@@ -1,86 +1,32 @@
-/* Region titles: a title card that swings in where the flight leaves room.
+/* Region titles: a panel that swings in where the flight leaves room.
    Upright: under the hints, above the rocket, clear of the height gauge on the right.
    Sideways and desktop: just under the route strip, between the stats and the gauge. */
-.rt {
-  position: absolute; left: calc(var(--safe-l) + 12px); right: calc(var(--safe-r) + 64px); top: 40%;
-  display: flex; justify-content: center; pointer-events: none !important; --c: #7be07f; --edge: #0a0e2e;
-}
-@media (min-aspect-ratio: 1/1) {
-  .rt { left: 0; right: 0; top: calc(var(--safe-t) + 58px); }
-}
-@media (min-aspect-ratio: 1/1) and (min-height: 700px) {
-  .rt { top: calc(var(--safe-t) + 84px); }
-}
+.rt { position: absolute; left: calc(var(--safe-l) + 12px); right: calc(var(--safe-r) + 64px); top: 37%; display: flex; justify-content: center; pointer-events: none !important; --h: 84px; }
+@media (min-aspect-ratio: 1/1) { .rt { left: 0; right: 0; top: calc(var(--safe-t) + 58px); --h: 74px; } }
+@media (min-aspect-ratio: 1/1) and (min-height: 700px) { .rt { top: calc(var(--safe-t) + 96px); --h: 132px; } }
+@media (min-width: 1000px) and (min-height: 700px) { .rt { left: 250px; right: 120px; } }
+@media (max-height: 350px) { .rt { left: 0; right: 0; --h: 56px; top: calc(var(--safe-t) + 112px); } }
 
-.rt-card {
-  position: relative; display: flex; align-items: center; gap: 10px; max-width: 100%;
-  padding: 6px 16px 7px 6px; border-radius: 999px; overflow: visible;
-  background: linear-gradient(#2a3470, #1b2252); border: 3px solid var(--edge);
-  box-shadow: 0 5px 0 var(--edge), 0 12px 26px rgba(8, 10, 40, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.18), 0 0 0 5px color-mix(in srgb, var(--c) 45%, transparent);
-  transform: rotate(-1.5deg); will-change: transform, opacity;
-}
-/* A clipped layer for the shine, so the badge and ribbon may stick out. */
-.rt-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); pointer-events: none; }
-.rt-shine {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 22%; border-radius: 999px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent); transform: translateX(-120%) skewX(-20deg);
-}
-
-.rt-badge {
-  position: relative; flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--c); border: 3px solid var(--edge); box-shadow: 0 3px 0 var(--edge), inset 0 3px 0 rgba(255, 255, 255, 0.45);
-}
-.rt-art { display: none; width: 34px; height: 34px; }
-.rt-art.is-on { display: block; }
-.rt-art svg { width: 100%; height: 100%; display: block; }
-
-.rt-text { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.rt-name {
-  font-size: clamp(24px, 7.2vw, 34px); color: var(--c); white-space: nowrap; letter-spacing: 0.02em; line-height: 1.02;
-  padding: 0.04em 0 0.08em;
-}
-.rt-kicker {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 14px; padding: 2px 9px 1px; margin: -14px 0 1px -2px; transform: rotate(-4deg);
-  white-space: nowrap;
-}
+.rt-card { position: relative; max-width: 100%; height: var(--h); min-width: calc(var(--h) * 2.9); padding: 0 calc(var(--h) * 0.34); display: flex; align-items: flex-end; justify-content: center; transform: rotate(-1deg); will-change: transform, opacity; }
+/* The panel, cut at a slant like the ones in the strip. */
+.rt-view { position: absolute; inset: 0; border: 3px solid var(--edge); outline: 4px solid var(--paper); box-shadow: 5px 6px 0 5px rgba(10, 14, 46, 0.82), 0 0 0 7px var(--edge); overflow: hidden; background: var(--blue); }
+.rt-pic { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.rt-name { position: relative; font-size: calc(var(--h) * 0.56); white-space: nowrap; margin-bottom: -0.16em; transform: rotate(-3deg); color: var(--yellow); }
+.rt-kicker { position: absolute; left: -12px; top: -15px; font-size: 17px; white-space: nowrap; transform: rotate(-4deg); }
 .rt-kicker.u-hidden { display: none; }
-.rt-kicker__star { display: none; width: 15px; height: 15px; }
-.rt-kicker__star svg { width: 100%; height: 100%; display: block; }
-.rt-kicker--beyond { background: #b79cff; color: #1b1450; }
-.rt-kicker--beyond .rt-kicker__star { display: block; }
-
-.rt-bonus {
-  flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; padding: 3px 10px 3px 4px; border-radius: 999px;
-  font-family: var(--display); font-size: 20px; color: var(--coin); background: #0d1238; border: 2px solid var(--edge);
-  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35); font-variant-numeric: tabular-nums;
-}
+.rt-bonus { position: absolute; right: -26px; top: -30px; width: 82px; height: 82px; display: flex; align-items: center; justify-content: center; gap: 2px; font-family: var(--display); font-size: 21px; color: var(--ink); font-variant-numeric: tabular-nums; transform: rotate(6deg); isolation: isolate; }
 .rt-bonus.u-hidden { display: none; }
-.rt-bonus__coin { width: 22px; height: 22px; display: block; }
+.rt-bonus__star { position: absolute; inset: 0; z-index: -1; }
+.rt-bonus__star svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.rt-bonus__coin { position: relative; width: 19px; height: 19px; display: block; margin-top: -3px; }
 .rt-bonus__coin svg { width: 100%; height: 100%; display: block; }
 
-/* Upright phones: the bonus goes under the name so the card stays narrow. */
-@media (max-aspect-ratio: 1/1) {
-  .rt-card { flex-wrap: nowrap; }
-  .rt--first .rt-bonus { position: absolute; right: -10px; bottom: -16px; font-size: 17px; transform: rotate(4deg); }
-  .rt--first .rt-card { padding-right: 18px; }
-}
-
 /* Beyond: smaller. */
-.rt--small .rt-card { padding: 4px 12px 4px 4px; gap: 8px; }
-.rt--small .rt-badge { width: 40px; height: 40px; }
-.rt--small .rt-art { width: 25px; height: 25px; }
-.rt--small .rt-name { font-size: clamp(19px, 5.4vw, 25px); }
-.rt--small .rt-kicker { font-size: 12px; margin-top: -11px; }
+.rt--small { --h: 58px; }
 
-/* Desktop: bigger. */
 @media (min-width: 1100px) and (min-height: 700px) {
-  .rt-badge { width: 72px; height: 72px; }
-  .rt-art { width: 46px; height: 46px; }
-  .rt-name { font-size: 46px; }
-  .rt-kicker { font-size: 17px; }
-  .rt-bonus { font-size: 26px; }
+  .rt--small { --h: 88px; }
+  .rt-kicker { font-size: 24px; left: -18px; top: -20px; }
+  .rt-bonus { width: 124px; height: 124px; right: -48px; top: -44px; font-size: 32px; }
   .rt-bonus__coin { width: 28px; height: 28px; }
-  .rt--small .rt-badge { width: 54px; height: 54px; }
-  .rt--small .rt-art { width: 34px; height: 34px; }
-  .rt--small .rt-name { font-size: 32px; }
 }

@@ -22,7 +22,7 @@ export function celebrate(fx: ShopFx, card: HTMLElement, target: HTMLElement, la
     const c = card.getBoundingClientRect();
     burst(c.left + c.width / 2, c.top + c.height * 0.4, { svg: STAR, count: 12, size: 18, spread: Math.min(150, c.width * 0.5) });
   }, 380);
-  const tag = h('span', { class: 'sh-float u-display u-display--gold' }, label);
+  const tag = h('span', { class: 'sh-float u-pow u-pow--gold' }, label);
   card.append(tag);
   window.setTimeout(() => tag.remove(), 1300);
 }

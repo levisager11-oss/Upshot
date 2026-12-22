@@ -20,7 +20,7 @@ export function createCallouts(): { el: HTMLElement; show(main: string, tag: str
   const slots: Slot[] = [];
   for (let i = 0; i < POOL; i++) {
     const tagEl = h('span', { class: 'hud-co__tag u-ribbon' });
-    const mainEl = h('span', { class: 'hud-co__main u-display' });
+    const mainEl = h('span', { class: 'hud-co__main u-pow' });
     const slotEl = h('div', { class: 'hud-co' }, tagEl, mainEl);
     const tag = document.createTextNode('');
     const main = document.createTextNode('');

@@ -36,7 +36,7 @@ export function createParts(deps: UiDeps, fx: ShopFx): { el: HTMLElement; button
     const ribbon = h('span', { class: 'u-ribbon u-ribbon--sky sh-bd-ribbon' }, SHOP.fitted);
     const el = h(
       'article',
-      { class: 'sh-card sh-pt', style: `--tile:${c.tile};--ink:${c.ink};--i:${i}` },
+      { class: 'sh-card sh-pt', style: `--tile:${c};--i:${i}` },
       h('span', { class: 'sh-up-icon', html: PART_ICONS[part] }),
       h('div', { class: 'sh-up-head' }, h('h3', { class: 'sh-name' }, PART_NAMES[part]), h('p', { class: 'sh-blurb' }, PART_BLURBS[part])),
       action,
@@ -83,7 +83,7 @@ export function createParts(deps: UiDeps, fx: ShopFx): { el: HTMLElement; button
       const part = save.fitted[i];
       slot.classList.toggle('is-empty', !part);
       slot.replaceChildren(
-        part ? h('span', { class: 'sh-slot-icon', style: `--tile:${PART_COLORS[part].tile}`, html: PART_ICONS[part] }) : h('span', { class: 'sh-slot-icon' }),
+        part ? h('span', { class: 'sh-slot-icon', style: `--tile:${PART_COLORS[part]}`, html: PART_ICONS[part] }) : h('span', { class: 'sh-slot-icon' }),
         h('span', { class: 'sh-slot-name' }, part ? PART_NAMES[part] : SHOP.empty),
       );
     });

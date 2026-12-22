@@ -5,6 +5,7 @@ import { createGame } from './game/session';
 import { createInput } from './input';
 import { startAchievements } from './platform/achievements';
 import { createPlatform } from './platform/toki';
+import { createAlbum } from './render/album';
 import { createPacer, frameCap, PAUSED_FPS } from './render/pacing';
 import { createQuality } from './render/quality';
 import { createRenderCore } from './render/renderer';
@@ -55,7 +56,8 @@ function start(): void {
 
   const audio = createAudio({ bus, store });
   startAchievements({ bus, store, platform });
-  const ui = createUi({ root: uiRoot, bus, store, economy, shop, game, input });
+  const album = createAlbum(canvas, bus, game, (x, y) => view.camera.project(x, y));
+  const ui = createUi({ root: uiRoot, bus, store, economy, shop, game, input, shots: album.shots });
 
   let quality0 = store.get().settings.quality;
   let saver0 = quality.saver;
@@ -114,7 +116,9 @@ function start(): void {
     pace.saver = quality.saver;
     pace.touch = !!coarse?.matches;
     if (!pacer.due(now, record ? 0 : still ? PAUSED_FPS : frameCap(pace))) return;
-    const dt = Math.min(0.1, (now - last) / 1000) * slow;
+    const real = Math.min(0.1, (now - last) / 1000) * slow;
+    // A crash runs in slow motion for a moment (render/feel.ts).
+    const dt = game.paused ? real : real * view.pace(real);
     last = now;
     acc += dt;
     let steps = 0;
@@ -132,11 +136,12 @@ function start(): void {
     audioFrame.flight = inFlight ? s : null;
     audioFrame.region = world.regionAt(inFlight && s ? s.x : 0);
     audio.update(audioFrame);
-    ui.update(dt);
+    ui.update(real);
     // Paused, the picture behind the pause menu stands still: nothing to draw.
     if (still) return;
     view.camera.setControls(input.touchInsets().bottom);
     view.frame(dt, acc / SIM_DT);
+    album.afterDraw(dt);
     if (splash) hideSplash();
   };
   requestAnimationFrame(frame);

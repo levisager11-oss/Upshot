@@ -1,37 +1,21 @@
 /**
- * The rocket's flame: one mesh of two nested teardrop shells (a hot white-yellow core inside an
- * orange body) with a shader that flickers, licks and fades toward the tip. Premultiplied
- * blending: the core is pure light, the body has a little substance so it stays orange on a
- * bright sky. One draw call.
+ * The rocket's flame, drawn like a comic's: flat tongues of red, orange and yellow round a white
+ * heart, with a dark red line. One card that lies along the jet and turns to the camera; the shader
+ * tears its edge into licking tongues that break off at the tip. One draw call.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ACCENT } from '../style';
+import { COVER } from './particles';
 
 const VERT = /* glsl */ `
-attribute float aLayer;
-uniform float uTime;
-uniform float uLick;
-varying float vT;
-varying float vLayer;
-varying vec3 vN;
-varying vec3 vV;
-varying float vAround;
+uniform vec3 uDir;
+uniform vec2 uSize; // length, radius (m)
+varying vec2 vP;
 void main() {
-  vec3 p = position;
-  float t = p.x;
-  float ang = atan( p.z, p.y );
-  // Licks: the surface ripples outward, more toward the tip.
-  float lick = sin( t * 11.0 - uTime * 38.0 + ang * 3.0 ) * 0.5 + sin( t * 6.0 - uTime * 23.0 - ang * 2.0 ) * 0.5;
-  p.yz *= 1.0 + lick * uLick * t * 0.55;
-  p.x *= 1.0 + sin( uTime * 31.0 + aLayer * 2.0 ) * 0.05 * uLick;
-  vT = t;
-  vLayer = aLayer;
-  vAround = ang;
-  vec4 mv = modelViewMatrix * vec4( p, 1.0 );
-  vN = normalize( normalMatrix * normal );
-  vV = normalize( -mv.xyz );
-  gl_Position = projectionMatrix * mv;
+  vec3 at = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+  vec3 side = normalize( cross( uDir, cameraPosition - at ) );
+  vP = position.xy;
+  vec3 p = at + uDir * ( position.x * 1.25 - 0.08 ) * uSize.x + side * position.y * uSize.y * 1.9;
+  gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 );
 }
 `;
 
@@ -39,85 +23,68 @@ const FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uPower;
 uniform float uFlicker;
-uniform vec3 uCore;
-uniform vec3 uBody;
-uniform vec3 uTip;
-varying float vT;
-varying float vLayer;
-varying vec3 vN;
-varying vec3 vV;
-varying float vAround;
+uniform float uLick;
+uniform float uInk;
+uniform vec2 uSize;
+varying vec2 vP;
+
+float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float noise( vec2 p ) {
+  vec2 i = floor( p ), f = fract( p );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( hash( i ), hash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( hash( i + vec2( 0.0, 1.0 ) ), hash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}
+/** How far inside the flame (0 at its edge) at t along and v across. */
+float flame( float t, float v, float n ) {
+  float swell = 0.55 + 0.45 * smoothstep( 0.0, 0.2, t );
+  float taper = pow( max( 0.0, 1.0 - max( 0.0, ( t - 0.18 ) / 0.82 ) ), 0.7 );
+  float w = swell * taper;
+  return w - abs( v ) - ( n - 0.42 ) * ( 0.25 + t * 1.5 ) * ( 0.6 + 0.6 * uLick );
+}
 void main() {
-  float facing = abs( dot( normalize( vN ), normalize( vV ) ) );
-  float t = vT;
-  float bands = 0.8 + 0.2 * sin( t * 22.0 - uTime * 55.0 + vAround * 2.0 );
-  vec3 col;
-  float a;
-  float occl;
-  if ( vLayer < 0.5 ) {
-    col = mix( uCore, uBody, smoothstep( 0.0, 0.14, t ) );
-    col = mix( col, uTip, smoothstep( 0.45, 0.95, t ) );
-    a = pow( facing, 0.9 ) * ( 1.0 - smoothstep( 0.5, 1.0, t ) ) * bands;
-    occl = 0.85 * smoothstep( 0.05, 0.3, t ) * ( 1.0 - smoothstep( 0.5, 0.95, t ) );
-    col *= 1.1;
-  } else {
-    col = mix( vec3( 1.0, 1.0, 0.95 ), uCore, smoothstep( 0.1, 0.6, t ) );
-    a = pow( facing, 1.4 ) * ( 1.0 - smoothstep( 0.35, 1.0, t ) );
-    occl = 0.0;
-    col *= 1.25;
-  }
-  a *= uPower * uFlicker;
-  if ( a < 0.004 ) discard;
-  gl_FragColor = vec4( linearToOutputTexel( vec4( col, 1.0 ) ).rgb * a, a * occl );
+  float t = vP.x * 1.25 - 0.08;
+  float v = vP.y * 1.9;
+  if ( t < 0.0 ) { t = -t * 3.0; }
+  float run = uTime * 5.5;
+  float n = noise( vec2( t * 5.0 - run, v * 2.6 + 7.0 ) ) * 0.65 + noise( vec2( t * 11.0 - run * 1.9, v * 5.0 ) ) * 0.35;
+  float f = flame( t, v, n ) * ( 0.55 + 0.45 * uFlicker ) - ( 1.0 - uFlicker ) * 0.18;
+  float px = f / max( length( vec2( dFdx( f ), dFdy( f ) ) ), 1e-4 );
+  float a = smoothstep( -uInk - 0.6, -uInk + 0.6, px );
+  if ( a * uPower < 0.01 ) discard;
+  float w = 0.02;
+  float heat = f + 0.34 * ( 1.0 - t );
+  vec3 col = vec3( 0.42, 0.03, 0.05 );
+  col = mix( col, vec3( 1.0, 0.16, 0.05 ), smoothstep( -0.6, 0.6, px ) );
+  float in1 = smoothstep( 0.0, 0.6, px );
+  col = mix( col, vec3( 1.0, 0.36, 0.03 ), in1 * smoothstep( 0.36 - w, 0.36 + w, heat ) );
+  col = mix( col, vec3( 1.0, 0.68, 0.06 ), in1 * smoothstep( 0.62 - w, 0.62 + w, heat ) );
+  col = mix( col, vec3( 1.1, 0.95, 0.42 ), in1 * smoothstep( 0.86 - w, 0.86 + w, heat ) );
+  // A white heart with the beads of a strong jet in it.
+  float beads = 0.14 * sin( t * 26.0 - uTime * 9.0 ) * smoothstep( 0.6, 1.0, uPower );
+  float heart = smoothstep( 0.0, 0.05, 0.27 * ( 1.0 - t / 0.52 ) + beads * ( 1.0 - t ) - abs( v ) );
+  col = mix( col, vec3( 1.35, 1.3, 1.15 ), in1 * heart * step( t, 0.56 ) );
+  a *= min( 1.0, uPower * 3.0 );
+  gl_FragColor = vec4( linearToOutputTexel( vec4( col, 1.0 ) ).rgb * a, a );
 }
 `;
 
-/** Radius along the flame (t: 0 at the nozzle, 1 at the tip), for a flame of radius 1. */
-function profile(t: number): number {
-  const swell = Math.sin(Math.min(1, t / 0.28) * Math.PI * 0.5);
-  const taper = Math.pow(1 - Math.max(0, (t - 0.22) / 0.78), 0.85);
-  return (0.62 + 0.38 * swell) * taper;
-}
-
-function shell(lengthScale: number, radiusScale: number, layer: number): THREE.BufferGeometry {
-  const pts: THREE.Vector2[] = [];
-  const N = 14;
-  for (let k = 0; k <= N; k++) {
-    const t = k / N;
-    pts.push(new THREE.Vector2(Math.max(0.0001, profile(t) * radiusScale), t * lengthScale));
-  }
-  // Lathe turns around +y; the flame points along +x, with x running 0..1 along its length.
-  const geo = new THREE.LatheGeometry(pts, 16).rotateZ(-Math.PI / 2);
-  geo.deleteAttribute('uv');
-  const count = geo.getAttribute('position').count;
-  geo.setAttribute('aLayer', new THREE.Float32BufferAttribute(new Float32Array(count).fill(layer), 1));
-  return geo;
-}
-
 export class Flame {
   readonly mesh: THREE.Mesh;
-  private readonly u: {
-    uTime: { value: number };
-    uPower: { value: number };
-    uFlicker: { value: number };
-    uLick: { value: number };
-    uCore: { value: THREE.Color };
-    uBody: { value: THREE.Color };
-    uTip: { value: THREE.Color };
+  readonly uInk = { value: 2 };
+  private readonly u = {
+    uTime: { value: 0 },
+    uPower: { value: 0 },
+    uFlicker: { value: 1 },
+    uLick: { value: 1 },
+    uInk: this.uInk,
+    uDir: { value: new THREE.Vector3(-1, 0, 0) },
+    uSize: { value: new THREE.Vector2(1, 1) },
   };
-  private readonly x = new THREE.Vector3(1, 0, 0);
 
   constructor() {
-    const geo = mergeGeometries([shell(1, 1, 0), shell(0.5, 0.42, 1)])!;
-    this.u = {
-      uTime: { value: 0 },
-      uPower: { value: 0 },
-      uFlicker: { value: 1 },
-      uLick: { value: 1 },
-      uCore: { value: new THREE.Color(ACCENT.flameCore) },
-      uBody: { value: new THREE.Color(ACCENT.flame).lerp(new THREE.Color(0xff7a2a), 0.35) },
-      uTip: { value: new THREE.Color(0xff5a2e) },
-    };
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -127,9 +94,8 @@ export class Flame {
       side: THREE.DoubleSide,
       fog: false,
       toneMapped: false,
-      blending: THREE.CustomBlending,
+      ...COVER,
       blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
@@ -139,15 +105,15 @@ export class Flame {
 
   /**
    * power: 0..1 how strong; flicker: 0..1 momentary brightness (sputter); length and radius in
-   * metres; lick: how much the surface ripples.
+   * metres; lick: how wildly the edge moves.
    */
   set(pos: THREE.Vector3, dir: THREE.Vector3, power: number, flicker: number, length: number, radius: number, lick: number, time: number): void {
     const m = this.mesh;
     m.visible = power > 0.01;
     if (!m.visible) return;
     m.position.copy(pos);
-    m.quaternion.setFromUnitVectors(this.x, dir);
-    m.scale.set(length, radius, radius);
+    this.u.uDir.value.copy(dir);
+    this.u.uSize.value.set(length, radius);
     this.u.uPower.value = power;
     this.u.uFlicker.value = flicker;
     this.u.uLick.value = lick;

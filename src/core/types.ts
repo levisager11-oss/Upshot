@@ -278,6 +278,8 @@ export interface Settings {
   sfx: number;
   quality: QualitySetting;
   reduceMotion: boolean;
+  /** Phones buzz at bounces, rings and crashes. */
+  vibrate: boolean;
   /** Battery saver: at most 30 frames a second and the lowest graphics level (only drawing changes). */
   saver: boolean;
   /** 'auto' follows the browser's language. */

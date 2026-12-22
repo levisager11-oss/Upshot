@@ -169,12 +169,18 @@ export const RESULTS = L({
     toSpaceport: (metres: string) => `${metres} to the Spaceport`,
     beyond: 'Beyond',
     flyAgain: 'Fly again',
-    shop: 'Shop',
+    shop: 'Workshop',
     menu: 'Menu',
     missions: 'Missions',
     shopBadge: (n: number) => `${n} upgrade${n === 1 ? '' : 's'} ready`,
     shopHint: 'Spend your coins on upgrades!',
     nextMission: 'Next mission',
+    // Captions of the pictures from the flight.
+    story: {
+      launch: 'Lift-off!',
+      peak: (h: string): string => `${h} up!`,
+      end: { tumbled: 'Ouch!', stopped: 'Phew!', docked: 'Hooray!', station: 'Hooray!' } satisfies Record<EndReason, string>,
+    },
   },
   de: {
     headline: {
@@ -202,18 +208,24 @@ export const RESULTS = L({
     toSpaceport: (metres: string) => `Raumhafen in ${metres}`,
     beyond: 'Jenseits',
     flyAgain: 'Nochmal!',
-    shop: 'Shop',
+    shop: 'Werkstatt',
     menu: 'Menü',
     missions: 'Missionen',
     shopBadge: (n: number) => (n === 1 ? '1 Upgrade bereit' : `${n} Upgrades bereit`),
     shopHint: 'Gib deine Münzen für Upgrades aus!',
     nextMission: 'Nächste Mission',
+    story: {
+      launch: 'Und ab!',
+      peak: (h: string): string => `${h} hoch!`,
+      end: { tumbled: 'Autsch!', stopped: 'Uff!', docked: 'Hurra!', station: 'Hurra!' } satisfies Record<EndReason, string>,
+    },
   },
 });
 
 export const PAUSE = L({
   en: {
     title: 'Paused',
+    meanwhile: (d: string): string => `Meanwhile, ${d} from home …`,
     resume: 'Resume',
     giveUp: 'End flight',
     settings: 'Settings',
@@ -223,6 +235,7 @@ export const PAUSE = L({
   },
   de: {
     title: 'Pause',
+    meanwhile: (d: string): string => `Währenddessen, ${d} von zu Hause …`,
     resume: 'Weiter',
     giveUp: 'Flug beenden',
     settings: 'Einstellungen',
@@ -230,4 +243,10 @@ export const PAUSE = L({
     menu: 'Menü',
     keys: 'Esc oder P: weiter',
   },
+});
+
+/** The sound words of the comic, drawn into the picture (render/vfx/words.ts). */
+export const WORDS = L({
+  en: { launch: 'WHOOSH!', skip: 'BOING!', splash: 'SPLASH!', crash: 'CRASH!', rock: 'BONK!', chain: 'ZOOM!', gate: 'WOW!', snap: 'CLICK!', chute: 'FLOP!' },
+  de: { launch: 'WUSCH!', skip: 'BOING!', splash: 'PLATSCH!', crash: 'KRACH!', rock: 'KLONK!', chain: 'ZISCH!', gate: 'WOW!', snap: 'KLICK!', chute: 'FLUPP!' },
 });

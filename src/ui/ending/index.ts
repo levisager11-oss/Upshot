@@ -11,26 +11,22 @@
 import './ending.css';
 import { REGION_ORDER } from '../../core/constants';
 import { dockLink } from '../../sequences/link';
-import { REGION_NAMES } from '../../strings/common';
+import { AREA_NAMES, REGION_NAMES } from '../../strings/common';
 import { ENDING } from '../../strings/ending';
 import { dec, int } from '../../strings/lang';
 import type { Screen, UiDeps } from '../contracts';
-import { ROCKET_SVG } from '../hud/route';
+import { picture, pilotPic, placePic, rocketPic } from '../kit/comic';
 import { burst, countUp, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
-import { BEYOND_STAR, ORBIT_COLOR, ORBIT_ICON, REGION_COLORS, REGION_ICONS } from '../menu/art';
-import { AREA_NAMES } from '../../strings/common';
 
 const STAR =
   '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc533" stroke="#0a0e2e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const SKIP_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 5.5v13l8-6.5zM12.5 5.5v13l8-6.5z"/></svg>';
 const DIST_ICON =
-  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fe6ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4-9 10-11 18-10"/><path d="M17 4l4 3-3 4"/></svg>';
-const FLIGHTS_ICON =
-  '<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M3 10c0-2.6 2-4.5 5-4.5h12c4 0 8 2.2 10 4.5-2 2.3-6 4.5-10 4.5H8c-3 0-5-1.9-5-4.5z" fill="#f2583e" stroke="#0a0e2e" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 5.5c4 0 8 2.2 10 4.5-2 2.3-6 4.5-10 4.5z" fill="#fff8ec" stroke="#0a0e2e" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="10" r="2" fill="#8fe6ff" stroke="#0a0e2e" stroke-width="1.4"/></svg>';
+  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#f2452f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4-9 10-11 18-10"/><path d="M17 4l4 3-3 4"/></svg>';
 const CHECK =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#7be07f" stroke="#0a0e2e" stroke-width="2.4"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#0a0e2e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l5.5 6L21 3.5" fill="none" stroke="#0a0e2e" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 13.5l5.5 6L21 3.5" fill="none" stroke="#8fe39b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 interface Step {
   /** Milliseconds after the previous step. */
@@ -52,47 +48,48 @@ export function createEnding(deps: UiDeps): Screen {
   /* Hero words (the Orbit Station's welcome has its own). */
   const word = h('span', { class: 'en-word' });
   const setHeadline = (text: string): void => {
-    word.replaceChildren(...[...text].map((c, i) => (c === ' ' ? h('span', { class: 'en-space' }, ' ') : h('span', { class: 'en-l', style: `--i:${i}`, 'data-c': c }, c))));
+    let i = 0;
+    word.replaceChildren(...text.split(' ').map((w) => h('span', { class: 'en-w' }, ...[...w].map((c) => h('span', { class: 'en-l', style: `--i:${i++}` }, c)))));
     title.setAttribute('aria-label', text);
   };
-  const title = h('h1', { class: 'en-title', 'aria-label': ENDING.headline }, h('span', { class: 'en-rays', 'aria-hidden': 'true' }), word);
+  const title = h('h1', { class: 'en-title', 'aria-label': ENDING.headline }, word);
   setHeadline(ENDING.headline);
-  const ribbon = h('p', { class: 'u-ribbon u-ribbon--sky en-ribbon' }, ENDING.docked);
-  const head = h('div', { class: 'en-head' }, title, ribbon);
+  const ribbon = h('p', { class: 'u-caption en-ribbon' }, ENDING.docked);
+  const face = picture('', 'en-face');
+  const head = h('div', { class: 'en-head' }, title, h('div', { class: 'en-says' }, face, ribbon));
 
   /* The journey in numbers. */
-  const stat = (icon: string, cls: string): { el: HTMLElement; num: HTMLElement; unit: HTMLElement; label: HTMLElement } => {
+  const stat = (icon: Node, cls: string): { el: HTMLElement; num: HTMLElement; unit: HTMLElement; label: HTMLElement } => {
     const num = h('b', { class: 'en-stat__num' }, '0');
     const unit = h('span', { class: 'en-stat__unit' });
     const label = h('span', { class: 'en-stat__label' });
-    const el = h('div', { class: `en-stat ${cls}` }, h('span', { class: 'en-stat__icon', html: icon }), h('span', { class: 'en-stat__val' }, num, unit), label);
+    const el = h('div', { class: `en-stat ${cls}` }, h('span', { class: 'en-stat__icon' }, icon), h('span', { class: 'en-stat__val' }, num, unit), label);
     return { el, num, unit, label };
   };
-  const sFlights = stat(FLIGHTS_ICON, 'en-stat--flights');
-  const sDist = stat(DIST_ICON, 'en-stat--dist');
-  const sCoins = stat(icons.coin, 'en-stat--coins');
+  const rocket = picture('', 'en-stat__rocket');
+  const sFlights = stat(rocket, 'en-stat--flights');
+  const sDist = stat(h('i', { html: DIST_ICON }), 'en-stat--dist');
+  const sCoins = stat(h('i', { html: icons.coin }), 'en-stat--coins');
   const stats = h('div', { class: 'en-stats' }, sFlights.el, sDist.el, sCoins.el);
 
-  /* The route: six stamps filling in, a little rocket hopping along. */
-  const allStamps = [...REGION_ORDER.map((id) => ({ name: REGION_NAMES[id], color: REGION_COLORS[id], icon: REGION_ICONS[id] })), { name: AREA_NAMES.orbit, color: ORBIT_COLOR, icon: ORBIT_ICON }].map((a, i) =>
-    h('span', { class: 'en-stamp', style: `--c:${a.color};--i:${i}`, role: 'listitem', 'aria-label': a.name, title: a.name },
-      h('i', { class: 'en-stamp__art', html: a.icon }), h('i', { class: 'en-stamp__check', html: CHECK })),
+  /* The route: a strip of the places passed, ticked off one by one, a little rocket hopping along. */
+  const allStamps = [...REGION_ORDER.map((id) => ({ name: REGION_NAMES[id], pic: placePic(id) })), { name: AREA_NAMES.orbit, pic: placePic('orbit') }].map((a, i) =>
+    h('span', { class: 'en-stamp', style: `--i:${i}`, role: 'listitem', 'aria-label': a.name, title: a.name }, picture(a.pic, 'en-stamp__art'), h('i', { class: 'en-stamp__check', html: CHECK })),
   );
   const orbitStamp = allStamps[allStamps.length - 1]!;
   let stamps = allStamps.slice(0, REGION_ORDER.length);
-  const routeFill = h('i', { class: 'en-route__fill' });
-  const routeRocket = h('i', { class: 'en-route__rocket', html: ROCKET_SVG });
+  const routeRocket = picture('', 'en-route__rocket');
   const routeLabel = h('p', { class: 'en-route__label' }, ENDING.route);
   const route = h('div', { class: 'en-route' },
     routeLabel,
-    h('div', { class: 'en-route__row', role: 'list' }, h('i', { class: 'en-route__line' }, routeFill), ...allStamps, routeRocket));
+    h('div', { class: 'en-route__row', role: 'list' }, ...allStamps, routeRocket));
 
   /* The news. */
-  const beyondStar = h('span', { class: 'en-beyond__star', html: BEYOND_STAR });
+  const beyondStar = picture('', 'en-beyond__pic');
   const beyondTitle = h('b', { class: 'en-beyond__title u-display' }, ENDING.beyondTitle);
   const beyondLine = h('p', { class: 'en-beyond__line' }, ENDING.beyondText);
   const beyond = h('div', { class: 'en-beyond' },
-    h('span', { class: 'en-beyond__badge' }, beyondStar),
+    beyondStar,
     h('div', { class: 'en-beyond__text' },
       h('p', { class: 'en-beyond__top' }, beyondTitle, h('span', { class: 'u-ribbon u-ribbon--hot en-beyond__tag' }, ENDING.beyondTag)),
       beyondLine));
@@ -104,18 +101,17 @@ export function createEnding(deps: UiDeps): Screen {
     routeLabel.textContent = atStation ? ENDING.stationRoute : ENDING.route;
     beyondTitle.textContent = atStation ? ENDING.stationTitle : ENDING.beyondTitle;
     beyondLine.textContent = atStation ? ENDING.stationText : ENDING.beyondText;
-    beyondStar.innerHTML = atStation ? ORBIT_ICON : BEYOND_STAR;
+    beyondStar.src = placePic(atStation ? 'orbit' : 'beyond');
     show(orbitStamp, atStation);
     stamps = atStation ? allStamps : allStamps.slice(0, REGION_ORDER.length);
     el.classList.toggle('is-station', atStation);
   };
 
   const go = h('button', { class: 'u-btn u-btn--primary u-btn--big en-go', type: 'button' });
-  go.insertAdjacentHTML('beforeend', icons.play);
   go.append(h('span', null, ENDING.keepFlying));
-  const card = h('div', { class: 'en-card u-sticker' }, stats, route, beyond, go);
+  const card = h('div', { class: 'en-card u-paper' }, stats, route, beyond, go);
 
-  const el = h('div', { class: 'en u-screen u-hidden', 'data-ui': '' }, head, card, skipBtn);
+  const el = h('div', { class: 'en u-screen u-page u-hidden', 'data-ui': '' }, head, card, skipBtn);
   deps.root.append(el);
 
   /* State. */
@@ -129,7 +125,7 @@ export function createEnding(deps: UiDeps): Screen {
   let stepAt = 0;
   let finishers: (() => void)[] = [];
 
-  const waiting = [head, title, ribbon, card, sFlights.el, sDist.el, sCoins.el, route, beyond, go];
+  const waiting = [head, title, face, ribbon, card, sFlights.el, sDist.el, sCoins.el, route, beyond, go];
   const reveal = (node: HTMLElement, cls: string, instant: boolean): void => {
     node.classList.remove('en-wait');
     if (!instant && !reducedMotion()) pop(node, cls);
@@ -205,7 +201,6 @@ export function createEnding(deps: UiDeps): Screen {
     // The distance stat only when the save has counted some (it always should).
     show(sDist.el, save.stats.totalDistance > 0);
     for (const s of stamps) s.classList.remove('is-on');
-    routeFill.style.transform = 'scaleX(0)';
     routeRocket.style.setProperty('--p', '0');
     el.classList.remove('is-done');
 
@@ -223,6 +218,7 @@ export function createEnding(deps: UiDeps): Screen {
       {
         wait: 650,
         run: (i) => {
+          reveal(face, 'u-pop', i);
           reveal(ribbon, 'en-slam', i);
           if (!i) {
             const c = center(title);
@@ -242,7 +238,6 @@ export function createEnding(deps: UiDeps): Screen {
         run: (i) => {
           s.classList.add('is-on');
           const share = stamps.length > 1 ? n / (stamps.length - 1) : 1;
-          routeFill.style.transform = `scaleX(${share})`;
           routeRocket.style.setProperty('--p', share.toFixed(3));
           if (!i) {
             pop(s, 'en-stamp-in');
@@ -337,7 +332,10 @@ export function createEnding(deps: UiDeps): Screen {
       revealing = false;
       armAt = Infinity;
       keyHeld = false;
-      dockLink.body = store.get().body;
+      const body = store.get().body;
+      dockLink.body = body;
+      rocket.src = routeRocket.src = rocketPic(body);
+      face.src = pilotPic(body);
       dockLink.measured = false;
       setVariant(game.lastResult()?.summary.endReason === 'station');
       for (const n of waiting) n.classList.add('en-wait');

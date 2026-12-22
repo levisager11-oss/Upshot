@@ -120,6 +120,12 @@ export interface CameraRig {
   update(frame: FrameInfo): void;
   /** 0..1 kick (skips, tumbles, launch). Ignored with reduce motion. */
   shake(amount: number): void;
+  /** A knock that springs back: sideways and up (screens per second), closer (-) or wider (+), and a tilt. Ignored with reduce motion. */
+  kick(k: { x: number; y: number; zoom: number; roll: number }): void;
+  /** Moves in on the rocket for so many seconds (a crash). */
+  closeUp(seconds: number): void;
+  /** 0..1: how far the catapult is wound up; the camera creeps closer. */
+  setTension(t: number): void;
   /** UI covering part of the screen: keep the subject centred in what is left. */
   setInsets(insets: Insets): void;
   /** Touch controls cover this many pixels at the bottom during a flight (0 = none): the rocket is kept above them. */
@@ -171,6 +177,20 @@ export interface SceneryProvider {
 
 /* ───────────── Models (src/render/models/…) ───────────── */
 
+/** What the rocket and its pilot feel. */
+export interface RocketMood {
+  /** 0..1 */
+  thrust: number;
+  /** m/s */
+  speed: number;
+  time: number;
+  /** 0..1: something wonderful just happened (a ring, a gem, a skip). */
+  joy?: number;
+  tumbling?: boolean;
+  /** Not in flight: the pilot looks at the player now and then and waves. */
+  waiting?: boolean;
+}
+
 /** rockets/index.ts: buildRocket(body: BodyId, levels: Levels): RocketModel */
 export interface RocketModel {
   /**
@@ -182,7 +202,7 @@ export interface RocketModel {
   nozzle: THREE.Object3D;
   length: number;
   /** Optional idle or flight animation (spinning parts, flaps). thrust: 0..1. */
-  update?(dt: number, pose: { thrust: number; speed: number; time: number }): void;
+  update?(dt: number, pose: RocketMood): void;
   dispose(): void;
 }
 

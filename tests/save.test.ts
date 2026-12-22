@@ -139,7 +139,7 @@ describe('save', () => {
     expect(s.docked).toBe(false);
     expect(s.achievements).toEqual(['a', 'b']);
     expect(s.hints).toEqual([]);
-    expect(s.settings).toEqual({ music: 1, sfx: 0, quality: 'auto', reduceMotion: false, saver: false, language: 'auto' });
+    expect(s.settings).toEqual({ music: 1, sfx: 0, quality: 'auto', reduceMotion: false, vibrate: true, saver: false, language: 'auto' });
     expect('extra' in s).toBe(false);
   });
 
@@ -182,7 +182,7 @@ describe('save', () => {
   it('keeps the battery saver with the other settings; older saves start without it', () => {
     expect(freshSave().settings.saver).toBe(false);
     const old = cleanSave({ v: 2, settings: { music: 0.2, sfx: 0.5, quality: 'high', reduceMotion: false, language: 'de' } });
-    expect(old.settings).toEqual({ music: 0.2, sfx: 0.5, quality: 'high', reduceMotion: false, saver: false, language: 'de' });
+    expect(old.settings).toEqual({ music: 0.2, sfx: 0.5, quality: 'high', reduceMotion: false, vibrate: true, saver: false, language: 'de' });
     expect(cleanSave({ v: 2, settings: { saver: 'yes' } }).settings.saver).toBe(false);
     const storage = new MemoryStorage();
     useStorage(storage);

@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { createRng } from '../../core/math';
+import { addLight } from '../style';
 
 const VERT = /* glsl */ `
 attribute float aSize;
@@ -65,16 +66,17 @@ export function createStars(count = 900): Stars {
     vertexShader: VERT,
     fragmentShader: FRAG,
     uniforms,
-    blending: THREE.AdditiveBlending,
-    depthTest: false,
+    depthTest: true,
+    depthFunc: THREE.LessEqualDepth,
     depthWrite: false,
     fog: false,
     toneMapped: false,
   });
+  addLight(material);
   const points = new THREE.Points(geo, material);
   points.name = 'sky-stars';
   points.frustumCulled = false;
-  points.renderOrder = -999;
+  points.renderOrder = 101; // On the sky (100).
   points.matrixAutoUpdate = false;
   points.onBeforeRender = (renderer, _s, camera) => {
     const far = (camera as THREE.PerspectiveCamera).far || 1000;

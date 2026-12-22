@@ -1,7 +1,8 @@
 /**
  * Upshot's effects: exhaust, trail, speed, pickups, skips, tumbles, launch, record, docking and
- * the motes in the air. Everything is pooled and drawn in at most five draw calls:
- *   trail ribbon · soft particles · rings of light · flame · glowing particles.
+ * the motes in the air. Everything is pooled and drawn in at most seven draw calls:
+ *   ink round the soft particles · trail ribbon · soft particles · rings · flame · glowing
+ *   particles · a sound word.
  * Particle counts follow the quality level (core.quality.params.particles) and are capped.
  */
 import * as THREE from 'three';
@@ -14,6 +15,7 @@ import { Flame } from './flame';
 import { Batch, FLAG, SHAPE, Spec } from './particles';
 import { FACING, Rings } from './rings';
 import { Trail } from './trail';
+import { Words } from './words';
 
 /** Slots per batch. The live total is capped lower by quality (see liveCap). */
 const GLOW_SLOTS = 1100;
@@ -30,7 +32,13 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   const rings = new Rings(24);
   const flame = new Flame();
   const trail = new Trail(220);
-  root.add(trail.mesh, softB.mesh, rings.mesh, flame.mesh, glowB.mesh);
+  const words = new Words();
+  root.add(softB.ink!, trail.mesh, softB.mesh, rings.mesh, flame.mesh, glowB.mesh, words.root);
+  /** A sound word above and ahead of the rocket. */
+  const say = (word: Parameters<Words['say']>[0], size: number, up = 7, gap?: number, ground = false): void => {
+    // On the ground the rocket has just lost most of its speed, and does not go any lower.
+    words.say(word, pose.x + (ground ? 15 * sc : fwd.x * 3 * sc), pose.y + up * sc, size * sc, pose.vx * (reduce ? 1 : ground ? 0.55 : 0.82), ground ? 0 : pose.vy * 0.7, time, gap);
+  };
   const S = new Spec();
 
   /* ── colours (linear) ── */
@@ -40,8 +48,8 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     fuel: col(ACCENT.fuel), fuelLight: col(ACCENT.fuelLight), fuelBand: col(ACCENT.fuelBand),
     ring: col(ACCENT.ring), ringGlow: col(ACCENT.ringGlow),
     flame: col(ACCENT.flame), flameCore: col(ACCENT.flameCore), ember: col(0xff6a2e),
-    white: col(0xffffff), warmWhite: col(ACCENT.white), smoke: col(0xe8e6ea), smokeDark: col(0x9a98a8),
-    metal: col(ACCENT.metal), metalDark: col(ACCENT.metalDark), glass: col(ACCENT.glass),
+    white: col(0xffffff), warmWhite: col(ACCENT.white), smoke: col(0xf1edf4), smokeDark: col(0x8e8aa2),
+    metal: col(ACCENT.metal), metalDark: col(ACCENT.metalDark), glass: col(ACCENT.glass), drop: col(0xb4eeff),
   };
   const FESTIVE = [C.coin, C.fuel, C.ring, C.glass, col(0x7fe07a), col(0xc98aff), C.fuelLight, col(0x4fb2ff)];
   const DEBRIS = [C.metal, C.metalDark, C.fuel, C.coinDark, C.warmWhite];
@@ -117,7 +125,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   const dustColor = (x: number, out: THREE.Color): THREE.Color => {
     if (!world) return out.copy(C.smoke);
     paletteAt(world, x, pal);
-    out.setHex(pal.ground).lerp(cC.setHex(pal.haze), 0.3).lerp(C.white, 0.25);
+    out.setHex(pal.ground).lerp(cC.setHex(0xf2dfc0), 0.62).lerp(C.white, 0.18);
     return out;
   };
 
@@ -194,7 +202,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.vx = fwd.x * sp * rnd(0.85, 1.15); S.vy = fwd.y * sp * rnd(0.85, 1.15); S.vz = 0;
       S.size0 = 0.6 * sc * k; S.size1 = 0.2 * sc;
       S.life = rnd(0.3, 0.45); S.drag = 2.5; S.stretch = 0.06; S.maxStretch = (10 + c * 1.5) * sc;
-      S.shape = SHAPE.dot; S.occl = 0.6; S.alpha = 0.95;
+      S.shape = SHAPE.line; S.occl = 0.85; S.alpha = 0.95;
       put(glowB);
     }
     vapourCone();
@@ -214,7 +222,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.reset().color(C.white, C.smoke);
       S.x = nx + rx * r; S.y = ny + ry * r; S.z = rz * r;
       S.vx = pose.vx * 0.9 + rx * out - fwd.x * 8; S.vy = pose.vy * 0.9 + ry * out - fwd.y * 8; S.vz = rz * out;
-      S.size0 = 1.2 * sc; S.size1 = 3.4 * sc; S.life = rnd(0.4, 0.55); S.alpha = 0.5; S.fadeIn = 0.1; S.fadeOut = 1.4; S.drag = 3;
+      S.size0 = 1.2 * sc; S.size1 = 3.4 * sc; S.life = rnd(0.4, 0.55); S.alpha = 0.8; S.fadeIn = 0.1; S.fadeOut = 1.4; S.drag = 3;
       S.shape = SHAPE.puff;
       put(softB);
     }
@@ -231,12 +239,12 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const n = count(34 * Math.min(1.3, s));
     for (let i = 0; i < n; i++) {
       const a = rnd(0, Math.PI * 2);
-      const out = rnd(3, 9) * gs;
-      S.reset().color(cA, cB);
-      S.x = x + rnd(-2, 2); S.y = 0.4; S.z = Math.sin(a) * 1.5;
-      S.vx = Math.cos(a) * out + pose.vx * rnd(0.15, 0.35); S.vy = rnd(16, 34) * s * Math.sqrt(gs); S.vz = Math.sin(a) * out;
-      S.size0 = rnd(1.2, 2) * gs; S.size1 = 0.7 * gs;
-      S.life = rnd(0.8, 1.2); S.grav = -42; S.drag = 0.4; S.stretch = 0.03; S.maxStretch = 2.5 * gs;
+      const out = rnd(5, 15) * gs;
+      S.reset().color(C.drop, C.white);
+      S.x = x + rnd(-3, 3); S.y = 0.4; S.z = Math.sin(a) * 1.5;
+      S.vx = Math.cos(a) * out + pose.vx * rnd(0.15, 0.5); S.vy = rnd(22, 46) * s * Math.sqrt(gs); S.vz = Math.sin(a) * out;
+      S.size0 = rnd(1.1, 2.3) * gs; S.size1 = 0.8 * gs;
+      S.life = rnd(0.9, 1.4); S.grav = -46; S.drag = 0.4; S.stretch = 0.03; S.maxStretch = 2.5 * gs;
       S.shape = SHAPE.drop; S.flags = FLAG.sink;
       put(softB);
     }
@@ -266,9 +274,11 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const n = count(18 * Math.min(1.4, s));
     for (let i = 0; i < n; i++) {
       S.reset().color(cA, cB);
-      S.x = x + rnd(-2, 3) * gs; S.y = gy + rnd(0.3, 1.5); S.z = rnd(-3, 3);
-      S.vx = pose.vx * rnd(0.15, 0.45) + rnd(-4, 4); S.vy = rnd(3, 13) * s; S.vz = rnd(-6, 6);
-      S.size0 = rnd(2, 3) * gs; S.size1 = rnd(5.5, 8) * gs * Math.min(1.3, s);
+      // Most of it behind the rocket, so that the rocket stays in sight; a few small puffs low in front.
+      const front = i % 5 === 4;
+      S.x = x + rnd(-2, 3) * gs; S.y = gy + rnd(0.3, 1.5); S.z = front ? 3 : rnd(-7, -2);
+      S.vx = pose.vx * rnd(0.15, 0.45) + rnd(-4, 4); S.vy = front ? rnd(0, 2) : rnd(3, 13) * s; S.vz = front ? 2 : rnd(-8, 0);
+      S.size0 = (front ? 1.2 : rnd(2, 3)) * gs; S.size1 = (front ? 2.4 : rnd(5.5, 8)) * gs * Math.min(1.3, s);
       S.life = rnd(0.8, 1.3); S.drag = 1.8; S.grav = 1.5; S.alpha = 0.92; S.fadeIn = 0.06; S.fadeOut = 1.3;
       S.shape = SHAPE.puff; S.rot = rnd(0, 6);
       put(softB);
@@ -302,9 +312,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       for (let i = 0; i < n; i++) {
         const d = randDir(0.5);
         S.reset().color(cA, cB.copy(cA).lerp(C.white, 0.4));
-        S.x = x + d.x * 3 * gs; S.y = gy + 2 * gs + Math.abs(d.y) * 3 * gs; S.z = d.z * 3;
-        S.vx = d.x * 10 + pose.vx * 0.2; S.vy = Math.abs(d.y) * 9 + 2; S.vz = d.z * 8;
-        S.size0 = 3 * gs; S.size1 = rnd(7, 10) * gs; S.life = rnd(1.1, 1.6); S.drag = 2; S.alpha = 0.9; S.fadeOut = 1.6;
+        S.x = x + d.x * 3 * gs; S.y = gy + 2 * gs + Math.abs(d.y) * 3 * gs; S.z = -4 - Math.abs(d.z) * 3; // Behind the rocket: the crash itself stays in sight.
+        S.vx = d.x * 10 + pose.vx * 0.2; S.vy = Math.abs(d.y) * 9 + 2; S.vz = -Math.abs(d.z) * 8;
+        S.size0 = 2.6 * gs; S.size1 = rnd(5, 7.5) * gs; S.life = rnd(1.1, 1.6); S.drag = 2; S.alpha = 0.9; S.fadeOut = 1.6;
         S.shape = SHAPE.puff;
         put(softB);
       }
@@ -356,12 +366,16 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   bus.on('pickup', (e) => {
     if (e.kind === 'coin') coinBurst(e.x, e.y, e.coins >= 5);
     else if (e.kind === 'fuel') fuelSplash(e.x, e.y);
-    else ringPass(e.x, e.y, Math.max(1, e.chain));
+    else {
+      ringPass(e.x, e.y, Math.max(1, e.chain));
+      if (e.chain >= 3 && e.chain % 2 === 1) say('chain', 17, 8);
+    }
   });
 
   bus.on('skip', (e) => {
     if (e.surface === 'water') splash(e.x, e.speed, 1);
     else if (world) dustKick(e.x, world.groundHeight(e.x), e.speed, 1, true);
+    if (e.speed > 45) say(e.surface === 'water' ? 'splash' : 'skip', 18, 8.5, 1.6);
   });
 
   bus.on('touch', (e) => {
@@ -369,7 +383,10 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     else if (world) dustKick(e.x, world.groundHeight(e.x), e.speed, 0.7, true);
   });
 
-  bus.on('tumble', (e) => tumble(e.x, e.y, e.speed, e.surface === 'water'));
+  bus.on('tumble', (e) => {
+    tumble(e.x, e.y, e.speed, e.surface === 'water');
+    say(e.surface === 'water' ? 'splash' : 'crash', 21, 9, 0.4, true);
+  });
 
   bus.on('boost', (e) => {
     if (e.on) flameKick = 0.45;
@@ -401,6 +418,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const x = pose.x, y = pose.y;
     const dx = Math.cos(e.angle), dy = Math.sin(e.angle);
     flash(x, y, C.white, 12 * sc, 0.14, 0.8);
+    words.say('launch', x - 2, y + 9 * sc, 20 * sc, 9, 6, time, 0);
     // Snap puff around the cradle.
     const n = count(16);
     for (let i = 0; i < n; i++) {
@@ -424,7 +442,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
         S.x = x + dx * along - dy * side; S.y = y + dy * along + dx * side; S.z = rnd(-3, 3);
         S.vx = dx * sp; S.vy = dy * sp;
         S.size0 = 0.45 * sc; S.size1 = 0.2 * sc; S.life = rnd(0.3, 0.45); S.alpha = 0.6; S.drag = 3;
-        S.stretch = 0.14; S.maxStretch = 18 * sc; S.shape = SHAPE.dot; S.delay = rnd(0, 0.06);
+        S.stretch = 0.14; S.maxStretch = 18 * sc; S.shape = SHAPE.line; S.occl = 0.6; S.delay = rnd(0, 0.06);
         put(glowB);
       }
     }
@@ -460,6 +478,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.shape = SHAPE.chunk; S.rot = rnd(0, 6); S.spin = rnd(-7, 7); S.flags = FLAG.flutter;
       put(softB);
     }
+    say('gate', 26, 12, 0);
     const times = [0.15, 0.6, 1.05, 1.45, 1.9, 2.5, 3.1];
     for (const t of times) schedule(t, x + rnd(-35, 35) * sc, y + rnd(8, 30) * sc);
   });
@@ -479,6 +498,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   bus.on('gate', (e) => {
     const x = pose.x, y = pose.y;
     flash(x, y, SPACE_C.gate, 22 * sc, 0.3, 0.9);
+    say('gate', 22, 9, 0);
     rings.add(e.x, e.y, 0, 30, 95, 0.9, SPACE_C.gate, reduce ? 0.3 : 0.9, 0.12, 0.04, FACING.side);
     rings.add(x, y, 0.5, 4 * sc, 30 * sc, 0.8, SPACE_C.gate, reduce ? 0.2 : 0.6, 0.1, 0, FACING.camera);
     const n = count(40);
@@ -488,7 +508,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.x = x + rnd(-6, 6); S.y = y + Math.cos(a) * 10; S.z = Math.sin(a) * 10;
       S.vx = pose.vx * 0.6 + rnd(-20, 20); S.vy = rnd(60, 160); S.vz = rnd(-10, 10);
       S.size0 = 0.8 * sc; S.size1 = 0.2 * sc; S.life = rnd(0.5, 0.9); S.drag = 1.5;
-      S.stretch = 0.08; S.maxStretch = 14 * sc; S.shape = SHAPE.dot; S.alpha = 0.9;
+      S.stretch = 0.08; S.maxStretch = 14 * sc; S.shape = SHAPE.line; S.occl = 0.7; S.alpha = 0.95;
       put(glowB);
     }
   });
@@ -496,6 +516,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   bus.on('rock', (e) => {
     const x = pose.x, y = pose.y;
     flash(x, y, e.shield ? SPACE_C.gate : C.white, (e.shield ? 14 : 10) * sc, 0.2, 0.8);
+    say('rock', 20, 8, 0.6);
     if (e.shield) rings.add(x, y, 0.5, 3 * sc, 14 * sc, 0.5, SPACE_C.gate, reduce ? 0.3 : 0.85, 0.2, 0.05, FACING.camera);
     const n = count(22);
     for (let i = 0; i < n; i++) {
@@ -522,6 +543,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   });
 
   bus.on('satellite', (e) => {
+    say('snap', 17, 8, 0.6);
     rings.add(e.x, e.y, 0, 4 * sc, 22 * sc, 0.7, SPACE_C.green, reduce ? 0.3 : 0.8, 0.14, 0.05, FACING.camera);
     rings.add(e.x, e.y, 0, 2 * sc, 14 * sc, 0.5, SPACE_C.green, reduce ? 0.2 : 0.55, 0.12, 0, FACING.camera, 0.2);
     coinBurst(e.x, e.y, true);
@@ -536,6 +558,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   });
 
   bus.on('chute', (e) => {
+    words.say('chute', pose.x + 13 * sc, pose.y + 9 * sc, 17 * sc, pose.vx * (reduce ? 1 : 0.9), pose.vy * 0.7, time, 0.4); // Beside the canopy, not on it.
     const n = count(14);
     for (let i = 0; i < n; i++) {
       const d = randDir(0.6);
@@ -603,8 +626,8 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     let flick = 1 - sputter * smoothstep(0.55 - sputter * 0.4, 0.85, beat) * 0.9;
     flick *= 0.9 + 0.1 * Math.sin(time * 61) * Math.sin(time * 37);
     const I = flameI * (1 + flameKick * 0.5);
-    const len = (3.2 + 7.5 * I) * (0.92 + 0.08 * Math.sin(time * 43)) * (1 - sputter * 0.35) * Math.max(1, sc * 0.75);
-    const rad = (1.15 + 0.55 * Math.min(1.2, I)) * (1 - sputter * 0.25) * Math.max(1, sc * 0.75);
+    const len = (4.2 + 9 * I) * (0.92 + 0.08 * Math.sin(time * 43)) * (1 - sputter * 0.35) * Math.max(1, sc * 0.75);
+    const rad = (1.25 + 0.75 * Math.min(1.2, I)) * (1 - sputter * 0.25) * Math.max(1, sc * 0.75);
     flame.set(nozzle, nozzleDir, Math.min(1, I * 1.6), flick, len, rad, 0.6 + sputter * 0.8, time);
 
     if (flameI < 0.03 || dt <= 0) return;
@@ -635,8 +658,8 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.y = nozzle.y + nozzleDir.y * len * rnd(0.7, 1.0) - p.vy * back;
       S.z = rnd(-1, 0);
       S.vx = p.vx * 0.3 + nozzleDir.x * 8 + rnd(-2, 2); S.vy = p.vy * 0.3 + nozzleDir.y * 8 + rnd(-2, 2); S.vz = rnd(-1, 1);
-      S.size0 = (1 + flameI) * sc; S.size1 = (3 + 2 * flameI) * sc;
-      S.life = rnd(0.5, 0.8); S.alpha = 0.55; S.fadeIn = 0.1; S.fadeOut = 1.3; S.drag = 2;
+      S.size0 = (1.4 + flameI) * sc; S.size1 = (3 + 2.4 * flameI) * sc * rnd(0.8, 1.25);
+      S.life = rnd(0.55, 1); S.alpha = 0.9; S.fadeIn = 0.1; S.fadeOut = 1.3; S.drag = 2;
       S.shape = SHAPE.puff; S.rot = rnd(0, 6);
       put(softB, true);
     }
@@ -658,9 +681,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       S.z = rnd(-12, 16) * sc;
       S.vx = p.vx * 0.15; S.vy = p.vy * 0.15;
       S.size0 = S.size1 = rnd(0.2, 0.35) * sc;
-      S.life = rnd(0.22, 0.38); S.alpha = 0.18 + 0.3 * k; S.fadeIn = 0.3; S.fadeOut = 1;
+      S.life = rnd(0.22, 0.38); S.alpha = 0.35 + 0.4 * k; S.fadeIn = 0.3; S.fadeOut = 1;
       S.stretch = 0.6 + 0.4 * k; S.maxStretch = 26 * sc;
-      S.shape = SHAPE.dot;
+      S.shape = SHAPE.line; S.occl = 0.6;
       put(glowB, true);
     }
   };
@@ -681,13 +704,13 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       slideAcc -= 1;
       const back = rnd(0, 1) * dt;
       S.reset().color(cA, cB);
-      S.x = p.x - p.vx * back - rnd(0, 3) * sc; S.y = gy + 0.4; S.z = rnd(-2, 2);
+      S.x = p.x - p.vx * back - rnd(0, 3) * sc; S.y = gy + 0.4; S.z = water ? rnd(-2, 2) : rnd(-4, -1.5);
       if (water) {
         S.vx = p.vx * rnd(0.1, 0.4); S.vy = rnd(5, 14) * s; S.vz = rnd(-5, 5);
         S.size0 = rnd(0.6, 1.1) * sc; S.size1 = 0.4 * sc; S.life = rnd(0.5, 0.8); S.grav = -35;
         S.shape = SHAPE.drop; S.flags = FLAG.sink; S.stretch = 0.03; S.maxStretch = 2 * sc;
       } else {
-        S.vx = p.vx * rnd(0.05, 0.3); S.vy = rnd(2, 7) * s; S.vz = rnd(-3, 3);
+        S.vx = p.vx * rnd(0.05, 0.3); S.vy = rnd(2, 7) * s; S.vz = rnd(-5, 0);
         S.size0 = 1.2 * sc; S.size1 = rnd(3, 5) * sc * s; S.life = rnd(0.6, 1); S.drag = 2; S.alpha = 0.75; S.fadeOut = 1.3;
         S.shape = SHAPE.puff; S.rot = rnd(0, 6);
       }
@@ -705,16 +728,16 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     // Fills S with the region's look (colour, shape, batch flags, drift).
     switch (id) {
       case 'meadows': // pollen
-        S.color(cA.setHex(pal.lamp).lerp(C.coin, 0.3)); S.shape = SHAPE.puff; S.alpha = 0.8;
+        S.color(cA.setHex(pal.lamp).lerp(C.white, 0.5)); S.shape = SHAPE.dot; S.alpha = 0.9; S.size0 *= 1.5; S.size1 *= 1.5;
         S.vx = rnd(1, 3); S.vy = rnd(0.3, 1.5); break;
       case 'coast': // sea spray
-        S.color(cA.setHex(pal.foam)); S.shape = SHAPE.drop; S.alpha = 0.6;
+        S.color(cA.setHex(pal.foam)); S.shape = SHAPE.dot; S.alpha = 0.7;
         S.vx = rnd(-4, -1); S.vy = rnd(-0.5, 1); break;
       case 'desert': // dust
-        S.color(cA.setHex(pal.groundAccent)); S.shape = SHAPE.puff; S.alpha = 0.45;
+        S.color(cA.setHex(pal.groundAccent)); S.shape = SHAPE.dot; S.alpha = 0.45;
         S.vx = rnd(3, 7); S.vy = rnd(-0.5, 0.5); S.size0 *= 1.6; S.size1 *= 1.6; break;
       case 'mountains': // snow
-        S.color(C.white); S.shape = SHAPE.drop; S.alpha = 0.95;
+        S.color(C.white); S.shape = SHAPE.dot; S.alpha = 0.95; S.size0 *= 1.7; S.size1 *= 1.7;
         S.vx = rnd(-3, -1); S.vy = rnd(-6, -3); break;
       case 'city': // fireflies
         S.color(cA.setHex(pal.lamp)); S.shape = SHAPE.dot; S.alpha = 1; S.flags |= FLAG.flicker;
@@ -770,6 +793,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     rings.clear();
     trail.clear();
     flame.hide();
+    words.clear();
     schedN = 0;
     flameI = flameKick = sparkAcc = puffAcc = streakAcc = slideAcc = 0;
   };
@@ -777,9 +801,12 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   const stats = { live: 0, glow: 0, soft: 0, rings: 0, cap: 0, drawCalls: 0 };
   root.userData.stats = (): typeof stats => {
     stats.glow = glowB.n; stats.soft = softB.n; stats.live = glowB.n + softB.n; stats.rings = rings.n; stats.cap = liveCap();
-    stats.drawCalls = [trail.mesh, softB.mesh, rings.mesh, flame.mesh, glowB.mesh].filter((m) => m.visible).length;
+    stats.drawCalls = [softB.ink!, trail.mesh, softB.mesh, rings.mesh, flame.mesh, glowB.mesh, ...words.root.children].filter((m) => m.visible).length;
     return stats;
   };
+
+  // The words' typeface has to be there before they are drawn.
+  if (typeof document !== 'undefined' && document.fonts) void document.fonts.load('40px Bangers').then(() => window.setTimeout(() => words.warm(), 1500), () => {});
 
   return {
     root,
@@ -809,9 +836,10 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
         // Trail: smoke while burning, a thin vapour line while gliding fast.
         const burn = flameI;
         const vapour = 0.24 * smoothstep(50, 180, pose.speed);
-        const strength = pose.grounded ? 0 : Math.max(burn * 0.7 + (burn > 0.05 ? 0.2 : 0), vapour);
-        const width = (burn > 0.05 ? 1.4 + 1.3 * burn : 0.8) * Math.max(1, sc * 0.8);
-        const tx = nozzle.x + nozzleDir.x * 2, ty = nozzle.y + nozzleDir.y * 2;
+        const strength = pose.grounded ? 0 : Math.max(burn * 0.5 + (burn > 0.05 ? 0.5 : 0), vapour);
+        const width = (burn > 0.05 ? 1.7 + 1.5 * burn : 0.8) * Math.max(1, sc * 0.8);
+        const back = 2 + 7 * burn;
+        const tx = nozzle.x + nozzleDir.x * back, ty = nozzle.y + nozzleDir.y * back;
         trail.feed(tx, ty, width, strength, Math.max(1.5, (pose.speed * trail.life) / 200));
         speedStreaks(dt);
         slide(dt);
@@ -831,13 +859,18 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       if (world) {
         paletteAt(world, pose.x, pal);
         trail.uniforms.uSmoke.value.setHex(pal.cloud).lerp(C.white, 0.6);
-        trail.uniforms.uShade.value.setHex(pal.cloudShade).lerp(cA.setHex(pal.haze), 0.3);
+        trail.uniforms.uShade.value.setHex(pal.cloudShade).lerp(cA.setHex(pal.haze), 0.2);
+        const low = core.quality.params.level === 'low';
+        const line = 1.35 * core.renderer.getPixelRatio();
+        softB.lines = !low;
+        softB.uInk.value = glowB.uInk.value = flame.uInk.value = trail.uniforms.uInk.value = Math.max(1.1, line);
       }
       if (dt > 0) {
         glowB.update(dt, time, frame.world, pose.vx, pose.vy, isOff);
         softB.update(dt, time, frame.world, pose.vx, pose.vy, isOff);
         rings.update(dt, core.camera);
-        trail.update(dt, time);
+        trail.update(dt);
+        words.update(dt, core.camera, reduce);
       } else {
         rings.update(0, core.camera);
       }

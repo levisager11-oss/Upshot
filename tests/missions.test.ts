@@ -97,7 +97,7 @@ describe('save version 2', () => {
     expect(s.coins).toBe(5000);
     expect(s.body).toBe('kite');
     expect(s.levels.value).toBe(7);
-    expect(s.settings).toEqual({ music: 0.3, sfx: 0.4, quality: 'low', reduceMotion: true, saver: false, language: 'auto' });
+    expect(s.settings).toEqual({ music: 0.3, sfx: 0.4, quality: 'low', reduceMotion: true, vibrate: true, saver: false, language: 'auto' });
     expect(s.parts).toEqual([]);
     expect(s.fitted).toEqual([]);
     expect(s.orbit).toBe(false);

@@ -1,88 +1,71 @@
-/** Main menu: the big UPSHOT logo over the live catapult scene, Play, the route so far. */
+/**
+ * Main menu: the cover of the comic. The live catapult scene is the picture; on it lie the masthead,
+ * the corner box with the pilot, what the pilot says (the next mission), the route as a strip of
+ * panels, the workshop and a big starburst that says Play.
+ */
 import './menu.css';
-import { REGION_ORDER } from '../../core/constants';
-import { GAME_TITLE, REGION_NAMES } from '../../strings/common';
-import { MENU } from '../../strings/meta';
+import { REGION_ORDER, TRACKS } from '../../core/constants';
+import { AREA_NAMES, GAME_TITLE, REGION_NAMES, REGION_SHORT } from '../../strings/common';
+import { int } from '../../strings/lang';
+import { MENU, SHOP } from '../../strings/meta';
 import type { Screen, UiDeps } from '../contracts';
-import { button, countUp, formatDistance, h, show } from '../kit/dom';
+import { button, countUp, formatCoins, formatDistance, h, show } from '../kit/dom';
 import { icons } from '../kit/icons';
-import { BEYOND_STAR, REGION_COLORS, REGION_ICONS, TROPHY } from './art';
+import { picture, pilotPic, placePic, rocketPic, starburst } from '../kit/comic';
+import { masthead } from '../kit/logo';
 import { currentMissions } from '../../sim/missions';
 import { missionText } from '../../strings/missions';
-import { AREA_COLORS, AREA_ICONS, CLIPBOARD } from '../missions';
-import { formatCoins } from '../kit/dom';
 import { arrowMove, isWide, nativeActivate, onKeys } from './common';
 
 export function createMenu(deps: UiDeps): Screen {
-  const { bus, store, game } = deps;
+  const { bus, store, game, shop } = deps;
 
-  // ── Logo: the word climbs like a shot, with a dashed trail and a little rocket at its tip.
-  const letters = GAME_TITLE.toUpperCase().split('');
-  const word = h('span', { class: 'mn-word', 'aria-hidden': 'true' });
-  letters.forEach((c, i) => {
-    const glyph = h('span', { class: 'mn-g', 'data-c': c }, c);
-    const letter = h('span', { class: `mn-l ${i < 2 ? 'mn-l--up' : 'mn-l--shot'}`, style: `--i:${i}` }, glyph);
-    word.append(letter);
-  });
-  const trail = h('span', {
-    class: 'mn-trail',
-    'aria-hidden': 'true',
-    html:
-      '<svg viewBox="0 0 400 140" preserveAspectRatio="none"><path class="mn-trail-path" d="M6 132 C 90 120, 230 70, 384 14" fill="none"/></svg>' +
-      '<span class="mn-trail-rocket"><svg viewBox="0 0 40 24"><path d="M2 12c4-5 8-5 10-5 0 2 0 8 0 10-2 0-6 0-10-5z" fill="#ffb23c"/><rect x="10" y="6" width="20" height="12" rx="4" fill="#f2583e" stroke="#0a0e2e" stroke-width="2"/><path d="M29 6c5 0 9 3 10 6-1 3-5 6-10 6z" fill="#fff3dd" stroke="#0a0e2e" stroke-width="2"/><rect x="16" y="6" width="4" height="12" fill="#fff3dd"/></svg></span>' +
-      '<i class="mn-spark" style="--s:0"></i><i class="mn-spark" style="--s:1"></i><i class="mn-spark" style="--s:2"></i>',
-  });
-  const logo = h('h1', { class: 'mn-logo', 'aria-label': GAME_TITLE }, trail, word, h('span', { class: 'u-ribbon u-ribbon--sky mn-tag' }, MENU.tagline));
+  // ── Masthead.
+  const logo = h('h1', { class: 'mn-logo', 'aria-label': GAME_TITLE },
+    h('span', { html: masthead('mn') }),
+    h('span', { class: 'u-caption mn-tag' }, MENU.tagline));
 
-  // ── Best distance and coins.
-  const bestNum = h('span', { class: 'u-display mn-chip-num' }, '0');
-  const coinNum = h('span', { class: 'u-display u-display--gold mn-chip-num' }, '0');
-  const stats = h(
-    'div',
-    { class: 'mn-stats' },
-    h('div', { class: 'mn-chip mn-chip--best', 'data-ui': '' }, h('span', { class: 'mn-chip-icon', html: TROPHY }), h('span', { class: 'mn-chip-text' }, h('span', { class: 'mn-chip-label' }, MENU.best), bestNum)),
-    h('div', { class: 'mn-chip mn-chip--coins', 'data-ui': '' }, h('span', { class: 'mn-chip-icon', html: icons.coin }), h('span', { class: 'mn-chip-text' }, h('span', { class: 'mn-chip-label' }, MENU.coins), coinNum)),
-  );
+  // ── Corner box: issue number (the next flight), the pilot, best distance and coins.
+  const issue = h('span', { class: 'mn-issue u-display' });
+  const face = picture('', 'mn-face');
+  const bestNum = h('b', { class: 'u-display mn-num' }, '0');
+  const coinNum = h('b', { class: 'u-display mn-num' }, '0');
+  const bestRow = h('span', { class: 'mn-row' }, h('small', null, MENU.best), bestNum);
+  const corner = h('div', { class: 'mn-corner u-paper', 'data-ui': '' }, issue, h('span', { class: 'mn-portrait' }, face),
+    bestRow, h('span', { class: 'mn-row mn-row--coins', title: MENU.coins }, h('i', { html: icons.coin }), coinNum));
 
-  // ── Route: six stamps, lit as far as the player has got.
-  const stamps = REGION_ORDER.map((id, i) =>
-    h('span', { class: 'mn-stamp', style: `--c:${REGION_COLORS[id]};--i:${i}`, role: 'listitem', 'aria-label': REGION_NAMES[id], title: REGION_NAMES[id], html: REGION_ICONS[id] }),
-  );
-  const trackFill = h('i', { class: 'mn-route-fill' });
-  const beyond = h('span', { class: 'mn-beyond', role: 'listitem' }, h('span', { class: 'mn-beyond-star', html: BEYOND_STAR }), h('span', null, MENU.beyond));
-  const routeNote = h('p', { class: 'mn-route-note' });
-  // 2.0: the next mission, a tap away from the whole list.
-  const missionIcon = h('span', { class: 'mn-mission-icon' });
-  const missionText_ = h('span', { class: 'mn-mission-text' });
-  const missionCoins = h('b', { class: 'mn-mission-coins' });
-  const missionBtn = button(bus, '', () => bus.emit('ui:open', { panel: 'missions' }), { class: 'mn-mission', label: MENU.missions });
-  missionBtn.append(missionIcon, h('span', { class: 'mn-mission-body' }, h('small', null, MENU.missions), missionText_), missionCoins);
-  const route = h(
-    'div',
-    { class: 'mn-route', 'data-ui': '' },
-    h('div', { class: 'mn-route-row', role: 'list', 'aria-label': MENU.route }, h('span', { class: 'mn-route-line' }, trackFill), ...stamps, beyond),
-    routeNote,
-    missionBtn,
-  );
+  // ── What the pilot says: the next mission, a tap away from the whole list.
+  const missionIcon = picture('', 'mn-say-icon');
+  const missionWords = h('span', { class: 'mn-say-text' });
+  const missionCoins = h('b', { class: 'mn-say-coins u-display' });
+  const missionBtn = h('button', { class: 'u-bubble u-bubble--up mn-say', type: 'button', 'aria-label': MENU.missions }, missionIcon,
+    h('span', { class: 'mn-say-body' }, h('small', null, MENU.missions), missionWords), missionCoins);
+  missionBtn.addEventListener('click', () => { bus.emit('ui:click', { kind: 'tap' }); bus.emit('ui:open', { panel: 'missions' }); });
+
+  // ── The route: one panel for every place, grey until the player has been there.
+  const panel = (pic: string, name: string, i: number, short = name): HTMLElement =>
+    h('span', { class: 'mn-panel', style: `--i:${i}`, role: 'listitem', 'aria-label': name, title: name },
+      picture(pic, 'mn-panel-pic'), h('span', { class: 'mn-panel-q u-display' }, '?'), h('span', { class: 'mn-panel-name' }, short));
+  const panels = [...REGION_ORDER.map((id, i) => panel(placePic(id), REGION_NAMES[id], i, REGION_SHORT[id])), panel(placePic('orbit'), AREA_NAMES.orbit, 6)];
+  const me = picture('', 'mn-strip-me');
+  const routeNote = h('p', { class: 'mn-note u-caption' });
+  const strip = h('div', { class: 'mn-strip', 'data-ui': '' }, routeNote, h('div', { class: 'mn-panels u-paper', role: 'list', 'aria-label': MENU.route }, ...panels));
 
   // ── Buttons.
-  const play = button(bus, MENU.play, () => game.startFlight(), { class: 'u-btn--primary u-btn--big mn-play', icon: icons.play, sound: 'confirm' });
-  const tile = (cls: string, icon: string, text: string, fn: () => void): HTMLButtonElement => {
-    const b = button(bus, '', fn, { class: `mn-tile ${cls}` });
-    b.insertAdjacentHTML('beforeend', icon);
-    b.append(h('span', { class: 'mn-tile-label' }, text));
-    return b;
-  };
-  const shopBtn = tile('mn-tile--shop', icons.shop, MENU.shop, () => game.openShop());
-  const howBtn = tile('mn-tile--how', icons.help, MENU.howto, () => bus.emit('ui:open', { panel: 'howto' }));
-  const setBtn = tile('mn-tile--set', icons.settings, MENU.settings, () => bus.emit('ui:open', { panel: 'settings' }));
-  const tiles = h('div', { class: 'mn-tiles' }, shopBtn, howBtn, setBtn);
+  const play = h('button', { class: 'u-burst mn-play', type: 'button', html: starburst('#ffd83d', '#f2452f', 15, 4) }, h('span', { class: 'u-pow' }, MENU.play));
+  play.addEventListener('click', () => { bus.emit('ui:click', { kind: 'confirm' }); game.startFlight(); });
+  const shopPic = picture('', 'mn-shop-pic');
+  const shopBadge = h('b', { class: 'mn-shop-badge', html: starburst('#0a0e2e', '#f2452f', 12, 2) }, h('span', { class: 'u-display' }));
+  const shopBtn = button(bus, '', () => game.openShop(), { class: 'mn-shop' });
+  shopBtn.append(shopPic, h('span', { class: 'mn-shop-name' }, MENU.shop), shopBadge);
+  const howBtn = button(bus, '', () => bus.emit('ui:open', { panel: 'howto' }), { class: 'u-btn--icon mn-how', icon: icons.help, label: MENU.howto });
+  const setBtn = button(bus, '', () => bus.emit('ui:open', { panel: 'settings' }), { class: 'u-btn--icon mn-set', icon: icons.settings, label: MENU.settings });
+  const tools = h('div', { class: 'mn-tools' }, howBtn, setBtn);
   const buttons = [missionBtn, play, shopBtn, howBtn, setBtn];
 
-  const top = h('div', { class: 'mn-top' }, logo, stats);
-  const bottom = h('div', { class: 'mn-bottom' }, route, h('div', { class: 'mn-actions' }, play, tiles));
-  const col = h('div', { class: 'mn-col' }, top, bottom);
-  const el = h('div', { class: 'u-screen mn u-hidden' }, col);
+  const top = h('div', { class: 'mn-top' }, corner, logo);
+  const bottom = h('div', { class: 'mn-bottom' }, strip, tools, shopBtn, play);
+  const el = h('div', { class: 'u-screen u-page mn u-hidden' }, top, missionBtn, bottom);
   deps.root.append(el);
 
   let shownCoins = 0;
@@ -92,36 +75,29 @@ export function createMenu(deps: UiDeps): Screen {
   const refresh = (animate: boolean): void => {
     const save = store.get();
     const farthest = Math.max(0, Math.min(REGION_ORDER.length - 1, save.farthest));
-    stamps.forEach((s, i) => {
-      s.classList.toggle('is-on', i <= farthest);
-      s.classList.toggle('is-here', i === farthest && !save.docked);
+    const here = save.orbit ? 6 : farthest;
+    panels.forEach((s, i) => {
+      const on = i <= here;
+      s.classList.toggle('is-on', on);
+      s.classList.toggle('is-here', i === here);
+      const name = i < 6 ? REGION_NAMES[REGION_ORDER[i]!] : AREA_NAMES.orbit;
+      s.setAttribute('aria-label', i === here ? `${name}: ${MENU.here}` : on ? name : `${name}: ${MENU.secret}`);
+      if (i === here && me.parentElement !== s) s.append(me);
     });
-    trackFill.style.width = `${(farthest / (REGION_ORDER.length - 1)) * 100}%`;
-    beyond.classList.toggle('u-hidden', !save.docked);
-    route.classList.toggle('is-beyond', save.docked);
+    for (const [img, src] of [[me, rocketPic(save.body)], [shopPic, rocketPic(save.body)], [face, pilotPic(save.body)]] as const) if (!img.src.endsWith(src)) img.src = src;
+    issue.textContent = MENU.issue(int(save.stats.flights + 1));
+
     const next = currentMissions(save, 1)[0];
-    if (next) {
-      missionIcon.innerHTML = AREA_ICONS[next.area];
-      missionIcon.style.setProperty('--c', AREA_COLORS[next.area]);
-      missionText_.textContent = missionText(next);
-      missionCoins.innerHTML = `${icons.coin}<span>${formatCoins(next.coins)}</span>`;
-    } else {
-      missionIcon.innerHTML = CLIPBOARD;
-      missionIcon.style.setProperty('--c', '#ffc533');
-      missionText_.textContent = MENU.missions;
-      missionCoins.innerHTML = '';
-    }
-    routeNote.replaceChildren(
-      save.station
-        ? h('b', null, MENU.stationDone)
-        : save.orbit
-          ? h('b', null, MENU.stationNote)
-          : save.docked
-        ? h('b', null, MENU.orbitNote)
-        : save.farthest > 0
-          ? h('span', null, `${MENU.farthest}: `, h('b', { style: `color:${REGION_COLORS[REGION_ORDER[farthest]]}` }, REGION_NAMES[REGION_ORDER[farthest]]))
-          : h('span', null, MENU.goal),
-    );
+    missionIcon.src = placePic(next?.area ?? 'beyond');
+    missionWords.textContent = next ? missionText(next) : MENU.missions;
+    missionCoins.innerHTML = next ? `${icons.coin}<span>${formatCoins(next.coins)}</span>` : '';
+
+    routeNote.textContent = save.station ? MENU.stationDone : save.orbit ? MENU.stationNote : save.docked ? MENU.orbitNote : MENU.goal;
+    const ready = TRACKS.filter((t) => shop.upgradeState(t) === 'ok').length;
+    shopBadge.lastElementChild!.textContent = String(ready);
+    show(shopBadge, ready > 0);
+    shopBtn.setAttribute('aria-label', ready > 0 ? `${MENU.shop}: ${SHOP.upgrades} (${ready})` : MENU.shop);
+
     const ms = animate ? 900 : 0;
     countUp(coinNum, shownCoins, save.coins, ms);
     shownCoins = save.coins;
@@ -129,23 +105,20 @@ export function createMenu(deps: UiDeps): Screen {
       countUp(bestNum, shownBest, save.best, ms, formatDistance);
       shownBest = save.best;
     } else {
-      bestNum.textContent = '—';
+      bestNum.textContent = '0 m';
       shownBest = 0;
     }
-    stats.classList.toggle('is-fresh', save.best <= 0);
   };
 
+  /** Tells the camera which part of the picture the lettering leaves free. */
   const measure = (): void => {
     if (!visible) return;
+    const W = window.innerWidth;
     const H = window.innerHeight;
-    if (isWide()) {
-      const r = col.getBoundingClientRect();
-      game.setInsets({ left: Math.round(r.right), right: 0, top: 0, bottom: 0 });
-    } else {
-      const t = top.getBoundingClientRect();
-      const b = bottom.getBoundingClientRect();
-      game.setInsets({ left: 0, right: 0, top: Math.round(Math.min(t.bottom, H * 0.45)), bottom: Math.round(Math.min(H - b.top, H * 0.5)) });
-    }
+    const t = top.getBoundingClientRect();
+    const b = bottom.getBoundingClientRect();
+    if (isWide()) game.setInsets({ left: Math.round(W * 0.24), right: 0, top: 0, bottom: Math.round(Math.min(H - b.top, H * 0.32)) });
+    else game.setInsets({ left: 0, right: 0, top: Math.round(Math.min(missionBtn.getBoundingClientRect().bottom || t.bottom, H * 0.42)), bottom: Math.round(Math.min(H - b.top, H * 0.46)) });
   };
 
   bus.on('phase', ({ to }) => {

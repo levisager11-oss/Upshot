@@ -1,5 +1,5 @@
 /**
- * The shop: a workshop around the real rocket. Upright: the rocket on top, the shop in a bottom
+ * The workshop: the real rocket on its stand beside a page of a mail-order catalogue. Upright: the rocket on top, the shop in a bottom
  * sheet. Wide: the rocket on the left, the shop on the right. Tabs for upgrades and rockets.
  */
 import './shop.css';
@@ -23,9 +23,9 @@ export function createShop(deps: UiDeps): Screen {
 
   // ── Top bar: back, the workshop sign, coins.
   const back = button(bus, '', () => game.openMenu(), { class: 'u-btn--icon sh-back', icon: icons.home, sound: 'back', label: SHOP.back });
-  const coinNum = h('span', { class: 'u-display u-display--gold sh-coins-num' }, '0');
-  const coins = h('div', { class: 'sh-coins', 'data-ui': '', role: 'status', 'aria-label': SHOP.coinsLabel }, h('span', { class: 'sh-coins-icon', html: icons.coin }), coinNum);
-  const sign = h('div', { class: 'sh-sign', 'aria-hidden': 'true' }, h('span', { class: 'u-display' }, SHOP.title));
+  const coinNum = h('span', { class: 'u-display sh-coins-num' }, '0');
+  const coins = h('div', { class: 'sh-coins u-caption', 'data-ui': '', role: 'status', 'aria-label': SHOP.coinsLabel }, h('span', { class: 'sh-coins-icon', html: icons.coin }), coinNum);
+  const sign = h('div', { class: 'sh-sign', 'aria-hidden': 'true' }, h('span', { class: 'u-pow u-pow--gold' }, SHOP.title));
   const top = h('div', { class: 'sh-top' }, back, sign, coins);
 
   const fx: ShopFx = {
@@ -44,7 +44,7 @@ export function createShop(deps: UiDeps): Screen {
   const tabUp = h('button', { class: 'sh-tab', type: 'button', role: 'tab', id: 'sh-tab-up', 'aria-controls': 'sh-pane-up' }, h('span', { class: 'sh-tab-icon', html: WRENCH }), h('span', null, SHOP.upgrades));
   const tabRock = h('button', { class: 'sh-tab', type: 'button', role: 'tab', id: 'sh-tab-rock', 'aria-controls': 'sh-pane-rock' }, h('span', { class: 'sh-tab-icon', html: icons.rocket }), h('span', null, SHOP.rockets));
   const tabParts = h('button', { class: 'sh-tab', type: 'button', role: 'tab', id: 'sh-tab-parts', 'aria-controls': 'sh-pane-parts' }, h('span', { class: 'sh-tab-icon', html: PARTS_ICON }), h('span', null, SHOP.parts));
-  const tabs = h('div', { class: 'sh-tabs sh-tabs--3', role: 'tablist' }, tabUp, tabRock, tabParts, h('i', { class: 'sh-tab-blob', 'aria-hidden': 'true' }));
+  const tabs = h('div', { class: 'sh-tabs', role: 'tablist' }, tabUp, tabRock, tabParts);
   const paneUp = h('div', { class: 'sh-pane', id: 'sh-pane-up', role: 'tabpanel', 'aria-labelledby': 'sh-tab-up' }, upgrades.el);
   const paneRock = h('div', { class: 'sh-pane', id: 'sh-pane-rock', role: 'tabpanel', 'aria-labelledby': 'sh-tab-rock' }, rockets.el);
   const paneParts = h('div', { class: 'sh-pane', id: 'sh-pane-parts', role: 'tabpanel', 'aria-labelledby': 'sh-tab-parts' }, parts.el);
@@ -52,10 +52,10 @@ export function createShop(deps: UiDeps): Screen {
   const TAB_EL: Record<Tab, HTMLButtonElement> = { upgrades: tabUp, rockets: tabRock, parts: tabParts };
   const PANE_EL: Record<Tab, HTMLElement> = { upgrades: paneUp, rockets: paneRock, parts: paneParts };
   const listOf = (t: Tab): HTMLButtonElement[] => (t === 'upgrades' ? upgrades.buttons : t === 'rockets' ? rockets.buttons : parts.buttons);
-  const sheet = h('section', { class: 'sh-sheet', 'data-ui': '', 'aria-label': SHOP.title }, h('i', { class: 'sh-handle', 'aria-hidden': 'true' }), tabs, scroller);
+  const sheet = h('section', { class: 'sh-sheet', 'data-ui': '', 'aria-label': SHOP.title }, tabs, scroller);
 
   // ── Fly.
-  const fly = button(bus, SHOP.fly, () => game.startFlight(), { class: 'u-btn--primary u-btn--big sh-fly', icon: icons.rocket, sound: 'confirm' });
+  const fly = button(bus, SHOP.fly, () => game.startFlight(), { class: 'u-btn--primary u-btn--big sh-fly', sound: 'confirm' });
   fly.append(h('kbd', { class: 'sh-key', 'aria-hidden': 'true' }, 'R'));
 
   const el = h('div', { class: 'u-screen sh u-hidden' }, top, sheet, fly);
@@ -73,7 +73,6 @@ export function createShop(deps: UiDeps): Screen {
       TAB_EL[k].tabIndex = k === t ? 0 : -1;
       show(PANE_EL[k], k === t);
     }
-    tabs.style.setProperty('--tab', String(TABS.indexOf(t)));
     if (changed) {
       scroller.scrollTop = 0;
       const pane = PANE_EL[t];

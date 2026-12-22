@@ -124,7 +124,7 @@ export function trapTab(e: KeyboardEvent, box: HTMLElement): KeyResult {
   return undefined;
 }
 
-/** Sets --i on each child so `.u-stagger` (or a screen's own entrance) plays them one after another. */
+/** Sets --i on each child so that a screen's own entrance plays them one after another. */
 export function stagger(parent: HTMLElement, start = 0): void {
   [...parent.children].forEach((child, i) => (child as HTMLElement).style.setProperty('--i', String(start + i)));
 }

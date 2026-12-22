@@ -6,11 +6,11 @@ is the Tin Can rocket in `src/render/models/rockets/tincan.ts`: read it before y
 
 ## The look in one paragraph
 
-A toy world under a huge glowing sky. Shapes are chunky, rounded and friendly, like painted wooden
-or tin toys. Light comes in three soft steps. Edges that face the sky glow in the sky's colour.
-The world is calm and a little hazy; the rocket and the pickups are small, hot, saturated things
-moving through it. Screens look like a box of stickers and toy tickets, and everything you touch
-bounces.
+A bright, cheerful comic. Shapes are chunky, rounded and friendly, like painted wooden or tin toys,
+with an ink line round them and brush strokes, dents and patches on them. Light comes in three short
+steps, like gouache, and comes from the left, so that shadows show. The skies are strong and clear and
+the clouds fat. Something is always going on below: people, animals, vehicles, balloons, all of them
+glad to see the rocket. Screens are printed pages: paper, ink, printing dots, slanted panels, starbursts.
 
 ## 3D models
 
@@ -24,9 +24,9 @@ bounces.
   details that sit on them (rivets, bands, rims), never noise.
 - **Built from parts that mean something.** A seam where two sheets meet, a strap around a tank, a rim
   around a window. Details explain how the thing was made.
-- **Budgets.** Rockets: up to 3,000 triangles without upgrades, up to 6,000 fully upgraded, one
-  mesh plus glow parts. Catapult up to 5,000. Spaceport up to 12,000. A pickup up to 400 (they
-  are instanced). A scenery chunk on Medium: at most 12 draw calls and 15,000 triangles.
+- **Budgets.** Rockets: up to 22,000 triangles without upgrades and 28,000 fully upgraded, pilot
+  included (`tests/rockets.test.ts`), one mesh plus glow parts and the pilot. Pickups are instanced: up to 700. A scenery
+  chunk: about 10 draw calls; everything that stands still is one mesh, everybody who moves another.
 
 ### Colour
 
@@ -45,13 +45,25 @@ bounces.
   the rocket paints) for large areas.
 - No pure black, no pure grey. Shadows are deep blue-violet (`shade(colour, -0.3)`).
 
+### Surfaces and ink
+
+- Every part says what it is made of: `surf(part, 'wood')` (the list is `SURF` in `style/tiles.ts`). The
+  shared material then paints grain, brush strokes, rivets, windows or cloth on it, by its position, so
+  no model needs texture coordinates.
+- The ink line round things comes from the finish pass on Medium and High (`src/render/post/`).
+- People and animals: `kitA/life.ts`. Heads, arms and tails hang on joints and swing in the shader, so a
+  whole crowd is one mesh. Everybody has something to do and reacts to the rocket.
+- Smooth or repeated shapes go through `weld()` before they are merged.
+
 ### Light and glow
 
 - `toon()` gives the three-step shading and the sky-coloured rim. Don't write other lit materials.
 - Things that give light (flames, lamps, windows, pickup cores) use `glow(colour)` and, for the
   soft bloom around them, `halo(colour, size)`. A halo works on every quality level; the real
   bloom effect only adds to it on Medium and High.
-- Soft `blobShadow()` under things that stand on the ground. Real shadows are a High-only extra.
+- Soft `blobShadow()` under the rocket. The scenery's shadows are drawn once per stretch of land when it
+  is built (`style/cast.ts`), so every level has them on the ground. Medium and High also show them on
+  models, and High adds the rocket's own moving shadow.
 
 ### Motion
 
@@ -75,16 +87,17 @@ like boxes.
 ## Screens (UI)
 
 **The UI must not be boring.** No grey lists, no plain rectangles with text in them, no screens
-that just appear. Upshot's screens are a toy box:
+that just appear. Upshot's screens are the pages of a comic (`src/ui/kit/kit.css`):
 
-- **Type.** Titles, distances, prices and anything exciting use the display face (`.u-display`):
-  chunky cartoon lettering with a dark outline, often slightly tilted (`.u-tilt`). Body text is
-  Outfit. Big numbers are BIG.
-- **Sticker panels.** `.u-sticker` (thick dark edge, heavy bottom, bright colours), ribbons
-  (`.u-ribbon`) for "NEW BEST", "MAX", "NEW". Cards overlap, tilt a degree or two, and have
-  a clear most-important thing.
+- **Type.** Titles, distances, prices and anything exciting use the display face Bangers (`.u-display`), body
+  text is Grandstander. Big numbers are BIG and climb a little to the right.
+- **Paper and ink.** `.u-page` is the printed page with its margin, `.u-paper` a panel on it, `.u-caption` the
+  yellow box for a line of story, `.u-bubble` what the pilot says, `.u-ribbon` a banner, `.u-burst` with
+  `starburst()` for the one thing to press or to shout about. Panels are slanted and overlap a little.
+- **Pictures, not drawings of things.** Rockets, pilots and places are shown with pictures taken from the
+  game (`rocketPic`, `pilotPic`, `placePic` in `src/ui/kit/comic.ts`), the flight with its own snapshots.
 - **Everything arrives.** Screens and their parts pop, drop or slide in one after another
-  (`.u-pop`, `.u-drop`, `.u-slide-up`, `.u-stagger`). Nothing just appears.
+  (`.u-pop`, `.u-drop`, `.u-slide-up`, `.u-slam`). Nothing just appears.
 - **Everything answers.** Buttons squash when pressed and play a click (`button()` does both).
   Buying something makes it wobble, flash and throw coins (`pop()`, `burst()`). A button you
   can't afford shakes its head (`.u-shake`) and plays the deny sound.

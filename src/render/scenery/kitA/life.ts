@@ -93,8 +93,8 @@ export class Life {
   /** `originX`: where in the world the model stands that they belong to (they look out for the rocket). `few`: a thinner crowd. */
   build(originX = 0, few = false): THREE.Mesh | null {
     if (few) {
-      // The lowest level: everybody near the flight path stays, of those farther off only some.
-      this.items = this.items.filter((it, i) => it.m.elements[14]! > -34 || (i * 0.618034) % 1 < 0.42);
+      // The lowest level: most of those near the flight path stay, of those farther off only some.
+      this.items = this.items.filter((it, i) => (i * 0.618034) % 1 < (it.m.elements[14]! > -34 ? 0.72 : 0.3));
       this.count = this.items.reduce((n, it) => n + it.c.vertices, 0);
     }
     if (!this.count) return null;

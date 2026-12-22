@@ -106,10 +106,10 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: ACH.firstPurchase,
     name: 'Fresh parts',
-    description: 'Buy your first upgrade or rocket in the shop.',
+    description: 'Buy your first upgrade or rocket in the workshop.',
     icon: '🛒',
     name_de: 'Neue Teile',
-    description_de: 'Kauf dein erstes Upgrade oder deine erste Rakete im Shop.',
+    description_de: 'Kauf dein erstes Upgrade oder deine erste Rakete in der Werkstatt.',
   },
   {
     id: ACH.perfectLaunch,

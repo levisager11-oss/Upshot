@@ -206,6 +206,7 @@
 }
 /* Small phones, upright. */
 @media (max-aspect-ratio: 1/1) and (max-width: 375px) {
+  .mn-note { font-size: 12px; top: -13px; white-space: nowrap; }
   .mn { --pad: 12px; }
   .mn-play { width: 142px; height: 132px; }
   .mn-play > .u-pow { font-size: 43px; }

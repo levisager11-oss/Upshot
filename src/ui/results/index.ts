@@ -14,7 +14,7 @@ import { missionText } from '../../strings/missions';
 import { HUD, RESULTS } from '../../strings/flight';
 import { dec, int } from '../../strings/lang';
 import type { Screen, UiDeps } from '../contracts';
-import { burst, button, countUp, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
+import { burst, button, countUp, dropClick, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { FLAG_SVG, PORT_SVG, nextOnRoute, routeSegments, routeShare, splitDistance } from '../hud/route';
 import { picture, rocketPic } from '../kit/comic';
@@ -341,6 +341,7 @@ export function createResults(deps: UiDeps): Screen {
   // A tap anywhere that is not a button skips the reveal.
   el.addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('button')) return;
+    if (staged.running) dropClick();
     skip();
   });
   input.onAction((action) => {

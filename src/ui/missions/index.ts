@@ -13,7 +13,7 @@ import { AREA_NAMES } from '../../strings/common';
 import { MISSIONS_UI } from '../../strings/meta';
 import { missionText } from '../../strings/missions';
 import type { Screen, UiDeps } from '../contracts';
-import { button, formatCoins, h, pop, show } from '../kit/dom';
+import { button, dropClick, formatCoins, h, pop, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { picture, placePic } from '../kit/comic';
 import { arrowMove, nativeActivate, onKeys, trapTab } from '../menu/common';
@@ -55,7 +55,11 @@ export function createMissions(deps: UiDeps): Screen {
     bonus,
   );
   const el = h('div', { class: 'u-screen st ms u-hidden', 'data-ui': '' }, panel);
-  el.addEventListener('pointerdown', (e) => { if (e.target === el) setOpen(false); });
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target !== el) return;
+    dropClick();
+    setOpen(false);
+  });
   deps.root.append(el);
 
   function paint(): void {

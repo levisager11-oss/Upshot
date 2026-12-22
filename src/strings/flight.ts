@@ -169,12 +169,18 @@ export const RESULTS = L({
     toSpaceport: (metres: string) => `${metres} to the Spaceport`,
     beyond: 'Beyond',
     flyAgain: 'Fly again',
-    shop: 'Shop',
+    shop: 'Workshop',
     menu: 'Menu',
     missions: 'Missions',
     shopBadge: (n: number) => `${n} upgrade${n === 1 ? '' : 's'} ready`,
     shopHint: 'Spend your coins on upgrades!',
     nextMission: 'Next mission',
+    // Captions of the pictures from the flight.
+    story: {
+      launch: 'Lift-off!',
+      peak: (h: string): string => `${h} up!`,
+      end: { tumbled: 'Ouch!', stopped: 'Phew!', docked: 'Hooray!', station: 'Hooray!' } satisfies Record<EndReason, string>,
+    },
   },
   de: {
     headline: {
@@ -202,12 +208,17 @@ export const RESULTS = L({
     toSpaceport: (metres: string) => `Raumhafen in ${metres}`,
     beyond: 'Jenseits',
     flyAgain: 'Nochmal!',
-    shop: 'Shop',
+    shop: 'Werkstatt',
     menu: 'Menü',
     missions: 'Missionen',
     shopBadge: (n: number) => (n === 1 ? '1 Upgrade bereit' : `${n} Upgrades bereit`),
     shopHint: 'Gib deine Münzen für Upgrades aus!',
     nextMission: 'Nächste Mission',
+    story: {
+      launch: 'Und ab!',
+      peak: (h: string): string => `${h} hoch!`,
+      end: { tumbled: 'Autsch!', stopped: 'Uff!', docked: 'Hurra!', station: 'Hurra!' } satisfies Record<EndReason, string>,
+    },
   },
 });
 

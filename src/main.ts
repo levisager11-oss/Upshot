@@ -5,6 +5,7 @@ import { createGame } from './game/session';
 import { createInput } from './input';
 import { startAchievements } from './platform/achievements';
 import { createPlatform } from './platform/toki';
+import { createAlbum } from './render/album';
 import { createPacer, frameCap, PAUSED_FPS } from './render/pacing';
 import { createQuality } from './render/quality';
 import { createRenderCore } from './render/renderer';
@@ -55,7 +56,8 @@ function start(): void {
 
   const audio = createAudio({ bus, store });
   startAchievements({ bus, store, platform });
-  const ui = createUi({ root: uiRoot, bus, store, economy, shop, game, input });
+  const album = createAlbum(canvas, bus, game, (x, y) => view.camera.project(x, y));
+  const ui = createUi({ root: uiRoot, bus, store, economy, shop, game, input, shots: album.shots });
 
   let quality0 = store.get().settings.quality;
   let saver0 = quality.saver;
@@ -137,6 +139,7 @@ function start(): void {
     if (still) return;
     view.camera.setControls(input.touchInsets().bottom);
     view.frame(dt, acc / SIM_DT);
+    album.afterDraw(dt);
     if (splash) hideSplash();
   };
   requestAnimationFrame(frame);

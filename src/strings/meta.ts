@@ -233,11 +233,11 @@ export const HOWTO = L({
     },
     shop: {
       title: 'Upgrade',
-      text: 'Spend your coins in the shop, then fly farther. The Spaceport is 10 km away.',
+      text: 'Spend your coins in the workshop, then fly farther. The Spaceport is 10 km away.',
     },
     missions: {
       title: 'Missions',
-      text: 'Every area has missions. Finish them for coins, and fit parts in the workshop to try new tricks.',
+      text: 'Every area has missions. Finish them for coins, and fit parts to try new tricks.',
     },
     orbit: {
       title: 'Into orbit',
@@ -289,7 +289,7 @@ export const HOWTO = L({
     },
     shop: {
       title: 'Aufrüsten',
-      text: 'Gib deine Münzen im Shop aus und flieg weiter. Der Raumhafen ist 10 km weit weg.',
+      text: 'Gib deine Münzen in der Werkstatt aus und flieg weiter. Der Raumhafen ist 10 km weit weg.',
     },
     missions: {
       title: 'Missionen',

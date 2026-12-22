@@ -1,3 +1,4 @@
+import type { Shot } from '../render/album';
 import type { Bus, Economy, GameApi, InputSource, SaveStore, ShopService } from '../core/contracts';
 
 /** What every screen gets. */
@@ -10,6 +11,8 @@ export interface UiDeps {
   shop: ShopService;
   game: GameApi;
   input: InputSource;
+  /** The pictures taken on the last flight. */
+  shots(): Shot[];
 }
 
 /**

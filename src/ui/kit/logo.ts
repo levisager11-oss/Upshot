@@ -1,7 +1,7 @@
 /**
  * The masthead: UPSHOT in fat comic lettering that climbs to the right, yellow with printing dots,
  * a red side and an ink line. One SVG, so that it scales to any width. index.html holds a copy of it
- * for the first moment (npm run build does not change it): tools/logo.mjs writes it there.
+ * for the first moment: run tools/logo.mjs after changing it here.
  */
 const H = 262;
 /** Letter, x, base line, size, turn. */

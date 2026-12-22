@@ -74,7 +74,7 @@ function draw(word: Word): THREE.CanvasTexture {
   let size = 150;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  do { g.font = `400 ${size}px Bangers, "Lilita One", Impact, sans-serif`; size -= 4; } while (g.measureText(text).width > 330 && size > 40);
+  do { g.font = `400 ${size}px Bangers, Impact, sans-serif`; size -= 4; } while (g.measureText(text).width > 330 && size > 40);
   g.save();
   g.transform(1, 0, -0.12, 1, 0, 0);
   g.lineJoin = 'round';

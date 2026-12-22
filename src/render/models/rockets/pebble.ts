@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import type { Levels } from '../../../core/types';
 import type { RocketModel } from '../../contracts';
-import { ACCENT, BODY_PAINT, ball, donut, place, shade, slab, softSlab, tube } from '../../style';
+import { ACCENT, BODY_PAINT, ball, donut, place, slab, softSlab, tube } from '../../style';
 import { tiersOf } from './common';
-import { type Hot, Parts, bell, finish, pillLow, porthole, reshape, shell, tank } from './parts';
+import { type Hot, Parts, bell, finish, pillLow, porthole, reshape, shell, tank, cockpit, plaster } from './parts';
 
 const A = 1.28; // half length
 const B = 0.62; // radius before squashing
@@ -27,7 +27,7 @@ function outline(n: number): [number, number][] {
   }
   return pts;
 }
-const OUT = outline(12);
+const OUT = outline(26);
 
 function radiusAt(x: number): number {
   const c = Math.min(1, Math.abs(x) / A);
@@ -50,14 +50,14 @@ export function buildPebble(levels: Levels): RocketModel {
   const squash = { scale: [1, SY, SZ] as [number, number, number] };
 
   /* ── The two shells, the rim between them ── */
-  p.lit(place(shell(OUT, -Math.PI / 2, Math.PI / 2, 10), squash), paint.main);
-  const belly = reshape(place(shell(OUT, Math.PI / 2, Math.PI * 1.5, 10), squash), (v) => {
+  p.lit(place(shell(OUT, -Math.PI / 2, Math.PI / 2, 20), squash), paint.main);
+  const belly = reshape(place(shell(OUT, Math.PI / 2, Math.PI * 1.5, 20), squash), (v) => {
     if (v.y < BELLY) v.y = BELLY + (v.y - BELLY) * 0.25;
   });
   p.lit(belly, paint.second);
   const rimPts = OUT.slice(1, -1).map(([x, r]) => new THREE.Vector3(x, 0, r * SZ));
   const ring = [...rimPts, ...rimPts.slice().reverse().map((v) => new THREE.Vector3(v.x, 0, -v.z))];
-  const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true, 'centripetal'), 36, 0.045, 4, true);
+  const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true, 'centripetal'), 72, 0.05, 7, true);
   p.lit(rim, paint.trim);
 
   /* ── A big porthole up front, a little hatch on top ── */
@@ -65,7 +65,6 @@ export function buildPebble(levels: Levels): RocketModel {
     const [x, y, z] = surface(0.5, side * 1.15, -0.02);
     porthole(p, x, y, z, side, 0.17, paint.trim, 0.42);
   }
-  p.lit(place(lathe2(0.2, 0.05), { at: [-0.15, 0.48, 0] }), shade(paint.main, -0.12));
 
   /* ── Stubby round fins: one on top, two low at the sides ── */
   const fs = 1 + t.fins * 0.14;
@@ -138,11 +137,24 @@ export function buildPebble(levels: Levels): RocketModel {
     }
   }
 
-  return finish(p, { name: 'pebble', length: 2.9, nozzle: [-1.18 - bellL, 0, 0], hot, haloSize: bellR * 5.8 });
-}
+  /* ── Marks: spots like a ladybird, bolts round the rim, a plaster on the nose ── */
+  const spot = (x: number, a: number, size: number): void => {
+    const [, y, z] = surface(x, a, 0.004);
+    p.lit(place(new THREE.CylinderGeometry(size, size, 0.02, 18).rotateX(Math.PI / 2), { rot: [a - Math.PI / 2, 0, 0], at: [x, y, z] }), paint.trim, 0.05);
+  };
+  for (const side of [1, -1]) {
+    spot(-0.62, side * 0.72, 0.13);
+    spot(-0.18, side * 1.02, 0.17);
+    spot(-0.86, side * 1.28, 0.09);
+    spot(0.12, side * 0.78, 0.08);
+    for (let i = 0; i < 7; i++) {
+      const x = -0.96 + i * 0.32;
+      const [, , z] = surface(x, side * Math.PI / 2);
+      p.lit(place(ball(0.032, 8, 5), { at: [x, 0, z + side * 0.045] }), ACCENT.coin, 0.2, 'metal');
+    }
+  }
+  plaster(p, 0.86, 1.2, radiusAt(0.86) * 0.96, 0.1, 0.3);
+  cockpit(p, 0.24, 0.478, 0.27, paint.main, paint.trim);
 
-/** A low round hatch: a short drum with a domed lid. */
-function lathe2(r: number, h: number): THREE.BufferGeometry {
-  const g = new THREE.LatheGeometry([new THREE.Vector2(r, -h), new THREE.Vector2(r, h * 0.4), new THREE.Vector2(r * 0.75, h), new THREE.Vector2(0, h * 1.2)].map((v) => v), 12);
-  return g;
+  return finish(p, { name: 'pebble', pilot: { kind: 'frog', at: [0.23, 0.49, 0], scarf: 0xff5a8a, scale: 1.05 }, length: 2.9, nozzle: [-1.18 - bellL, 0, 0], hot, haloSize: bellR * 5.8 });
 }

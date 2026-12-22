@@ -5,6 +5,10 @@
  * Two batches: `glow` (premultiplied blending: each particle chooses between pure light and a
  * solid body with its `occl` value, so sparks glow at night and stay saturated on a bright sky)
  * and `soft` (normal blending: smoke, dust, droplets, confetti).
+ *
+ * Everything is drawn like a comic: flat paint in two or three tones with an ink line round it.
+ * Smoke does not go see-through as it ages, it is eaten away. The soft batch draws its ink in a
+ * pass of its own first, so that a heap of puffs has one line round the whole heap.
  */
 import * as THREE from 'three';
 import type { World } from '../../core/contracts';
@@ -19,6 +23,7 @@ export const SHAPE = {
   puff: 4, // toy cloud ball, lit from above
   star: 5, // cartoon five-point star
   drop: 6, // round droplet with a highlight
+  line: 7, // speed line, pointed at both ends
 } as const;
 
 /** Behaviour flags. */
@@ -86,14 +91,19 @@ const VERT = /* glsl */ `
 attribute vec4 iA; // position, size
 attribute vec4 iB; // stretch (world vector), rotation
 attribute vec4 iC; // colour, alpha
-attribute vec4 iD; // shape, aspect, occlusion, -
+attribute vec4 iD; // shape, aspect, occlusion (glow) or how far eaten away (soft), seed
 varying vec2 vUv;
 varying vec4 vColor;
 varying float vShape;
 varying float vOccl;
+varying float vSeed;
 void main() {
   vec4 mv = modelViewMatrix * vec4( iA.xyz, 1.0 );
   float size = iA.w;
+  #ifdef INK
+    // Lines go round solid things only.
+    if ( iD.x < 1.5 || iD.x > 6.5 || iC.a < 0.5 ) size = 0.0;
+  #endif
   vec2 st = ( modelViewMatrix * vec4( iB.xyz, 0.0 ) ).xy;
   float sl = length( st );
   vec2 ax;
@@ -105,6 +115,7 @@ void main() {
   vColor = iC;
   vShape = iD.x;
   vOccl = iD.z;
+  vSeed = iD.w;
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -112,10 +123,12 @@ void main() {
 const FRAG = /* glsl */ `
 uniform sampler2D uDot;
 uniform float uPremul;
+uniform float uInk; // width of the line (device pixels)
 varying vec2 vUv;
 varying vec4 vColor;
 varying float vShape;
 varying float vOccl;
+varying float vSeed;
 
 float sdBox( vec2 p, vec2 b ) {
   vec2 d = abs( p ) - b;
@@ -134,57 +147,119 @@ float sdStar5( vec2 p, float r, float rf ) {
   return length( p - ba * h ) * sign( p.y * ba.x - p.x * ba.y );
 }
 
+/** A cartoon puff: a ball with five smaller ones round it. */
+float puff( vec2 p, float seed ) {
+  float d = length( p ) - 0.55;
+  for ( int i = 0; i < 5; i ++ ) {
+    float a = float( i ) * 1.2566 + seed;
+    float r = 0.30 + 0.09 * sin( seed * 7.0 + float( i ) * 2.4 );
+    vec2 c = vec2( cos( a ), sin( a ) ) * ( 0.80 - r );
+    d = min( d, length( p - c ) - r );
+  }
+  return d;
+}
+
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   int sh = int( vShape + 0.5 );
   vec3 col = vColor.rgb;
-  float a;
+  float a = 0.0;
+  float d = -1.0; // distance to the outline (its own units)
+  bool solid = true;
   if ( sh == 0 ) {
+    solid = false;
     a = texture2D( uDot, vUv ).a;
   } else if ( sh == 1 ) {
+    // A drawn twinkle: four points, white in the middle.
+    solid = false;
     vec2 q = abs( p );
-    float rays = max( exp( -q.x * 16.0 ) * ( 1.0 - q.y ), exp( -q.y * 16.0 ) * ( 1.0 - q.x ) );
-    float core = exp( -dot( p, p ) * 9.0 );
-    a = clamp( rays + core, 0.0, 1.0 );
-    col = mix( col, vec3( 1.0 ), core * 0.3 );
+    float k = pow( q.x, 0.55 ) + pow( q.y, 0.55 );
+    float w = fwidth( k );
+    a = 1.0 - smoothstep( 0.98 - w, 0.98 + w, k );
+    col = mix( col, vec3( 1.0 ), 1.0 - smoothstep( 0.62 - w, 0.62 + w, k ) );
+  } else if ( sh == 7 ) {
+    solid = false;
+    float k = abs( p.y ) - ( 1.0 - p.x * p.x );
+    float w = fwidth( k );
+    a = 1.0 - smoothstep( - w, w, k );
   } else if ( sh == 2 ) {
     vec2 q = abs( p );
-    float d = min( sdBox( q, vec2( 0.2, 0.72 ) ), sdBox( q, vec2( 0.72, 0.2 ) ) ) - 0.12;
-    a = 1.0 - smoothstep( -0.04, 0.04, d );
-    // Coral body, a bright rim and a soft highlight at the top left.
-    col = mix( col, vec3( 1.0, 0.97, 0.9 ), smoothstep( -0.1, -0.03, d ) );
-    col = mix( col, vec3( 1.0 ), 0.35 * smoothstep( 0.2, -0.6, p.x - p.y ) * step( d, -0.1 ) );
+    d = min( sdBox( q, vec2( 0.17, 0.62 ) ), sdBox( q, vec2( 0.62, 0.17 ) ) ) - 0.12;
+    col = mix( col, vec3( 1.0, 0.97, 0.9 ), step( -0.09, d ) );
+    col = mix( col, vec3( 1.0 ), 0.4 * step( p.x - p.y, -0.2 ) * step( d, -0.12 ) );
   } else if ( sh == 3 ) {
-    float d = sdBox( p, vec2( 0.55 ) ) - 0.3;
-    a = 1.0 - smoothstep( -0.06, 0.04, d );
-    col *= 0.8 + 0.35 * vUv.y;
+    d = sdBox( p, vec2( 0.5 ) ) - 0.25;
+    col *= p.y - p.x * 0.3 > -0.1 ? 1.08 : 0.74;
   } else if ( sh == 4 ) {
-    float d = length( p );
-    a = 1.0 - smoothstep( 0.55, 1.0, d );
-    col *= 0.86 + 0.24 * smoothstep( -0.8, 0.8, p.y - p.x * 0.3 );
+    d = puff( p, vSeed );
+    float e = vOccl;
+    vec2 off = vec2( cos( vSeed * 3.0 ), 0.55 + 0.45 * sin( vSeed * 5.0 ) ) * 0.5;
+    d = max( d, ( e * 1.5 - 0.3 ) - length( p - off ) );
+    d += e * e * 0.22;
+    // Light from the top left: one round shade over the whole puff, its edge scalloped like the outline.
+    float ang = atan( p.y, p.x );
+    float l = dot( p, vec2( -0.42, 0.9 ) ) + 0.09 * abs( sin( ang * 3.5 + vSeed ) );
+    vec3 dim = col * vec3( 0.8, 0.8, 0.92 );
+    float w = fwidth( l );
+    col = mix( dim, col, smoothstep( -0.24 - w, -0.24 + w, l ) );
+    col = mix( col, min( vec3( 1.0 ), col * 1.1 + 0.05 ), smoothstep( 0.4 - w, 0.4 + w, l ) );
   } else if ( sh == 5 ) {
-    float d = sdStar5( vec2( p.x, -p.y ) * 1.05, 0.88, 0.5 );
-    a = ( 1.0 - smoothstep( -0.05, 0.03, d ) ) + exp( -max( d, 0.0 ) * 9.0 ) * 0.35;
-    col = mix( col, vec3( 1.0, 0.98, 0.85 ), 0.55 * exp( -dot( p, p ) * 10.0 ) );
-    col = mix( col, vec3( 1.0, 0.98, 0.9 ), smoothstep( -0.09, -0.02, d ) );
+    d = sdStar5( vec2( p.x, -p.y ) * 1.05, 0.8, 0.52 );
+    col = mix( col, vec3( 1.0, 0.98, 0.85 ), 0.6 * step( length( p - vec2( -0.1, 0.12 ) ), 0.26 ) );
   } else {
-    float d = length( p );
-    a = 1.0 - smoothstep( 0.72, 0.95, d );
-    float hl = exp( -dot( p - vec2( -0.3, 0.35 ), p - vec2( -0.3, 0.35 ) ) * 14.0 );
-    col = mix( col, vec3( 1.0 ), hl * 0.7 );
+    d = length( p ) - 0.78;
+    col *= p.y - p.x * 0.2 > -0.25 ? 1.0 : 0.84;
+    col = mix( col, vec3( 1.0 ), step( length( ( p - vec2( -0.26, 0.32 ) ) * vec2( 1.0, 1.4 ) ), 0.24 ) );
   }
+
+  float occl = vOccl;
+  if ( solid ) {
+    // Distance in pixels, whatever the size and the stretch.
+    float px = d / max( length( vec2( dFdx( d ), dFdy( d ) ) ), 1e-4 );
+    vec3 line = vColor.rgb * vec3( 0.24, 0.17, 0.3 );
+    #ifdef INK
+      a = 1.0 - smoothstep( uInk - 0.6, uInk + 0.6, px );
+      col = line;
+    #else
+      if ( uPremul > 0.5 ) {
+        // Stars and signs bring their own line.
+        a = 1.0 - smoothstep( uInk - 0.6, uInk + 0.6, px );
+        col = mix( col, line, smoothstep( -0.6, 0.6, px ) );
+        occl = 1.0;
+      } else a = 1.0 - smoothstep( -0.6, 0.6, px );
+    #endif
+  }
+  #ifdef INK
+    else discard;
+  #endif
   a *= vColor.a;
   if ( a < 0.004 ) discard;
   // Convert to the output colour space before premultiplying, so faint parts keep their hue.
   vec3 outCol = linearToOutputTexel( vec4( col, 1.0 ) ).rgb;
-  if ( uPremul > 0.5 ) gl_FragColor = vec4( outCol * a, a * vOccl );
+  if ( uPremul > 0.5 ) gl_FragColor = vec4( outCol * a, a * occl );
   else gl_FragColor = vec4( outCol, a );
 }
 `;
 
+/**
+ * Blending for things in front of the picture: they also take away what the picture's alpha says
+ * about ink (post/bloom.ts), so that the lines of things behind them do not show through.
+ */
+export const COVER = {
+  blending: THREE.CustomBlending,
+  blendDst: THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: THREE.ZeroFactor,
+  blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+} as const;
+
 /** One batch of particles: one instanced draw call. */
 export class Batch {
   readonly mesh: THREE.Mesh;
+  /** The ink round the soft things: drawn before them (null for the glow batch). */
+  readonly ink: THREE.Mesh | null = null;
+  readonly uInk = { value: 2 };
+  /** False: no ink pass (the lowest level). */
+  lines = true;
   n = 0;
   readonly cap: number;
   private readonly geo: THREE.InstancedBufferGeometry;
@@ -226,26 +301,27 @@ export class Batch {
     this.attrs = [this.aA, this.aB, this.aC, this.aD];
     geo.instanceCount = 0;
     this.geo = geo;
-    const mat = new THREE.ShaderMaterial({
+    const make = (defines: Record<string, number>): THREE.ShaderMaterial => new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
-      uniforms: { uDot: { value: softDotTexture() }, uPremul: { value: premultiplied ? 1 : 0 } },
+      defines,
+      uniforms: { uDot: { value: softDotTexture() }, uPremul: { value: premultiplied ? 1 : 0 }, uInk: this.uInk },
       transparent: true,
       depthWrite: false,
       depthTest: true,
       fog: false,
       toneMapped: false,
+      ...COVER,
+      blendSrc: premultiplied ? THREE.OneFactor : THREE.SrcAlphaFactor,
     });
-    if (premultiplied) {
-      mat.blending = THREE.CustomBlending;
-      mat.blendSrc = THREE.OneFactor;
-      mat.blendDst = THREE.OneMinusSrcAlphaFactor;
-      mat.blendSrcAlpha = THREE.OneFactor;
-      mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
-    }
-    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh = new THREE.Mesh(geo, make({}));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = premultiplied ? 8 : 4;
+    if (!premultiplied) {
+      this.ink = new THREE.Mesh(geo, make({ INK: 1 }));
+      this.ink.frustumCulled = false;
+      this.ink.renderOrder = 2;
+    }
 
     this.pos = new Float32Array(cap * 3);
     this.vel = new Float32Array(cap * 3);
@@ -274,7 +350,7 @@ export class Batch {
     this.fade[i3] = s.alpha; this.fade[i3 + 1] = Math.max(0.001, s.fadeIn); this.fade[i3 + 2] = s.fadeOut;
     this.mot[i4] = s.drag; this.mot[i4 + 1] = s.grav; this.mot[i4 + 2] = s.stretch; this.mot[i4 + 3] = s.maxStretch;
     this.spin[i2] = s.rot; this.spin[i2 + 1] = s.spin;
-    this.look[i4] = s.shape; this.look[i4 + 1] = s.aspect; this.look[i4 + 2] = s.occl; this.look[i4 + 3] = Math.random() * 100;
+    this.look[i4] = s.shape; this.look[i4 + 1] = s.aspect; this.look[i4 + 2] = s.occl; this.look[i4 + 3] = Math.random() * 40;
     this.flags[i] = s.flags;
     return true;
   }
@@ -365,7 +441,13 @@ export class Batch {
       let alpha = a < 0 ? 0 : fade[i3] * (t < fi ? t / fi : 1) * Math.pow(1 - t, fade[i3 + 2]);
       if (fl & FLAG.flicker) alpha *= 0.35 + 0.65 * Math.max(0, Math.sin(time * 3.1 + look[i4 + 3]));
       A[i4] = pos[i3]; A[i4 + 1] = pos[i3 + 1]; A[i4 + 2] = pos[i3 + 2];
-      A[i4 + 3] = size[i2] + (size[i2 + 1] - size[i2]) * t;
+      const puffy = look[i4] === SHAPE.puff && fade[i3] >= 0.5;
+      if (puffy) {
+        // Solid smoke: swells up at once, then is eaten away.
+        const pop = t < fi ? t / fi : 1;
+        alpha = a < 0 ? 0 : 1;
+        A[i4 + 3] = (size[i2] + (size[i2 + 1] - size[i2]) * (1 - (1 - t) * (1 - t))) * (0.4 + 0.6 * pop) * 1.25;
+      } else A[i4 + 3] = size[i2] + (size[i2 + 1] - size[i2]) * t;
       const sk = mot[i4 + 2];
       if (sk > 0) {
         let sx = vel[i3], sy = vel[i3 + 1];
@@ -386,7 +468,9 @@ export class Batch {
       C[i4 + 3] = alpha;
       D[i4] = look[i4];
       D[i4 + 1] = fl & FLAG.flutter ? look[i4 + 1] * (0.25 + 0.75 * Math.abs(Math.cos(time * 7 + look[i4 + 3]))) : look[i4 + 1];
-      D[i4 + 2] = look[i4 + 2];
+      const eat = Math.max(0, (t - 0.42) / 0.58);
+      D[i4 + 2] = puffy ? eat : look[i4] === SHAPE.puff ? 0 : look[i4 + 2];
+      D[i4 + 3] = look[i4 + 3];
       i++;
     }
     this.motes = motes;
@@ -404,6 +488,7 @@ export class Batch {
       }
     }
     this.mesh.visible = n > 0;
+    if (this.ink) this.ink.visible = n > 0 && this.lines;
   }
 
   clear(): void {

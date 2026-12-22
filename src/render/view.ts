@@ -11,9 +11,10 @@ import { createDocking } from '../sequences/docking';
 import { createStationDock } from '../sequences/station';
 import { createCameraRig } from './camera';
 import { createChunkView } from './chunks';
-import type { CameraMode, FrameInfo, RenderCore, RocketModel, RocketPose, Sequence, SpaceportModel } from './contracts';
+import type { CameraMode, FrameInfo, RenderCore, RocketModel, RocketMood, RocketPose, Sequence, SpaceportModel } from './contracts';
 import { createGroundPoser } from './groundPose';
 import { buildCatapult } from './models/catapult';
+import { buildCrew } from './models/crew';
 import { createPickupView } from './models/pickups';
 import { buildCanopy, buildSkyGate, buildStation, createSpaceView, type SkyGateModel, type SpaceView, type StationModel } from './models/orbit';
 import { buildRocket } from './models/rockets';
@@ -55,6 +56,9 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   catapult.root.position.y = groundAtStart + Math.min(0, START_HEIGHT + groundAtStart - released.y);
   catapult.reset();
   scene.add(catapult.root);
+  const crew = buildCrew(catapult.root.position.x);
+  crew.position.set(catapult.root.position.x, groundAtStart, 0);
+  scene.add(crew);
 
   const dockWorld = new THREE.Vector3();
 
@@ -176,6 +180,16 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
     swung = true;
     camera.shake(0.5);
   });
+  /** How happy the pilot is: jumps up at good news and fades. */
+  let joy = 0;
+  const cheer = (n: number): void => { joy = Math.max(joy, n); };
+  bus.on('pickup', (e) => { if (e.kind !== 'coin') cheer(e.kind === 'ring' ? 1.3 : 0.8); else if (e.worth >= 5) cheer(1); });
+  bus.on('record', () => cheer(1.6));
+  bus.on('gate', () => cheer(1.8));
+  bus.on('satellite', () => cheer(1.2));
+  bus.on('skip', () => cheer(0.9));
+  bus.on('station', () => cheer(2));
+  bus.on('dock:caught', () => cheer(2.5));
   bus.on('dock:skip', () => sequence?.skip());
   bus.on('skip', (e) => camera.shake(Math.min(0.6, e.speed / 200)));
   bus.on('tumble', () => camera.shake(0.9));
@@ -241,6 +255,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
 
   const pose: RocketPose = { x: START_X, y: START_HEIGHT, angle: 0.8, vx: 0, vy: 0, speed: 0, boosting: false, thrust: 0, grounded: false, tumbling: false, fuel: 1, flying: false };
   const frameInfo: FrameInfo = { dt: 0, time: 0, phase: 'boot', paused: false, rocket: pose, region: world.regionAt(START_X), world, reduceMotion: false, space: 0 };
+  const mood: RocketMood = { thrust: 0, speed: 0, time: 0 };
   const cradlePos = new THREE.Vector3();
   const cradleQuat = new THREE.Quaternion();
   const cradleEuler = new THREE.Euler();
@@ -341,7 +356,14 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       const inOrbit = flying && !!s?.orbit;
       frameInfo.space = inOrbit ? Math.max(0, Math.min(1, (pose.y - CEILING) / (SPACE_Y - CEILING))) : 0;
 
-      rocket?.update?.(step, { thrust: pose.thrust, speed: pose.speed, time });
+      joy = Math.max(0, joy - step);
+      mood.thrust = pose.thrust;
+      mood.speed = pose.speed;
+      mood.time = time;
+      mood.joy = Math.min(1, joy * 2);
+      mood.tumbling = pose.tumbling && !s?.ended;
+      mood.waiting = !flying || (!!s && s.ended && !sequence);
+      rocket?.update?.(step, mood);
       partsLook?.update(step, time, flying && !!s && s.booster > 0 && !s.ended);
       camera.update(frameInfo);
       sky.update(frameInfo);
@@ -385,7 +407,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         canopy.scale.setScalar(HERO_SCALE * camera.heroScale * (0.2 + 0.8 * k));
         canopy.rotation.z = Math.sin(time * 3) * 0.12;
       }
-      catapult.root.visible = pose.x < START_X + 900;
+      catapult.root.visible = crew.visible = pose.x < START_X + 900;
       if (spaceport?.root.visible) spaceport.update(step, time);
       if (rocket) {
         rocketHolder.updateMatrixWorld(true);

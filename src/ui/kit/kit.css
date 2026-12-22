@@ -1,6 +1,7 @@
 /* Upshot's shared UI look. Every screen builds on these variables and classes. */
 @import '@fontsource-variable/outfit/index.css';
 @import '@fontsource/lilita-one/latin-400.css';
+@import '@fontsource/bangers/latin-400.css';
 
 :root {
   --ink: #141a3c;

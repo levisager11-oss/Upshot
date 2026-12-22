@@ -6,26 +6,18 @@ import type { Levels } from '../../../core/types';
 import type { RocketModel } from '../../contracts';
 import { ACCENT, BODY_PAINT, lathe, place, shade, slab, softSlab, type Hex } from '../../style';
 import { tiersOf } from './common';
-import { type Hot, Parts, TAU, bell, finish, porthole, seam, shell } from './parts';
+import { type Hot, Parts, TAU, bell, finish, seam, shell, radiusOn, badge, bolt, cockpit, dent, patch, racingNumber, weld, onHull } from './parts';
 
 const R = 0.26;
 /** Tail to nose: a straight tube, then a long ogive nose. */
 const BODY: [number, number][] = [[-1.24, 0.21], [-1.14, R], [0.4, R], [0.72, 0.245], [1.0, 0.2], [1.25, 0.14], [1.44, 0.08], [1.57, 0.03], [1.61, 0]];
 
-/** Body radius at x (follows BODY). */
-function radiusAt(x: number): number {
-  for (let i = 1; i < BODY.length; i++) {
-    const [x0, r0] = BODY[i - 1]!;
-    const [x1, r1] = BODY[i]!;
-    if (x <= x1) return r0 + ((r1 - r0) * (x - x0)) / (x1 - x0);
-  }
-  return 0;
-}
+const radiusAt = (x: number): number => radiusOn(BODY, x);
 
 /** A slim tank with a pointed nose (drop tanks on a racer). */
 function needleTank(p: Parts, x: number, y: number, z: number, r: number, l: number, color: Hex, band: Hex | null): void {
-  p.lit(place(lathe([[-l / 2, r * 0.55], [-l / 2 + 0.06, r], [l / 2 - 0.3, r], [l / 2 - 0.12, r * 0.62], [l / 2, 0]], 10), { at: [x, y, z] }), color);
-  if (band !== null) for (const dx of [-l * 0.22, l * 0.08]) p.lit(place(lathe([[-0.05, r + 0.01], [0.05, r + 0.01]], 10), { at: [x + dx, y, z] }), band);
+  p.lit(place(lathe([[-l / 2, r * 0.55], [-l / 2 + 0.06, r], [l / 2 - 0.3, r], [l / 2 - 0.12, r * 0.62], [l / 2, 0]], 20), { at: [x, y, z] }), color);
+  if (band !== null) for (const dx of [-l * 0.22, l * 0.08]) p.lit(place(lathe([[-0.05, r + 0.01], [0.05, r + 0.01]], 20), { at: [x + dx, y, z] }), band);
 }
 
 export function buildDart(levels: Levels): RocketModel {
@@ -35,8 +27,8 @@ export function buildDart(levels: Levels): RocketModel {
 
   /* ── Body: pink tube, navy nose, yellow racing stripes on top ── */
   const split = 4; // BODY index where the navy nose starts
-  p.lit(lathe(BODY.slice(0, split), 16), paint.main);
-  p.lit(lathe(BODY.slice(split - 1), 16), t.hull >= 4 ? ACCENT.metal : paint.second);
+  p.lit(lathe(BODY.slice(0, split), 32), paint.main);
+  p.lit(lathe(BODY.slice(split - 1), 32), t.hull >= 4 ? ACCENT.metal : paint.second);
   const stripeProfile = BODY.slice(1, split + 1).map(([x, r]) => [x, r + 0.006] as [number, number]);
   stripeProfile[stripeProfile.length - 1] = [1.0, radiusAt(1.0) + 0.006];
   for (const [a, b] of [[0.1, 0.36], [-0.36, -0.1]]) p.lit(shell(stripeProfile, a, b, 3), paint.trim);
@@ -46,8 +38,6 @@ export function buildDart(levels: Levels): RocketModel {
     p.lit(place(flash, { at: [0, -0.02, side * (R - 0.004)] }), paint.second);
   }
   seam(p, -1.14, R + 0.008, paint.trim, 0.026);
-  porthole(p, 0.25, 0.04, 0, 1, 0.1, paint.trim);
-  porthole(p, 0.25, 0.04, 0, -1, 0.1, paint.trim);
 
   /* ── Fins: four small swept fins far back (X shape), larger and sharper per tier ── */
   const finH = 0.34 + t.fins * 0.075;
@@ -84,7 +74,7 @@ export function buildDart(levels: Levels): RocketModel {
   }
 
   /* ── Hull: metal needle tip, a keel, bands ── */
-  if (t.hull >= 1) p.lit(lathe([[1.38, 0.1], [1.52, 0.05], [1.63, 0.016], [1.68, 0]], 10), ACCENT.metal);
+  if (t.hull >= 1) p.lit(lathe([[1.38, 0.1], [1.52, 0.05], [1.63, 0.016], [1.68, 0]], 20), ACCENT.metal);
   if (t.hull >= 2) p.lit(place(slab([[-0.7, 0], [0.5, 0], [0.75, 0.1], [-0.7, 0.1]], 0.08, 0.025), { at: [0, -R - 0.07, 0] }), ACCENT.metalDark);
   if (t.hull >= 3) for (const x of [-0.6, 0.35]) seam(p, x, R + 0.01, ACCENT.metal, 0.03);
 
@@ -92,7 +82,7 @@ export function buildDart(levels: Levels): RocketModel {
   const bellR = 0.37 + t.engine * 0.03;
   const bellL = 0.48 + t.engine * 0.03;
   const rim = t.engine >= 3 ? paint.trim : shade(paint.second, 0.25);
-  p.lit(lathe([[-1.32, 0.19], [-1.24, 0.22]], 12), paint.second);
+  p.lit(lathe([[-1.32, 0.19], [-1.24, 0.22]], 22), paint.second);
   const hot: Hot[] = [bell(p, -1.28, 0, 0, bellR, bellL, rim)];
   if (t.engine >= 2) {
     const s = 0.38 + (t.engine - 2) * 0.06;
@@ -106,5 +96,23 @@ export function buildDart(levels: Levels): RocketModel {
     }
   }
 
-  return finish(p, { name: 'dart', length: 3.4, nozzle: [-1.28 - bellL, 0, 0], hot, haloSize: bellR * 5.4 });
+  /* ── Racing marks: a big number, flames licking back from the nose, bolts ── */
+  for (const side of [1, -1]) {
+    badge(p, -0.32, side * Math.PI / 2, R + 0.01, 0.175, 0xfffaf2, paint.trim);
+    racingNumber(p, '1', -0.32, side * Math.PI / 2, R + 0.04, 0.22, paint.second);
+    for (let i = 0; i < 4; i++) {
+      const y = (i - 1.5) * 0.105;
+      const l = [0.26, 0.4, 0.34, 0.2][i]!;
+      const x0 = 0.86;
+      const r = radiusAt(x0 - l * 0.4);
+      p.lit(onHull(softSlab([[0.12, 0.06], [-l * 0.5, 0.045], [-l, 0.0], [-l * 0.55, -0.035], [0.12, -0.05]], 0.03, 0.01, 3), x0, side * (Math.PI / 2 - y / r), r + 0.004), i % 2 ? 0xffa21f : paint.trim, 0.05);
+    }
+    for (const x of [-0.95, -0.72, 0.1]) bolt(p, x, side * 1.15, R, 0.024);
+    dent(p, 0.12, side * 2.15, R, 0.065, paint.main);
+  }
+  weld(p, 0.4, R + 0.004, ACCENT.metalDark, 22, 0.018);
+  patch(p, -0.72, 0.75, R, 0.22, 0.9, ACCENT.metal, ACCENT.metalDark);
+  cockpit(p, 0.36, R - 0.02, 0.19, paint.main, 0x2b3050);
+
+  return finish(p, { name: 'dart', pilot: { kind: 'rabbit', at: [0.35, R - 0.01, 0], scarf: 0xffd166, cap: 0x5a4a8a, scale: 0.84 }, length: 3.4, nozzle: [-1.28 - bellL, 0, 0], hot, haloSize: bellR * 5.4 });
 }

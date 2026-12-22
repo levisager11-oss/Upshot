@@ -7,7 +7,7 @@ import type { Levels } from '../../../core/types';
 import type { RocketModel } from '../../contracts';
 import { ACCENT, BODY_PAINT, ball, lathe, place, shade, slab } from '../../style';
 import { tiersOf } from './common';
-import { type Hot, Parts, TAU, bell, finish, porthole, rivets, seam, shell, tank } from './parts';
+import { type Hot, Parts, TAU, bell, finish, porthole, rivets, seam, shell, tank, bolt, cockpit, dent, patch, racingNumber, weld } from './parts';
 
 const R = 0.56;
 
@@ -17,19 +17,19 @@ export function buildAnvil(levels: Levels): RocketModel {
   const p = new Parts();
 
   /* ── The boiler: drum, thick plate bands with rivets, blunt steel dome ── */
-  p.lit(lathe([[-1.12, 0.46], [-1.06, R], [0.86, R]], 14), paint.main);
+  p.lit(lathe([[-1.12, 0.46], [-1.06, R], [0.86, R]], 28), paint.main);
   const nose = t.hull >= 4 ? ACCENT.metalDark : paint.second;
-  p.lit(lathe([[0.86, R], [1.0, 0.545], [1.12, 0.48], [1.2, 0.36], [1.25, 0.2], [1.27, 0]], 14), nose);
+  p.lit(lathe([[0.86, R], [1.0, 0.545], [1.12, 0.48], [1.2, 0.36], [1.25, 0.2], [1.27, 0]], 28), nose);
   for (const x of [-0.78, 0.66]) {
-    p.lit(lathe([[x - 0.12, R], [x - 0.11, R + 0.04], [x + 0.11, R + 0.04], [x + 0.12, R]], 14), shade(paint.main, -0.12));
-    rivets(p, x, R + 0.045, 8, paint.trim, 0.036, 0.2);
+    p.lit(lathe([[x - 0.12, R], [x - 0.11, R + 0.04], [x + 0.11, R + 0.04], [x + 0.12, R]], 28), shade(paint.main, -0.12));
+    rivets(p, x, R + 0.045, 18, paint.trim, 0.036, 0.2);
   }
   seam(p, 0.88, R + 0.012, paint.trim, 0.04, 16);
   // Back plate the bells are bolted to.
-  p.lit(lathe([[-1.2, 0], [-1.2, 0.4], [-1.13, 0.47]], 12), ACCENT.metalDark);
+  p.lit(lathe([[-1.2, 0], [-1.2, 0.4], [-1.13, 0.47]], 22), ACCENT.metalDark);
   // Steam dome with a brass cap, and a thick porthole up front.
-  p.lit(place(lathe([[-0.12, 0.17], [0.1, 0.17], [0.16, 0.12], [0.2, 0]], 10), { rot: [0, 0, Math.PI / 2], at: [0.1, R + 0.06, 0] }), paint.trim);
-  p.lit(place(lathe([[-0.06, 0.2], [0.06, 0.2]], 10), { rot: [0, 0, Math.PI / 2], at: [0.1, R - 0.02, 0] }), shade(paint.trim, -0.2));
+  p.lit(place(lathe([[-0.12, 0.17], [0.1, 0.17], [0.16, 0.12], [0.2, 0]], 20), { rot: [0, 0, Math.PI / 2], at: [-0.12, R + 0.06, 0] }), paint.trim);
+  p.lit(place(lathe([[-0.06, 0.2], [0.06, 0.2]], 20), { rot: [0, 0, Math.PI / 2], at: [-0.12, R - 0.02, 0] }), shade(paint.trim, -0.2));
   for (const side of [1, -1]) porthole(p, 0.42, 0.18, side * (R - 0.04), side, 0.14, paint.trim, 0.3);
 
   /* ── Tanks: two big strapped tanks from the start; then one on top, then one below ── */
@@ -81,7 +81,7 @@ export function buildAnvil(levels: Levels): RocketModel {
       for (const x of [-0.52, 0.22]) for (const a of [a0 + 0.1, a1 - 0.1]) p.lit(place(ball(0.04, 5, 3), { at: [x, Math.cos(a) * (R + 0.07), Math.sin(a) * (R + 0.07)] }), ACCENT.metalDark);
     }
   }
-  if (t.hull >= 4) p.lit(lathe([[1.2, 0.3], [1.3, 0.26], [1.5, 0.14], [1.62, 0.07], [1.66, 0]], 12), ACCENT.metalDark);
+  if (t.hull >= 4) p.lit(lathe([[1.2, 0.3], [1.3, 0.26], [1.5, 0.14], [1.62, 0.07], [1.66, 0]], 22), ACCENT.metalDark);
 
   /* ── Engine: a cluster of three bells; the side tanks become boosters; then bigger ── */
   const bR = 0.24 + t.engine * 0.025;
@@ -100,5 +100,18 @@ export function buildAnvil(levels: Levels): RocketModel {
     }
   }
 
-  return finish(p, { name: 'anvil', length: 3.1, nozzle: [-1.18 - bL, 0, 0], hot, haloSize: bR * 7.5 });
+  /* ── Marks: a stencilled number, rows of bolts, dents that did not matter, a patch or two ── */
+  for (const side of [1, -1]) {
+    racingNumber(p, '8', -0.02, side * 1.18, R + 0.004, 0.32, 0xfff3dd);
+    dent(p, 0.5, side * 2.1, R, 0.11, paint.main);
+    dent(p, -0.42, side * 1.95, R, 0.08, paint.main);
+    for (const x of [-0.56, -0.38, 0.3, 0.48]) bolt(p, x, side * 0.7, R, 0.04, ACCENT.metal);
+  }
+  weld(p, -0.94, R + 0.004, ACCENT.metalDark, 32, 0.03);
+  patch(p, -0.4, 0.45, R, 0.3, 0.5, ACCENT.metal, ACCENT.metalDark);
+  // A crooked stove pipe behind the steam dome.
+  p.lit(place(lathe([[0, 0.06], [0.24, 0.06], [0.26, 0.085], [0.32, 0.085], [0.33, 0.05]], 14), { rot: [0, 0, Math.PI / 2 + 0.18], at: [-0.42, R - 0.02, -0.12] }), ACCENT.metalDark);
+  cockpit(p, 0.36, R - 0.015, 0.27, paint.main, 0x6a4030);
+
+  return finish(p, { name: 'anvil', pilot: { kind: 'bear', at: [0.35, R, 0], scarf: 0xffc533, cap: 0x6a4030, scale: 1.06 }, length: 3.1, nozzle: [-1.18 - bL, 0, 0], hot, haloSize: bR * 7.5 });
 }

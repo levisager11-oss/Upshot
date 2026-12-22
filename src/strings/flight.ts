@@ -231,3 +231,9 @@ export const PAUSE = L({
     keys: 'Esc oder P: weiter',
   },
 });
+
+/** The sound words of the comic, drawn into the picture (render/vfx/words.ts). */
+export const WORDS = L({
+  en: { launch: 'WHOOSH!', skip: 'BOING!', splash: 'SPLASH!', crash: 'CRASH!', rock: 'BONK!', chain: 'ZOOM!', gate: 'WOW!', snap: 'CLICK!', chute: 'FLOP!' },
+  de: { launch: 'WUSCH!', skip: 'BOING!', splash: 'PLATSCH!', crash: 'KRACH!', rock: 'KLONK!', chain: 'ZISCH!', gate: 'WOW!', snap: 'KLICK!', chute: 'FLUPP!' },
+});

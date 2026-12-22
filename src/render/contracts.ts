@@ -171,6 +171,20 @@ export interface SceneryProvider {
 
 /* ───────────── Models (src/render/models/…) ───────────── */
 
+/** What the rocket and its pilot feel. */
+export interface RocketMood {
+  /** 0..1 */
+  thrust: number;
+  /** m/s */
+  speed: number;
+  time: number;
+  /** 0..1: something wonderful just happened (a ring, a gem, a skip). */
+  joy?: number;
+  tumbling?: boolean;
+  /** Not in flight: the pilot looks at the player now and then and waves. */
+  waiting?: boolean;
+}
+
 /** rockets/index.ts: buildRocket(body: BodyId, levels: Levels): RocketModel */
 export interface RocketModel {
   /**
@@ -182,7 +196,7 @@ export interface RocketModel {
   nozzle: THREE.Object3D;
   length: number;
   /** Optional idle or flight animation (spinning parts, flaps). thrust: 0..1. */
-  update?(dt: number, pose: { thrust: number; speed: number; time: number }): void;
+  update?(dt: number, pose: RocketMood): void;
   dispose(): void;
 }
 

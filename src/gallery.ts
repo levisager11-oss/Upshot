@@ -51,7 +51,7 @@ if (kind === 'rocket') {
   const model = buildRocket((which ?? 'tincan') as BodyId, levels);
   stage.add(model.root);
   radius = model.length * 1.1;
-  update = (dt, time) => model.update?.(dt, { thrust: num('thrust', 0.6), speed: 80, time });
+  update = (dt, time) => model.update?.(dt, { thrust: num('thrust', 0.6), speed: num('speed', 40), time, joy: num('joy', 0), tumbling: params.get('tumble') === '1', waiting: params.get('waiting') === '1' });
 } else if (kind === 'catapult') {
   const model = buildCatapult();
   stage.add(model.root);

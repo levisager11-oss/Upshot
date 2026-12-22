@@ -48,6 +48,30 @@ export function button(bus: Bus, text: string, onClick: () => void, options: But
   return el;
 }
 
+/*
+ * A tap handled on pointerdown (closing a panel by tapping outside it, skipping a reveal) still ends in the
+ * browser's click, on whatever is under the finger by then: often a button that was hidden until that
+ * moment. dropClick() drops the click of the press that is going on. The next press or key clears it, so
+ * a press that ends in no click (a drag, a long press) leaves nothing behind.
+ */
+let dropping = false;
+let dropWired = false;
+export function dropClick(): void {
+  if (!dropWired) {
+    dropWired = true;
+    const clear = (): void => { dropping = false; };
+    window.addEventListener('pointerdown', clear, true);
+    window.addEventListener('keydown', clear, true);
+    window.addEventListener('click', (e) => {
+      if (!dropping) return;
+      dropping = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  }
+  dropping = true;
+}
+
 export function show(el: HTMLElement, visible: boolean): void {
   el.classList.toggle('u-hidden', !visible);
 }

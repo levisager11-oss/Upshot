@@ -6,16 +6,10 @@
   "controls": "Space, click or tap to launch. Keys: A/D, W/S or the arrow keys tilt (left or up lifts the nose), Space boosts, Esc or P pauses, R flies again. Mouse: point where the nose should go, hold the button to boost. Touch: the left thumb tilts, the right thumb boosts.",
   "category": "arcade",
   "engine": "Three.js",
-  "version": "3.0",
-  "update_title": "A whole new comic",
+  "version": "3.0.1",
+  "update_title": "A tap no longer presses twice",
   "notes": [
-    "The whole world is a bright comic now: ink lines, brush strokes, fat clouds, a rainbow, and a beautiful planet down below in orbit",
-    "Every rocket has its own animal pilot: hamster, duck, rabbit, frog, bear, cat or penguin",
-    "Villagers, cows, camels, skiers, penguins, a yeti, taxis and astronauts watch you fly past and cheer",
-    "New places to spot: a Ferris wheel, ski slopes, a beach bar, a bazaar, far launch pads and much more",
-    "Comic flames, smoke trails and sound words, slow motion when you crash, and your phone buzzes along (you can switch it off)",
-    "All menus are pages of a comic, and the last page shows snapshots from your own flight",
-    "Distances, coins, prices and high scores work exactly as before"
+    "Fixed: on phones a tap that closed Settings or Missions, or skipped the results or the ending, could also press the button that appeared under your finger, such as Play or Fly again."
   ],
   "folder": "dist",
   "cover_image": "cover.jpg",

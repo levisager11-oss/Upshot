@@ -16,7 +16,7 @@ import { ENDING } from '../../strings/ending';
 import { dec, int } from '../../strings/lang';
 import type { Screen, UiDeps } from '../contracts';
 import { picture, pilotPic, placePic, rocketPic } from '../kit/comic';
-import { burst, countUp, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
+import { burst, countUp, dropClick, formatCoins, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 
 const STAR =
@@ -301,6 +301,7 @@ export function createEnding(deps: UiDeps): Screen {
   // A tap anywhere that is not a button skips (the docking, then the reveal).
   el.addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('button')) return;
+    if (active && (docking || revealing)) dropClick();
     requestSkip();
   });
   const SKIP_KEYS = new Set(['Enter', ' ', 'Spacebar', 'Escape']);

@@ -6,7 +6,7 @@ import './settings.css';
 import type { QualitySetting, Settings } from '../../core/types';
 import { SETTINGS } from '../../strings/meta';
 import type { Screen, UiDeps } from '../contracts';
-import { button, h, pop, show } from '../kit/dom';
+import { button, dropClick, h, pop, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { arrowMove, nativeActivate, onKeys, trapTab } from '../menu/common';
 
@@ -197,7 +197,11 @@ export function createSettings(deps: UiDeps): Screen {
     toast,
   );
   const el = h('div', { class: 'u-screen st u-hidden', 'data-ui': '' }, panel);
-  el.addEventListener('pointerdown', (e) => { if (e.target === el) setOpen(false); });
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target !== el) return;
+    dropClick();
+    setOpen(false);
+  });
   deps.root.append(el);
 
   let confirming = false;

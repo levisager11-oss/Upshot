@@ -108,14 +108,14 @@ export const PALETTES: Record<RegionId, RegionPalette> = {
   },
   // Sunrise: rose and gold over the launch pads, the last stars and a green aurora above.
   spaceport: {
-    skyTop: 0x1a2c96, skyMid: 0x7277e2, skyHorizon: 0xffb784,
-    sun: 0xfff2d8, sunHeight: 30, sunSize: 1.2,
-    light: 0xffe4d4, lightStrength: 2.2, fillSky: 0x8ca4ff, fillGround: 0xd890ac, fillStrength: 1.45,
-    haze: 0xb096dc, rim: 0xffe2c8,
-    ground: 0x7080c0, groundDark: 0x525f9e, groundAccent: 0xffcf4a,
-    water: 0x4488e6, waterDeep: 0x244fb0, foam: 0xd8ecff,
-    far: 0x8a86d4, mid: 0x646cbc, near: 0x4a5398, propA: 0xff8a4a, propB: 0xf2f6ff,
-    lamp: 0x7fffd9, cloud: 0xffd4dc, cloudShade: 0xa892dc, stars: 0.4,
+    skyTop: 0x2f62d8, skyMid: 0x8fa8f8, skyHorizon: 0xffd29c,
+    sun: 0xfff2d8, sunHeight: 26, sunSize: 1.3,
+    light: 0xffecd2, lightStrength: 2.5, fillSky: 0x9ab4ff, fillGround: 0xe8a0a8, fillStrength: 1.5,
+    haze: 0xc8b4ee, rim: 0xffe6c4,
+    ground: 0xb4acdc, groundDark: 0x6a6cae, groundAccent: 0xffcf4a,
+    water: 0x46a0f0, waterDeep: 0x2a62c8, foam: 0xe4f2ff,
+    far: 0x9aa0e4, mid: 0x7580cc, near: 0x4f5aa4, propA: 0xff7a4a, propB: 0xfdf8f4,
+    lamp: 0x7fffd9, cloud: 0xffe6dc, cloudShade: 0xb4a4e8, stars: 0.12,
   },
 };
 

@@ -656,3 +656,33 @@ export function smoke(kind: number): Critter {
     }
   });
 }
+
+/** An astronaut in a chunky white suit with a mirrored visor, 2.5 m, facing +z. */
+export function astronaut(kind: number, pose: Pose = 'wave'): Critter {
+  return once(`astronaut${kind % 4}${pose}`, (c) => {
+    const trim = [0xff7a4a, 0x2f9fe8, 0xffc533, 0x3cbc7a][kind % 4]!;
+    const suit = 0xfffaf2;
+    for (const s of [1, -1]) {
+      c.add(place(post(0.2, 0.18, 0.75, 7), { at: [s * 0.22, 0.12, 0] }), suit, null, 'cloth');
+      c.add(b(0.24, [s * 0.23, 0.14, 0.06], [0.95, 0.65, 1.35], 8, 6), trim);
+    }
+    c.add(place(roundedBox(0.95, 0.95, 0.66, 0.3, 1), { at: [0, 1.2, 0] }), suit, null, 'cloth');
+    c.add(place(roundedBox(0.97, 0.13, 0.68, 0.05, 1), { at: [0, 0.92, 0] }), trim);
+    c.add(place(roundedBox(0.44, 0.3, 0.12, 0.05, 1), { at: [0, 1.3, 0.34] }), 0x4a5694);
+    c.add(b(0.06, [-0.1, 1.34, 0.42], [1, 1, 1], 5, 3), 0xff5a4a);
+    c.add(b(0.06, [0.1, 1.34, 0.42], [1, 1, 1], 5, 3), 0x5fe0a0);
+    c.add(place(roundedBox(0.8, 1.0, 0.36, 0.14, 1), { at: [0, 1.35, -0.46] }), 0xd8def4, null, 'metal');
+    for (const s of [1, -1]) {
+      const waves = pose === 'cheer' || (pose === 'wave' && s === 1);
+      const j: Joint = { at: [s * 0.48, 1.55, 0], axis: [0, 0, s * (waves ? 0.3 : 0.06)], raise: waves ? 0.25 : 2.0, speed: waves ? 4 : 1.4, phase: s };
+      const turn: [number, number, number] = [0.1, 0, s * -(Math.PI - (waves ? 2.3 : 0.4))];
+      c.add(place(post(0.15, 0.18, 0.66, 7), { rot: turn, at: [s * 0.48, 1.55, 0] }), suit, j, 'cloth');
+      c.add(place(ball(0.18, 7, 5).translate(0, 0.74, 0), { rot: turn, at: [s * 0.48, 1.55, 0] }), trim, j);
+    }
+    const head: Joint = { at: [0, 1.65, 0], axis: [0.06, 0, 0.09], raise: -0.35, speed: 1.3, phase: kind };
+    c.add(b(0.52, [0, 2.08, 0], [1, 1, 0.98], 14, 11), suit, head);
+    c.add(b(0.42, [0, 2.08, 0.17], [1, 0.86, 0.95], 13, 10), 0xffb74a, head, 'metal', 0.35);
+    c.add(b(0.1, [-0.16, 2.2, 0.53], [1.3, 0.8, 0.4], 6, 4), 0xfff6d8, head, 'plain', 0);
+    c.add(place(new THREE.TorusGeometry(0.4, 0.08, 5, 14), { at: [0, 1.68, 0], rot: [Math.PI / 2, 0, 0] }), trim, head);
+  });
+}

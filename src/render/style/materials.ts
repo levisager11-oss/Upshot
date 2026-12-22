@@ -78,6 +78,8 @@ export interface ToonOptions {
    * (rocket, pickups, catapult) use HERO_SELF so they stay warm at night; scenery leaves it at 0.
    */
   self?: number;
+  /** A big building that keeps some of its own paint (`self`): its brush strokes stay as large as the scenery's. */
+  big?: boolean;
   /** Animals and people: parts swing round their joints (attributes wigP, wigA, wigT; see life.ts). */
   life?: boolean;
   /** The land itself: shadows start right at the foot of what casts them. */
@@ -330,7 +332,7 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
   });
   (mat as THREE.MeshToonMaterial & { flatShading?: boolean }).flatShading = !!options.flat;
   mat.defines = { ...(mat.defines ?? {}), PAINT: paintLevel };
-  if (self > 0) mat.defines.HERO = 1;
+  if (self > 0 && !options.big) mat.defines.HERO = 1;
   if (options.life) mat.defines.LIFE = 1;
   if (options.land) mat.defines.LAND = 1;
   if (options.distant) mat.defines.DISTANT = 1;
@@ -349,7 +351,7 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
       .replace('#include <lights_fragment_begin>', LIGHTS_CAST)
       .replace('#include <opaque_fragment>', `${PAINT_LIGHT.replace('SELF_AMOUNT', self.toFixed(3)).replace('RIM_AMOUNT', rim.toFixed(3))}\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `upshot-toon-${rim.toFixed(3)}-${self.toFixed(3)}-${options.life ? 1 : 0}-${options.land ? 1 : 0}-${options.distant ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `upshot-toon-${rim.toFixed(3)}-${self.toFixed(3)}-${options.life ? 1 : 0}-${options.land ? 1 : 0}-${options.distant ? 1 : 0}-${options.big ? 1 : 0}`;
   cache.set(key, mat);
   return mat;
 }

@@ -5,6 +5,9 @@
  *   ?model=rocket:kite&levels=10&region=city&angle=35&pitch=12&dist=1.2&spin=0&ui=0
  *   models: rocket:<body> · catapult · spaceport · pickups · scenery:<region>
  *   catapult: &tension=0..1&fire=1   spaceport: &dock=0..1   scenery: &x=<metres into the region>
+ *   &bg=<hex> a plain background instead of the sky (tools/pictures.mjs cuts the pictures for the menus out of it)
+ *   &t=<seconds> stops the clock there
+ *   &focus=pilot looks at the rocket's pilot
  *   &height=<metres> sets how high the sky thinks the rocket is (the sky darkens with height)
  */
 import * as THREE from 'three';
@@ -33,7 +36,7 @@ const levels = Object.fromEntries(TRACKS.map((t) => [t, num(t, level)])) as Leve
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const quality = createQuality((params.get('quality') as 'low' | 'medium' | 'high' | null) ?? 'high');
-const core = createRenderCore(canvas, quality);
+const core = createRenderCore(canvas, quality, params.has('bg'));
 const world = createWorld();
 const sky = createSky(core, world);
 void createCameraRig; // the gallery uses its own turntable camera
@@ -127,25 +130,34 @@ select('Model', 'model', [...BODIES.map((b) => `rocket:${b}`), 'catapult', 'spac
 select('Light', 'region', [...REGION_ORDER], region);
 select('Upgrade level (all tracks)', 'levels', ['0', '1', '4', '7', '10'], String(level));
 
+const bg = params.get('bg');
+const aim = new THREE.Vector3(0, centerY, 0);
+const pilot = params.get('focus') === 'pilot' ? stage.getObjectByName('pilot') : undefined;
+
 let last = performance.now();
 let time = 0;
 let ready = 0;
 const loop = (now: number): void => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  time += dt;
+  time = params.has('t') ? num('t', 0) : time + dt;
   if (spin) angle += dt * 0.5;
   update(dt, time);
   sky.update(frame(time, dt));
+  if (bg) {
+    for (const o of core.scene.children) if (o !== stage && !(o as THREE.Light).isLight && o !== core.sun.target) o.visible = false;
+    core.scene.background = new THREE.Color(`#${bg}`);
+  }
   // Bring the lights (which the sky aims at the route position) back to the turntable.
   core.sun.position.x -= baseX;
   core.sun.target.position.set(0, centerY, 0);
+  if (pilot) pilot.getWorldPosition(aim).y += 0.3 * pilot.getWorldScale(new THREE.Vector3()).y;
   const d = (radius * dist) / Math.tan((core.camera.fov * Math.PI) / 360) / Math.min(1, core.size.aspect);
-  core.camera.position.set(Math.sin(angle) * Math.cos(pitch) * d, centerY + Math.sin(pitch) * d, Math.cos(angle) * Math.cos(pitch) * d);
+  core.camera.position.set(aim.x + Math.sin(angle) * Math.cos(pitch) * d, aim.y + Math.sin(pitch) * d, Math.cos(angle) * Math.cos(pitch) * d);
   core.camera.near = Math.max(0.1, d / 200);
   core.camera.far = d * 30;
   core.camera.updateProjectionMatrix();
-  core.camera.lookAt(0, centerY, 0);
+  core.camera.lookAt(aim);
   if (core.scene.fog) {
     (core.scene.fog as THREE.Fog).near = d * 4;
     (core.scene.fog as THREE.Fog).far = d * 40;

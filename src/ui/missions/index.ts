@@ -1,6 +1,6 @@
 /**
- * Missions (2.0): a sticker panel with one tab per area (the six regions and Orbit) and that
- * area's list: what each mission asks, whether it is done, what it pays, and the bonus for the
+ * Missions (2.0): a page of the comic with one small picture per area (the six regions and Orbit)
+ * and that area's list: what each mission asks, whether it is done, what it pays, and the bonus for the
  * whole list. Opened by 'ui:open' with panel 'missions' (from the menu and the results), and
  * lies on top of whatever opened it, like the settings.
  */
@@ -15,17 +15,11 @@ import { missionText } from '../../strings/missions';
 import type { Screen, UiDeps } from '../contracts';
 import { button, formatCoins, h, pop, show } from '../kit/dom';
 import { icons } from '../kit/icons';
-import { ORBIT_COLOR, ORBIT_ICON, REGION_COLORS, REGION_ICONS } from '../menu/art';
+import { picture, placePic } from '../kit/comic';
 import { arrowMove, nativeActivate, onKeys, trapTab } from '../menu/common';
 
-export const CLIPBOARD =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="18.5" rx="3" fill="#fff8ec" stroke="#0a0e2e" stroke-width="2"/><rect x="8" y="1.8" width="8" height="4" rx="1.5" fill="#ff7a4d" stroke="#0a0e2e" stroke-width="1.8"/><path d="M7.5 11h9M7.5 14.5h9M7.5 18h5" stroke="#0a0e2e" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const TICK =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#7be07f" stroke="#0a0e2e" stroke-width="2.4"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#0a0e2e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const TODO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 3.2"/></svg>';
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l5.5 6L21 3.5" fill="none" stroke="#2f9e4c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-export const AREA_COLORS: Record<AreaId, string> = { ...REGION_COLORS, orbit: ORBIT_COLOR };
-export const AREA_ICONS: Record<AreaId, string> = { ...REGION_ICONS, orbit: ORBIT_ICON };
 
 export function createMissions(deps: UiDeps): Screen {
   const { bus, store } = deps;
@@ -35,8 +29,7 @@ export function createMissions(deps: UiDeps): Screen {
 
   const tabs = AREAS.map((a, i) => {
     const dot = h('i', { class: 'ms-tab-dots' });
-    const b = h('button', { class: 'ms-tab', type: 'button', role: 'tab', style: `--c:${AREA_COLORS[a]};--i:${i}`, 'aria-label': AREA_NAMES[a], title: AREA_NAMES[a], html: AREA_ICONS[a] });
-    b.append(dot);
+    const b = h('button', { class: 'ms-tab', type: 'button', role: 'tab', style: `--i:${i}`, 'aria-label': AREA_NAMES[a], title: AREA_NAMES[a] }, picture(placePic(a), 'ms-tab-pic'), dot);
     b.addEventListener('click', () => {
       bus.emit('ui:click', { kind: 'tap' });
       setArea(a);
@@ -44,18 +37,19 @@ export function createMissions(deps: UiDeps): Screen {
     });
     return { a, b, dot };
   });
-  const areaName = h('h3', { class: 'u-display ms-area' });
-  const areaCount = h('span', { class: 'ms-count' });
+  const areaPic = picture('', 'ms-area-pic');
+  const areaName = h('h3', { class: 'u-pow u-pow--gold ms-area' });
+  const areaCount = h('span', { class: 'ms-count u-caption' });
   const list = h('div', { class: 'ms-list' });
   const bonus = h('div', { class: 'ms-bonus' });
   const note = h('p', { class: 'ms-note' });
   const close = button(bus, '', () => setOpen(false), { class: 'u-btn--icon st-close', icon: icons.close, sound: 'back', label: MISSIONS_UI.close });
   const panel = h(
     'section',
-    { class: 'st-panel ms-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ms-title' },
-    h('header', { class: 'st-head' }, h('span', { class: 'ms-head-icon', html: CLIPBOARD }), h('h2', { class: 'u-display st-title', id: 'ms-title' }, MISSIONS_UI.title), close),
+    { class: 'st-panel u-paper ms-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ms-title' },
+    h('header', { class: 'st-head' }, h('h2', { class: 'u-pow u-pow--gold st-title', id: 'ms-title' }, MISSIONS_UI.title), close),
     h('div', { class: 'ms-tabs', role: 'tablist' }, ...tabs.map((t) => t.b)),
-    h('div', { class: 'ms-areahead' }, areaName, areaCount),
+    h('div', { class: 'ms-areahead' }, areaPic, areaName, areaCount),
     list,
     note,
     bonus,
@@ -73,12 +67,13 @@ export function createMissions(deps: UiDeps): Screen {
       t.b.classList.toggle('is-done', p.done === p.total);
       t.b.setAttribute('aria-selected', String(t.a === area));
       t.b.tabIndex = t.a === area ? 0 : -1;
-      t.dot.textContent = isOpen ? `${p.done}/${p.total}` : '';
+      t.dot.textContent = isOpen ? `${p.done}/${p.total}` : '?';
     }
     const isOpen = areaOpen(area, save.farthest, save.docked);
     const p = areaProgress(save, area);
     areaName.textContent = AREA_NAMES[area];
-    areaName.style.color = AREA_COLORS[area];
+    areaPic.src = placePic(area);
+    areaPic.classList.toggle('is-locked', !isOpen);
     areaCount.textContent = MISSIONS_UI.progress(p.done, p.total);
     list.replaceChildren(
       ...MISSIONS.filter((m) => m.area === area).map((m, i) => {
@@ -86,7 +81,7 @@ export function createMissions(deps: UiDeps): Screen {
         return h(
           'div',
           { class: `ms-item${done ? ' is-done' : ''}${isOpen ? '' : ' is-locked'}`, style: `--i:${i}` },
-          h('span', { class: 'ms-check', html: done ? TICK : isOpen ? TODO : icons.lock }),
+          h('span', { class: 'ms-check', html: done ? TICK : isOpen ? '' : icons.lock }),
           h('span', { class: 'ms-text' }, missionText(m)),
           h('span', { class: 'ms-reward' }, h('span', { class: 'ms-coin', html: icons.coin }), formatCoins(m.coins)),
         );
@@ -96,7 +91,7 @@ export function createMissions(deps: UiDeps): Screen {
     show(note, !isOpen);
     const all = p.done === p.total;
     bonus.classList.toggle('is-done', all);
-    bonus.replaceChildren(h('span', { class: 'ms-check', html: all ? TICK : TODO }), h('span', null, MISSIONS_UI.bonus(formatCoins(AREA_BONUS[area]))));
+    bonus.replaceChildren(h('span', { class: 'ms-check', html: all ? TICK : '' }), h('span', null, MISSIONS_UI.bonus(formatCoins(AREA_BONUS[area]))));
     if (MISSIONS.every((m) => save.missions.includes(m.id))) {
       note.textContent = MISSIONS_UI.allDone;
       show(note, true);

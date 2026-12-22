@@ -34,7 +34,7 @@ export interface RenderCoreExtras {
   readonly dirty: boolean;
 }
 
-export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality): RenderCore & RenderCoreExtras {
+export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality, plain = false): RenderCore & RenderCoreExtras {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -127,7 +127,7 @@ export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality): R
   /* Quality: pixel ratio, glow and shadows. */
   const applyQuality = (): void => {
     const p = quality.params;
-    if (p.bloom && !bloom) bloom = createBloom(renderer);
+    if (p.bloom && !bloom) bloom = createBloom(renderer, plain);
     if (!p.bloom && bloom) {
       bloom.dispose();
       bloom = null;

@@ -17,7 +17,7 @@ import { burst, button, countUp, formatCoins, h, pop, reducedMotion, show } from
 import { icons } from '../kit/icons';
 import { FLAG_SVG, PORT_SVG, ROCKET_SVG, nextOnRoute, routeSegments, routeShare, splitDistance } from '../hud/route';
 import { createReveal, type Step } from './reveal';
-import { CLIPBOARD } from '../missions';
+import { CLIPBOARD } from '../menu/art';
 
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc533" stroke="#0a0e2e" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const LINE_ICONS = {

@@ -214,6 +214,7 @@ export const RESULTS = L({
 export const PAUSE = L({
   en: {
     title: 'Paused',
+    meanwhile: (d: string): string => `Meanwhile, ${d} from home …`,
     resume: 'Resume',
     giveUp: 'End flight',
     settings: 'Settings',
@@ -223,6 +224,7 @@ export const PAUSE = L({
   },
   de: {
     title: 'Pause',
+    meanwhile: (d: string): string => `Währenddessen, ${d} von zu Hause …`,
     resume: 'Weiter',
     giveUp: 'Flug beenden',
     settings: 'Einstellungen',

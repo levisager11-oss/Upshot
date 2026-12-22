@@ -2,6 +2,7 @@
 import { DOCK_X, ROUTE } from '../../core/constants';
 import type { RegionId } from '../../core/types';
 import { REGION_NAMES } from '../../strings/common';
+import { placePic } from '../kit/comic';
 import { h } from '../kit/dom';
 import { dec, int } from '../../strings/lang';
 
@@ -29,10 +30,10 @@ export interface RouteStrip {
   segments: HTMLElement[];
 }
 
-/** Six segments sized by their length, coloured by region. */
+/** Six segments sized by their length, each with a picture of its place. */
 export function routeSegments(className: string): RouteStrip {
   const segments = ROUTE.map((r) =>
-    h('i', { class: `${className}__seg`, style: `flex:${r.end - r.start} 1 0;background:${REGION_COLORS[r.id]}`, title: REGION_NAMES[r.id] }),
+    h('i', { class: `${className}__seg`, style: `flex:${r.end - r.start} 1 0;background-image:url(${placePic(r.id)})`, title: REGION_NAMES[r.id] }),
   );
   return { el: h('div', { class: `${className}__track` }, ...segments), segments };
 }

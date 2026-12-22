@@ -8,12 +8,11 @@ import { missionText } from '../../strings/missions';
 import type { Screen, UiDeps } from '../contracts';
 import { formatCoins, h, pop, show } from '../kit/dom';
 import { icons } from '../kit/icons';
-import { AREA_COLORS, AREA_ICONS, CLIPBOARD } from './index';
 
 export function createMissionCard(deps: UiDeps): Screen {
   const { bus, store } = deps;
   const list = h('div', { class: 'mc-list' });
-  const el = h('div', { class: 'mc u-hidden', 'aria-live': 'polite' }, h('p', { class: 'mc-head u-display' }, h('span', { class: 'mc-head-icon', html: CLIPBOARD }), LAUNCH.missions), list);
+  const el = h('div', { class: 'mc u-paper u-hidden', 'aria-live': 'polite' }, h('p', { class: 'mc-head u-caption' }, LAUNCH.missions), list);
   deps.root.append(el);
 
   bus.on('phase', ({ to }) => {
@@ -24,8 +23,8 @@ export function createMissionCard(deps: UiDeps): Screen {
     if (!want || missions.length === 0) return;
     list.replaceChildren(
       ...missions.map((m, i) =>
-        h('div', { class: 'mc-item', style: `--c:${AREA_COLORS[m.area]};--i:${i}` },
-          h('span', { class: 'mc-icon', html: AREA_ICONS[m.area] }),
+        h('div', { class: 'mc-item', style: `--i:${i}` },
+          h('span', { class: 'mc-box' }),
           h('span', { class: 'mc-text' }, missionText(m)),
           h('span', { class: 'mc-coins' }, h('span', { class: 'mc-coin', html: icons.coin }), formatCoins(m.coins))),
       ),

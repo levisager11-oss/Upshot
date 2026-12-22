@@ -9,6 +9,7 @@ import { LAUNCH } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
 import { burst, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
+import { rocketPic } from '../kit/comic';
 
 const DEG = 180 / Math.PI;
 const A0 = ANGLE_MIN * DEG; // 20
@@ -22,30 +23,33 @@ const R = 92;
 const pt = (deg: number, r = R): string => `${(CX + r * Math.cos(deg / DEG)).toFixed(1)} ${(CY - r * Math.sin(deg / DEG)).toFixed(1)}`;
 const wedge = (d0: number, d1: number, r = R): string => `M${CX} ${CY} L${pt(d0, r)} A${r} ${r} 0 0 0 ${pt(d1, r)} Z`;
 
+/** A protractor, as from a school pencil case, with the rocket on its pointer. */
 function dialSvg(): string {
-  const ticks = [20, 30, 40, 50, 60, 70].map((d) => `<path d="M${pt(d, R - 2)} L${pt(d, R - (d % 10 === 0 && (d === 20 || d === 45 || d === 70) ? 16 : 10))}" stroke="#0a0e2e" stroke-width="3" stroke-linecap="round"/>`).join('');
-  return `<svg class="lb-dial__svg" viewBox="0 0 120 112" aria-hidden="true">
-    <defs><linearGradient id="lb-dial-g" x1="0" y1="1" x2="0.6" y2="0"><stop offset="0" stop-color="#5cc6e8"/><stop offset="1" stop-color="#b79cff"/></linearGradient></defs>
-    <path d="${wedge(A0 - 3, A1 + 3, R + 7)}" fill="#0a0e2e"/>
-    <path d="${wedge(A0, A1)}" fill="url(#lb-dial-g)"/>
-    <path class="lb-dial__zone" d="" fill="#ffc533" stroke="#0a0e2e" stroke-width="2.5" stroke-linejoin="round"/>
-    <g class="lb-dial__star"><path d="M0 -9l2.6 5.4 6 .8-4.3 4.1 1 5.9L0 14.3l-5.3 2.9 1-5.9-4.3-4.1 6-.8z" transform="translate(0 -3)" fill="#ffc533" stroke="#0a0e2e" stroke-width="2" stroke-linejoin="round"/></g>
-    ${ticks}
+  const ticks = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70].map((d) => `<path d="M${pt(d, R - 1)} L${pt(d, R - (d % 10 === 0 ? 13 : 7))}" stroke="#0a0e2e" stroke-width="${d % 10 === 0 ? 2.6 : 1.6}"/>`).join('');
+  const nums = [20, 45, 70].map((d) => `<text class="lb-dial__num" x="${pt(d, R - 25).split(' ')[0]}" y="${pt(d, R - 25).split(' ')[1]}">${d}°</text>`).join('');
+  return `<svg class="lb-dial__svg" viewBox="0 0 126 112" aria-hidden="true">
+    <defs><pattern id="lb-dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#fff" opacity="0.4"/></pattern></defs>
+    <path d="${wedge(A0 - 3, A1 + 3, R + 5)}" fill="#0a0e2e" stroke="#0a0e2e" stroke-width="3" stroke-linejoin="round"/>
+    <path d="${wedge(A0, A1)}" fill="#7fd6ff"/><path d="${wedge(A0, A1)}" fill="url(#lb-dots)"/>
+    <path d="${wedge(A0, A1, R * 0.4)}" fill="#fff7e3" stroke="#0a0e2e" stroke-width="2.4"/>
+    <path class="lb-dial__zone" d="" fill="#ffd83d" stroke="#0a0e2e" stroke-width="2.6" stroke-linejoin="round"/>
+    <g class="lb-dial__star"><path d="M0 -9l2.6 5.4 6 .8-4.3 4.1 1 5.9L0 14.3l-5.3 2.9 1-5.9-4.3-4.1 6-.8z" transform="translate(0 -3)" fill="#ffd83d" stroke="#0a0e2e" stroke-width="2" stroke-linejoin="round"/></g>
+    ${ticks}${nums}
     <g class="lb-dial__needle">
-      <path d="M${CX} ${CY - 5} L${CX + R + 4} ${CY - 1.5} L${CX + R + 4} ${CY + 1.5} L${CX} ${CY + 5} Z" fill="#fff8ec" stroke="#0a0e2e" stroke-width="2.5" stroke-linejoin="round"/>
-      <circle cx="${CX + R - 6}" cy="${CY}" r="7" fill="#f2583e" stroke="#0a0e2e" stroke-width="2.5"/>
+      <path d="M${CX} ${CY - 3.5} L${CX + R - 18} ${CY - 2} L${CX + R - 18} ${CY + 2} L${CX} ${CY + 3.5} Z" fill="#f2452f" stroke="#0a0e2e" stroke-width="2.2" stroke-linejoin="round"/>
+      <image class="lb-dial__rocket" x="${CX + R - 46}" y="${CY - 19}" width="56" height="35"/>
     </g>
-    <circle cx="${CX}" cy="${CY}" r="9" fill="#ffc533" stroke="#0a0e2e" stroke-width="3"/>
+    <circle cx="${CX}" cy="${CY}" r="7.5" fill="#ffd83d" stroke="#0a0e2e" stroke-width="2.8"/>
   </svg>`;
 }
 
 export function createLaunchBars(deps: UiDeps): Screen {
-  const { bus, game, input } = deps;
+  const { bus, game, input, store } = deps;
 
   /* Prompt */
   const promptText = document.createTextNode('');
   const promptIcon = h('span', { class: 'lb-prompt__icon' });
-  const prompt = h('div', { class: 'lb-prompt u-display' }, promptIcon, h('span', null, promptText));
+  const prompt = h('div', { class: 'lb-prompt u-pow' }, promptIcon, h('span', null, promptText));
 
   /* Power meter */
   const powerVal = h('b', { class: 'lb-val u-display' });
@@ -68,6 +72,8 @@ export function createLaunchBars(deps: UiDeps): Screen {
   const needle = dial.querySelector('.lb-dial__needle') as SVGGElement;
   const zonePath = dial.querySelector('.lb-dial__zone') as SVGPathElement;
   const dialStar = dial.querySelector('.lb-dial__star') as SVGGElement;
+
+  const dialRocket = dial.querySelector('.lb-dial__rocket') as SVGImageElement;
 
   const pops = h('div', { class: 'lb-pops' });
   const el = h('div', { class: 'lb u-hidden' }, prompt, h('div', { class: 'lb-row' }, powerCard, angleCard), pops);
@@ -99,7 +105,7 @@ export function createLaunchBars(deps: UiDeps): Screen {
   const say = (text: string, perfect: boolean, anchor: HTMLElement): void => {
     const r = anchor.getBoundingClientRect();
     const host = el.getBoundingClientRect();
-    const word = h('b', { class: `lb-say u-display ${perfect ? 'is-perfect' : ''}` }, text);
+    const word = h('b', { class: `lb-say u-pow ${perfect ? 'is-perfect' : ''}` }, text);
     word.style.left = `${r.left - host.left + r.width / 2}px`;
     word.style.top = `${r.top - host.top}px`;
     pops.append(word);
@@ -114,7 +120,7 @@ export function createLaunchBars(deps: UiDeps): Screen {
     const z1 = A0 + (st.angleZone.center + st.angleZone.width / 2) * (A1 - A0);
     zonePath.setAttribute('d', wedge(z0, z1, R + 9));
     const mid = (z0 + z1) / 2;
-    dialStar.setAttribute('transform', `translate(${pt(mid, R + 20).replace(' ', ' ')})`);
+    dialStar.setAttribute('transform', `translate(${pt(mid, R + 20)})`);
   };
 
   const applyInsets = (): void => {
@@ -131,6 +137,7 @@ export function createLaunchBars(deps: UiDeps): Screen {
       active = true;
       el.classList.remove('is-out');
       show(el, true);
+      dialRocket.setAttribute('href', rocketPic(store.get().body));
       pops.replaceChildren();
       powerCard.classList.remove('is-locked', 'is-perfect');
       angleCard.classList.remove('is-locked', 'is-perfect');

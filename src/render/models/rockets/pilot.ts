@@ -100,7 +100,7 @@ const FACES: Record<PilotKind, Face> = {
   },
   bear: {
     fur: 0x9a5f3a,
-    eye: [0.21, 0.07, 0.1, 0.054],
+    eye: [0.232, 0.066, 0.1, 0.06],
     cap: true,
     build(add) {
       add(b(0.28, [0, 0, 0], [1, 0.95, 1.08], 20, 14), 0x9a5f3a, 'fur');
@@ -110,7 +110,7 @@ const FACES: Record<PilotKind, Face> = {
         add(b(0.1, [-0.05, 0.235, s * 0.2], [0.55, 1, 1]), 0x9a5f3a, 'fur');
         add(b(0.06, [-0.01, 0.235, s * 0.205], [0.5, 1, 1]), 0xe8bf90, 'fur');
       }
-      add(place(new THREE.TorusGeometry(0.05, 0.012, 4, 10, 2.4), { rot: [0, Math.PI / 2, 0], at: [0.325, -0.07, 0] }).rotateX(0), INK);
+      add(place(new THREE.TorusGeometry(0.05, 0.012, 4, 10, 2.4).rotateZ(-Math.PI / 2 - 1.2), { rot: [0, Math.PI / 2, 0], at: [0.33, -0.055, 0] }), INK);
     },
   },
   cat: {
@@ -147,6 +147,7 @@ export function buildPilot(spec: PilotSpec): Pilot {
   const face = FACES[spec.kind];
   const mat = toon({ noFog: true, self: HERO_SELF });
   const group = new THREE.Group();
+  group.name = 'pilot';
   group.name = 'pilot';
   group.position.set(...spec.at);
   group.scale.setScalar(spec.scale ?? 1);

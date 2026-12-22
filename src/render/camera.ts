@@ -99,12 +99,12 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
       case 'menu': {
         // Beauty shot of the rocket on its catapult, slowly drifting.
         want.yaw = (34 + Math.sin(t * 0.13) * 7 * drift) * DEG;
-        want.pitch = (7 + Math.sin(t * 0.09) * 2 * drift) * DEG;
+        want.pitch = (4.5 + Math.sin(t * 0.09) * 1.5 * drift) * DEG;
         want.ox = -5;
         want.oy = -3;
-        want.nx = portrait ? 0 : 0.18;
-        want.ny = portrait ? 0.12 : 0.05;
-        want.span = (portrait ? 21 : 25) * (1 + Math.sin(t * 0.11) * 0.03 * drift);
+        want.nx = portrait ? -0.1 : 0.1;
+        want.ny = portrait ? -0.02 : -0.3;
+        want.span = (portrait ? 19.5 : 17) * (1 + Math.sin(t * 0.11) * 0.03 * drift);
         break;
       }
       case 'shop': {

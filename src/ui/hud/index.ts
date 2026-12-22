@@ -18,13 +18,14 @@ import { CALLOUT, HUD } from '../../strings/flight';
 import type { Screen, UiDeps } from '../contracts';
 import { button, h, pop, reducedMotion, show } from '../kit/dom';
 import { icons } from '../kit/icons';
-import { FLAG_SVG, PORT_SVG, REGION_COLORS, ROCKET_SVG, routeSegments, routeShare, splitDistance } from './route';
+import { placePic, picture, rocketPic } from '../kit/comic';
+import { FLAG_SVG, PORT_SVG, routeSegments, routeShare, splitDistance } from './route';
 import { createCallouts } from './callouts';
 
 const SPEED_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 8h9M2 12h12M3 16h9"/><path d="M14 6l6 6-6 6" stroke-linejoin="round"/></svg>';
 const RING_SVG =
-  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#0a0e2e" stroke-width="10"/><circle cx="24" cy="24" r="19" fill="none" stroke="#2b6f93" stroke-width="5"/><circle cx="24" cy="24" r="13" fill="none" stroke="rgba(143,230,255,.35)" stroke-width="2"/><circle class="hud-chain__timer" cx="24" cy="24" r="19" fill="none" stroke="#8fe6ff" stroke-width="5.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/></svg>';
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#0a0e2e" stroke-width="10"/><circle cx="24" cy="24" r="19" fill="#fffdf6" stroke="#fffdf6" stroke-width="5"/><circle class="hud-chain__timer" cx="24" cy="24" r="19" fill="none" stroke="#39b4f3" stroke-width="5.5" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 24)"/></svg>';
 const COIN_SVG = icons.coin;
 
 /** A text node inside an element, so updates change only its data (no new nodes). */
@@ -60,7 +61,8 @@ export function createHud(deps: UiDeps): Screen {
   /* ── Route strip ── */
   const strip = routeSegments('hud-route');
   const best = h('div', { class: 'hud-route__mover hud-route__mover--best' }, h('i', { class: 'hud-route__flag', html: FLAG_SVG }));
-  const me = h('div', { class: 'hud-route__mover' }, h('i', { class: 'hud-route__me', html: ROCKET_SVG }));
+  const mePic = picture('', 'hud-route__me');
+  const me = h('div', { class: 'hud-route__mover' }, mePic);
   const port = h('i', { class: 'hud-route__port', html: PORT_SVG });
   const beyondLabel = h('span', { class: 'hud-route__beyond' });
   const beyondText = textIn(beyondLabel);
@@ -73,7 +75,7 @@ export function createHud(deps: UiDeps): Screen {
   const distNumT = textIn(distNum, '0');
   const distUnit = h('span', { class: 'hud-dist__unit' });
   const distUnitT = textIn(distUnit, 'm');
-  const dist = h('div', { class: 'hud-dist u-display' }, distNum, distUnit);
+  const dist = h('div', { class: 'hud-dist u-pow' }, distNum, distUnit);
 
   const fuelFill = h('i', { class: 'hud-fuel__fill' });
   const fuelTag = h('b', { class: 'hud-fuel__tag' });
@@ -91,7 +93,7 @@ export function createHud(deps: UiDeps): Screen {
 
 
   /* ── Ring chain ── */
-  const chainNum = h('b', { class: 'hud-chain__num u-display' });
+  const chainNum = h('b', { class: 'hud-chain__num u-pow u-pow--sky' });
   const chainT = textIn(chainNum, '×0');
   const chain = h('div', { class: 'hud-chain' }, h('span', { class: 'hud-chain__ring', html: RING_SVG }), chainNum);
   const chainTimer = chain.querySelector('.hud-chain__timer') as SVGCircleElement;
@@ -107,7 +109,8 @@ export function createHud(deps: UiDeps): Screen {
   const altLabel = h('span', { class: 'hud-alt__label' });
   const altT = textIn(altLabel, '0 m');
   const flame = h('span', { class: 'hud-alt__flame', html: icons.flame });
-  const altMarker = h('div', { class: 'hud-alt__marker' }, altLabel, h('i', { class: 'hud-alt__dot', html: ROCKET_SVG }), flame);
+  const altPic = picture('', 'hud-alt__pic');
+  const altMarker = h('div', { class: 'hud-alt__marker' }, altLabel, h('i', { class: 'hud-alt__dot' }, altPic), flame);
   const altMover = h('div', { class: 'hud-alt__mover' }, altMarker);
   const alt = h('div', { class: 'hud-alt' }, h('div', { class: 'hud-alt__bands' }, ...bands), altMover);
 
@@ -172,6 +175,7 @@ export function createHud(deps: UiDeps): Screen {
   const reset = (): void => {
     lastDist = lastSpeed = lastAlt = lastRoute = lastAltShare = lastFuel = lastFlame = lastChainShare = lastChain = -1;
     lastBeyondLeft = -1;
+    mePic.src = altPic.src = rocketPic(store.get().body);
     fuelState = '';
     fuel.classList.remove('is-low', 'is-empty', 'is-boost');
     setText(fuelTagT, '');
@@ -405,7 +409,7 @@ export function createHud(deps: UiDeps): Screen {
         const key = `${span.lap}:${span.index}`;
         if (key !== beyondKey) {
           beyondKey = key;
-          beyondSeg.style.background = REGION_COLORS[span.id];
+          beyondSeg.style.backgroundImage = `url(${placePic(span.id)})`;
           lastBeyondLeft = -1;
         }
         const share = Math.round(((s.x - span.start) / Math.max(1, span.end - span.start)) * 1000);
@@ -456,7 +460,7 @@ export function createHud(deps: UiDeps): Screen {
       const f = Math.round((s.fuel / cap) * 200);
       if (f !== lastFuel) {
         lastFuel = f;
-        fuelFill.style.clipPath = `inset(0 ${100 - f / 2}% 0 0 round 999px)`;
+        fuelFill.style.clipPath = `inset(0 ${100 - f / 2}% 0 0)`;
         const st: typeof fuelState = s.fuel <= 0 ? 'empty' : f < 50 ? 'low' : '';
         if (st !== fuelState) {
           fuelState = st;

@@ -148,7 +148,7 @@ export function createSettings(deps: UiDeps): Screen {
 
   // ── Reset with a second question.
   const resetBtn = button(bus, SETTINGS.reset, () => setConfirm(true), { class: 'st-reset', icon: icons.retry, sound: 'tap' });
-  const keepBtn = button(bus, SETTINGS.resetKeep, () => setConfirm(false), { class: 'st-keep', sound: 'back' });
+  const keepBtn = button(bus, SETTINGS.resetKeep, () => setConfirm(false), { class: 'u-btn--gold st-keep', sound: 'back' });
   const yesBtn = button(bus, SETTINGS.resetYes, () => {
     store.reset();
     bus.emit('settings', { ...store.get().settings });
@@ -160,20 +160,20 @@ export function createSettings(deps: UiDeps): Screen {
   }, { class: 'u-btn--primary st-yes', icon: icons.retry, sound: 'confirm' });
   const confirmBox = h(
     'div',
-    { class: 'st-confirm u-hidden', role: 'alertdialog', 'aria-labelledby': 'st-confirm-title', 'aria-describedby': 'st-confirm-text' },
+    { class: 'st-confirm u-paper u-hidden', role: 'alertdialog', 'aria-labelledby': 'st-confirm-title', 'aria-describedby': 'st-confirm-text' },
     h('span', { class: 'st-warn', html: WARN }),
-    h('h3', { class: 'u-display u-display--gold st-confirm-title', id: 'st-confirm-title' }, SETTINGS.resetTitle),
+    h('h3', { class: 'u-pow u-pow--hot st-confirm-title', id: 'st-confirm-title' }, SETTINGS.resetTitle),
     h('p', { class: 'st-confirm-text', id: 'st-confirm-text' }, SETTINGS.resetText),
     h('div', { class: 'st-confirm-btns' }, keepBtn, yesBtn),
   );
-  const toast = h('div', { class: 'st-toast u-hidden u-display u-display--gold', role: 'status' }, SETTINGS.resetDone);
+  const toast = h('div', { class: 'st-toast u-hidden u-pow u-pow--gold', role: 'status' }, SETTINGS.resetDone);
 
   const rows = h('div', { class: 'st-rows' }, music.row, sfx.row, qualityRow, saverRow, motionRow, languageRow, h('div', { class: 'st-row st-row--reset' }, resetBtn));
   const close = button(bus, '', () => setOpen(false), { class: 'u-btn--icon st-close', icon: icons.close, sound: 'back', label: SETTINGS.close });
   const panel = h(
     'section',
-    { class: 'st-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'st-title' },
-    h('header', { class: 'st-head' }, h('span', { class: 'st-head-icon', html: icons.settings }), h('h2', { class: 'u-display st-title', id: 'st-title' }, SETTINGS.title), close),
+    { class: 'st-panel u-paper', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'st-title' },
+    h('header', { class: 'st-head' }, h('h2', { class: 'u-pow u-pow--gold st-title', id: 'st-title' }, SETTINGS.title), close),
     rows,
     confirmBox,
     toast,

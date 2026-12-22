@@ -51,3 +51,7 @@ export const BEYOND_STAR = wrap(`<path d="M12 2.6l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L
 export const TROPHY = wrap(
   `<path d="M7 3.5h10v5a5 5 0 0 1-10 0z" fill="#ffc533" ${O}/><path d="M7 5H4.2a3 3 0 0 0 3.2 4.6M17 5h2.8a3 3 0 0 1-3.2 4.6" fill="none" ${O}/><path d="M10.5 13h3l.7 4h-4.4z" fill="#e08a12" ${O}/><rect x="7.5" y="17" width="9" height="3.6" rx="1.2" fill="#8a5a2e" ${O}/>`,
 );
+
+/** Missions: a clipboard. */
+export const CLIPBOARD =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="18.5" rx="2" fill="#fffdf6" stroke="#0a0e2e" stroke-width="2.2"/><rect x="8" y="1.8" width="8" height="4" rx="1" fill="#f2452f" stroke="#0a0e2e" stroke-width="1.8"/><path d="M7.5 11h9M7.5 14.5h9M7.5 18h5" stroke="#0a0e2e" stroke-width="1.8" stroke-linecap="round"/></svg>';

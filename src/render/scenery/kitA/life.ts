@@ -351,12 +351,13 @@ export function seal(): Critter {
   });
 }
 
-/** A flying bird seen from anywhere: wings beat, faces +x. `kind` 0 gull, 1 swallow-dark, 2 vulture-brown. */
+/** A flying bird seen from anywhere: wings beat, faces +x. `kind` 0 gull, 1 bluebird, 2 vulture. */
 export function flyer(kind: number): Critter {
   return once(`flyer${kind}`, (c) => {
-    const coat = [0xffffff, 0x3a3f6a, 0x6a4636][kind % 3]!;
-    const tip = [0x5a6278, 0x2a2c4a, 0x3a2820][kind % 3]!;
+    const coat = [0xffffff, 0x4aa0f0, 0x8a5a44][kind % 3]!;
+    const tip = [0x5a6278, 0x2f6fd0, 0x4a3228][kind % 3]!;
     c.add(b(0.3, [0, 0, 0], [2, 0.8, 0.85], 8, 6), coat);
+    if (kind === 1) c.add(b(0.26, [0.12, -0.08, 0], [1.7, 0.7, 0.8], 7, 5), 0xfff3dd);
     c.add(b(0.2, [0.62, 0.12, 0], [1.1, 1, 0.95], 7, 5), kind === 2 ? 0xe58a76 : coat);
     c.add(place(cone(0.08, 0.3, 5), { at: [0.8, 0.1, 0], rot: [0, 0, -Math.PI / 2] }), 0xffa21f);
     c.add(plate([[-0.5, -0.05], [-1.15, -0.28], [-1.15, 0.28], [-0.5, 0.05]], 0.06, 0).rotateX(Math.PI / 2), tip);

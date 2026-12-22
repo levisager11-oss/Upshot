@@ -1,5 +1,5 @@
 /**
- * How to play: eight illustrated cards. Swipe or page through them on phones; all at once on
+ * How to play: a page of the comic with eight panels. Swipe or page through them on phones; all at once on
  * big screens. Opened by the bus event 'ui:open' with panel 'howto'.
  */
 import './howto.css';
@@ -8,12 +8,13 @@ import type { Device } from '../../core/types';
 import { LAYER_NAMES } from '../../strings/common';
 import { HOWTO } from '../../strings/meta';
 import type { Screen, UiDeps } from '../contracts';
+import { picture, rocketPic } from '../kit/comic';
 import { button, h, show } from '../kit/dom';
 import { icons } from '../kit/icons';
 import { nativeActivate, onKeys, trapTab } from '../menu/common';
 import { ART_FLY, ART_LAUNCH, ART_MISSIONS, ART_ORBIT, ART_SHOP, ART_SKIP, HAND, MOUSE, RING } from './art';
 
-const COLORS = ['#ff7a4d', '#5cc6e8', '#b79cff', '#ffc533', '#7be07f', '#ff8fb1', '#ffb35c', '#8b8ff0'];
+const COLORS = ['#ff8a5c', '#6fd0ff', '#b79cff', '#ffc533', '#7be07f', '#ff9ec0', '#ffb35c', '#8b8ff0'];
 const CARDS = 8;
 
 export function createHowto(deps: UiDeps): Screen {
@@ -54,7 +55,7 @@ export function createHowto(deps: UiDeps): Screen {
     band('high', `${LAYER_HIGH} m`, HOWTO.layers.high),
     band('mid', `${LAYER_MID} m`, HOWTO.layers.mid),
     band('low', '0 m', HOWTO.layers.low),
-    h('span', { class: 'ht-layer-rocket', 'aria-hidden': 'true', html: icons.rocket }),
+    picture(rocketPic('tincan'), 'ht-layer-rocket'),
   );
 
   // ── Pickups.
@@ -79,8 +80,8 @@ export function createHowto(deps: UiDeps): Screen {
     const pic = typeof art === 'string' ? h('div', { class: 'ht-art', html: art }) : h('div', { class: 'ht-art ht-art--html' }, art);
     return h(
       'article',
-      { class: `ht-card ${typeof art === 'string' ? 'ht-card--pic' : 'ht-card--html'}`, style: `--c:${COLORS[i]};--i:${i}`, role: 'group', 'aria-roledescription': 'card', 'aria-label': `${HOWTO.card(i + 1, CARDS)}: ${title}` },
-      h('div', { class: 'ht-card-head' }, h('span', { class: 'ht-num u-display' }, String(i + 1)), h('h3', { class: 'u-display ht-title' }, title)),
+      { class: `ht-card u-paper ${typeof art === 'string' ? 'ht-card--pic' : 'ht-card--html'}`, style: `--c:${COLORS[i]};--i:${i}`, role: 'group', 'aria-roledescription': 'card', 'aria-label': `${HOWTO.card(i + 1, CARDS)}: ${title}` },
+      h('div', { class: 'ht-card-head' }, h('span', { class: 'ht-num u-display' }, String(i + 1)), h('h3', { class: 'u-display ht-title u-caption' }, title)),
       pic,
       ...body,
     );
@@ -106,7 +107,7 @@ export function createHowto(deps: UiDeps): Screen {
   const panel = h(
     'section',
     { class: 'ht-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ht-title' },
-    h('header', { class: 'ht-head' }, h('h2', { class: 'u-display ht-heading', id: 'ht-title' }, HOWTO.title), close),
+    h('header', { class: 'ht-head' }, h('h2', { class: 'u-pow u-pow--gold ht-heading', id: 'ht-title' }, HOWTO.title), close),
     track,
     h('footer', { class: 'ht-foot' }, pager, done),
   );

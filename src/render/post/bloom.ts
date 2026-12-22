@@ -78,6 +78,7 @@ uniform vec2 uNearFar;
 uniform float uPixAngle;
 uniform float uInk;
 uniform float uInkFar;
+uniform float uCorner;
 varying vec2 vUv;
 
 // 1 / distance: along any flat surface it changes evenly over the screen, so whatever is left of
@@ -103,16 +104,19 @@ void main() {
       float edge2 = max( abs( a1 + a2 - 2.0 * m ), abs( b1 + b2 - 2.0 * m ) ) / ( m * uPixAngle );
       ink = ink * 0.62 + smoothstep( lo * 1.3, lo * 3.0, edge2 ) * 0.38;
     #endif
+    // Mixed in linear light, half an ink line would look almost white: lean towards the dark.
+    ink = 1.0 - ( 1.0 - ink ) * ( 1.0 - ink );
     // Coloured ink: the nearer thing's own paint, much darker and a little violet. Far things fade out.
-    ink *= uInk * exp( -z / uInkFar ) * s.a;
-    vec3 line = min( texture2D( tScene, at ).rgb, vec3( 1.0 ) );
-    c = mix( c, line * vec3( 0.2, 0.15, 0.27 ), ink );
+    vec4 near = texture2D( tScene, at );
+    ink *= uInk * exp( -z / uInkFar ) * near.a;
+    vec3 line = min( near.rgb, vec3( 1.0 ) );
+    c = mix( c, line * vec3( 0.075, 0.05, 0.13 ), ink );
   }
   vec3 g = texture2D( tGlowA, vUv ).rgb * 0.9 + texture2D( tGlowB, vUv ).rgb * 1.3;
   c += g * uStrength;
   // The corners of the picture a touch deeper, like a printed page.
   vec2 q = vUv - 0.5;
-  c *= 1.0 - 0.34 * smoothstep( 0.22, 0.72, dot( q, q ) * 1.4 );
+  c *= 1.0 - uCorner * smoothstep( 0.22, 0.72, dot( q, q ) * 1.4 );
   // Tiny dither against banding in the big sky gradients.
   float n = fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
   gl_FragColor = vec4( c, 1.0 );
@@ -136,7 +140,8 @@ function target(type: THREE.TextureDataType, samples = 0): THREE.WebGLRenderTarg
   return rt;
 }
 
-export function createBloom(renderer: THREE.WebGLRenderer): Bloom {
+/** `plain`: ink lines only, without the glow and the darker corners (the cut-out pictures for the menus). */
+export function createBloom(renderer: THREE.WebGLRenderer, plain = false): Bloom {
   const sceneRT = target(THREE.HalfFloatType, 4);
   sceneRT.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const a1 = target(THREE.HalfFloatType);
@@ -154,7 +159,8 @@ export function createBloom(renderer: THREE.WebGLRenderer): Bloom {
     tGlowA: { value: a1.texture },
     tGlowB: { value: a2.texture },
     tDepth: { value: sceneRT.depthTexture },
-    uStrength: { value: 0.85 },
+    uStrength: { value: plain ? 0 : 0.85 },
+    uCorner: { value: plain ? 0 : 0.34 },
     uPx: { value: new THREE.Vector2() },
     uNearFar: { value: new THREE.Vector2(1, 9000) },
     uPixAngle: { value: 0.001 },

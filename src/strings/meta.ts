@@ -4,8 +4,8 @@ import { L } from './lang';
 export const MENU = L({
   en: {
     tagline: 'Fire it. Fly it. Go far.',
-    play: 'Play',
-    shop: 'Shop',
+    play: 'Play!',
+    shop: 'Workshop',
     howto: 'How to',
     settings: 'Settings',
     missions: 'Missions',
@@ -20,11 +20,14 @@ export const MENU = L({
     orbitNote: 'The Sky Gate is open: fly through it into space!',
     stationNote: 'Next goal: the Orbit Station',
     stationDone: 'Orbit Station reached!',
+    issue: (n: string): string => `No. ${n}`,
+    here: 'You are here',
+    secret: 'Not seen yet',
   },
   de: {
     tagline: 'Zünden. Fliegen. Weit!',
-    play: 'Los',
-    shop: 'Shop',
+    play: 'Los!',
+    shop: 'Werkstatt',
     howto: 'Hilfe',
     settings: 'Optionen',
     missions: 'Missionen',
@@ -39,6 +42,9 @@ export const MENU = L({
     orbitNote: 'Das Himmelstor ist offen: flieg hindurch ins All!',
     stationNote: 'Nächstes Ziel: die Orbitalstation',
     stationDone: 'Orbitalstation erreicht!',
+    issue: (n: string): string => `Nr. ${n}`,
+    here: 'Hier bist du',
+    secret: 'Noch nie gesehen',
   },
 });
 

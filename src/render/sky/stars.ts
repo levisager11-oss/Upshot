@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { createRng } from '../../core/math';
+import { addLight } from '../style';
 
 const VERT = /* glsl */ `
 attribute float aSize;
@@ -65,12 +66,12 @@ export function createStars(count = 900): Stars {
     vertexShader: VERT,
     fragmentShader: FRAG,
     uniforms,
-    blending: THREE.AdditiveBlending,
     depthTest: false,
     depthWrite: false,
     fog: false,
     toneMapped: false,
   });
+  addLight(material);
   const points = new THREE.Points(geo, material);
   points.name = 'sky-stars';
   points.frustumCulled = false;

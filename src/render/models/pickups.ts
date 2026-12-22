@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { DOCK_X } from '../../core/constants';
 import type { LivePickup } from '../../core/types';
 import type { PickupView, RenderCore } from '../contracts';
-import { ACCENT, HERO_SELF, glow, softDotTexture, toon } from '../style';
+import { ACCENT, HERO_SELF, addLight, glow, softDotTexture, toon } from '../style';
 import { BIG_SCALE, bigCoinGeometry, coinGeometry, fuelGeometry, glintGeometry, quad, ringGeometry } from './pickups/shapes';
 
 /** An instanced mesh that grows when more pickups arrive than it has room for. */
@@ -67,7 +67,7 @@ export function createPickupView(core: RenderCore): PickupView {
   const fuelMat = toon({ self: HERO_SELF, noFog: true, rim: 1.2, emissive: 0x701a0a, emissiveStrength: 1.6 });
   const ringMat = glow(0xffffff, 1.25, { vertexColors: true });
   // Additive: a warm glow at night and in the sunset, a soft brightening on bright skies.
-  const haloMat = new THREE.MeshBasicMaterial({ map: softDotTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  const haloMat = addLight(new THREE.MeshBasicMaterial({ map: softDotTexture(), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   const glintMat = glow(ACCENT.coinLight, 2.2, { additive: true });
 
   const geos = { coin: coinGeometry(), big: bigCoinGeometry(), fuel: fuelGeometry(), ring: ringGeometry(), halo: quad(1), glint: glintGeometry() };

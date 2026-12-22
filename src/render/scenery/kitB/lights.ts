@@ -7,7 +7,7 @@
  * Also the falling snow: the same idea, flakes drift down and sway in the shader.
  */
 import * as THREE from 'three';
-import { softDotTexture } from '../../style';
+import { addLight, softDotTexture } from '../../style';
 
 /** Seconds; set from frame.time by the providers' update(). */
 export const kitUniforms = {
@@ -60,11 +60,10 @@ export function lightsMaterial(): THREE.ShaderMaterial {
     vertexColors: true,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
     fog: true,
   });
   lightsMat.uniforms.uTime = kitUniforms.uTime;
-  return lightsMat;
+  return addLight(lightsMat);
 }
 
 let snowMat: THREE.ShaderMaterial | null = null;
@@ -158,8 +157,8 @@ export function fireworks(kit: { group: THREE.Object3D }, at: [number, number, n
     vertexColors: true,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
   });
+  addLight(fireMat);
   const pos: number[] = [];
   const dir: number[] = [];
   const col: number[] = [];

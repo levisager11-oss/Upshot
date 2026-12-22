@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import type { ChunkSpec, FrameInfo } from '../../contracts';
-import { glow, softDotTexture, toon, water } from '../../style';
+import { addLight, glow, softDotTexture, toon, water } from '../../style';
 import { Batch } from './batch';
 import { makeField, type Field } from './field';
 import { Life } from './life';
@@ -14,7 +14,7 @@ import { buildGround } from './terrain';
 let haloMat: THREE.SpriteMaterial | null = null;
 /** One shared halo material (tinted by the sprite's own colour is not possible, so keep one warm tone). */
 export function haloMaterial(color: number): THREE.SpriteMaterial {
-  haloMat ??= new THREE.SpriteMaterial({ map: softDotTexture(), color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  haloMat ??= addLight(new THREE.SpriteMaterial({ map: softDotTexture(), color, transparent: true, opacity: 0.85, depthWrite: false, fog: false, toneMapped: false }));
   return haloMat;
 }
 

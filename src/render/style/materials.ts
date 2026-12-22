@@ -356,6 +356,19 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
   return mat;
 }
 
+/**
+ * Light laid over the picture. It leaves the picture's alpha alone: there the finish keeps how
+ * strongly ink lines may show (post/bloom.ts), and light must not make them any blacker.
+ */
+export function addLight<T extends THREE.Material>(mat: T): T {
+  mat.blending = THREE.CustomBlending;
+  mat.blendSrc = THREE.SrcAlphaFactor;
+  mat.blendDst = THREE.OneFactor;
+  mat.blendSrcAlpha = THREE.ZeroFactor;
+  mat.blendDstAlpha = THREE.OneFactor;
+  return mat;
+}
+
 const glowCache = new Map<string, THREE.MeshBasicMaterial>();
 
 /**
@@ -371,11 +384,11 @@ export function glow(color: THREE.ColorRepresentation, strength = 1.6, opts: { t
     vertexColors: !!opts.vertexColors,
     transparent: opts.transparent ?? !!opts.additive,
     opacity: opts.opacity ?? 1,
-    blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     depthWrite: !opts.additive && !(opts.transparent ?? false),
     fog: false,
     toneMapped: false,
   });
+  if (opts.additive) addLight(mat);
   glowCache.set(key, mat);
   return mat;
 }
@@ -408,12 +421,11 @@ export function halo(color: THREE.ColorRepresentation, size: number, opacity = 0
     color,
     transparent: true,
     opacity,
-    blending: THREE.AdditiveBlending,
     depthWrite: false,
     fog: false,
     toneMapped: false,
   });
-  const sprite = new THREE.Sprite(mat);
+  const sprite = new THREE.Sprite(addLight(mat));
   sprite.scale.setScalar(size);
   sprite.renderOrder = 5;
   return sprite;

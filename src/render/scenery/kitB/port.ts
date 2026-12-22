@@ -43,7 +43,7 @@ export function rod(a: readonly [number, number, number], b: readonly [number, n
 }
 
 /** A band of squares round a body between two heights, every second one in `paint`. */
-function checks(r: number, y0: number, y1: number, n: number, rows: number, paint: Paint, surf: 'paint' | 'metal' = 'paint'): PartSpec[] {
+export function checks(r: number, y0: number, y1: number, n: number, rows: number, paint: Paint, surf: 'paint' | 'metal' = 'paint'): PartSpec[] {
   const out: PartSpec[] = [];
   const h = (y1 - y0) / rows;
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i += 2) {

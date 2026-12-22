@@ -9,23 +9,29 @@
  * arm swings and pulls in to the big rocket (0.35 → 1). `hold` follows the claw's centre.
  */
 import * as THREE from 'three';
+import { DOCK_X } from '../../core/constants';
 import type { SpaceportModel } from '../contracts';
-import { ACCENT, PALETTES, glow, lathe, merge, mix, paint, paintBy, paintLit, place, shade, softDotTexture, toon } from '../style';
+import { checks } from '../scenery/kitB/port';
+import { astronaut, bunting, flag, Life, person, type Pose } from '../scenery/kitA/life';
+import { addLight, ball, donut, glow, lathe, merge, mix, paint, paintBy, paintLit, place, shade, softDotTexture, surf, toon, type Surf } from '../style';
 import { beam, block, chamferBox, disc, plate, prism, rod, ropeTube, type V3 } from './catapult/kit';
 
-const PAL = PALETTES.spaceport;
 const C = {
-  white: mix(PAL.propB, 0xffffff, 0.3),
-  cream: mix(PAL.propB, ACCENT.white, 0.6),
-  orange: PAL.propA,
-  orangeDark: shade(PAL.propA, -0.25),
-  steel: mix(PAL.mid, PAL.propB, 0.45),
-  dark: PAL.near,
-  concrete: mix(PAL.ground, PAL.propB, 0.35),
-  concreteDark: mix(PAL.groundDark, PAL.ground, 0.4),
-  stripe: PAL.groundAccent,
-  glass: mix(PAL.far, 0x9fd8ff, 0.4),
+  white: 0xfffaf2,
+  cream: 0xfff0d8,
+  orange: 0xff6a4a,
+  orangeDark: 0xd84a48,
+  steel: 0xc4cdf0,
+  dark: 0x3a437e,
+  concrete: 0xd6d0f0,
+  concreteDark: 0x9a98cc,
+  stripe: 0xffc533,
+  teal: 0x2fb8b4,
+  blue: 0x3f86ee,
 };
+const KIND: Partial<Record<number, Surf>> = { [C.concrete]: 'stone', [C.concreteDark]: 'stone', [C.orange]: 'paint', [C.stripe]: 'paint', [C.dark]: 'metal', [C.steel]: 'metal', [C.white]: 'metal', [C.cream]: 'metal', [C.teal]: 'metal', [C.blue]: 'metal' };
+/** A painted part with the surface that goes with its colour. */
+const lit = (g: THREE.BufferGeometry, color: number, amount?: number): THREE.BufferGeometry => surf(paintLit(g, color, amount), KIND[color] ?? 'paint');
 const WARM = 0xffd58a; // floodlights, windows, pad lights
 const BEACON = 0xff5a3c;
 
@@ -43,7 +49,7 @@ export function buildSpaceport(): SpaceportModel {
   const root = new THREE.Group();
   root.name = 'spaceport';
   // Scenery colours, but holding a little of their own paint so the white rocket and orange tower stay crisp at night.
-  const mat = toon({ self: 0.35 });
+  const mat = toon({ self: 0.32, big: true });
   const meshes: THREE.Mesh[] = [];
   const mesh = (parts: THREE.BufferGeometry[], parent: THREE.Object3D, name: string, material: THREE.Material = mat): THREE.Mesh => {
     const m = new THREE.Mesh(merge(parts), material);
@@ -57,17 +63,17 @@ export function buildSpaceport(): SpaceportModel {
   const beacons: { p: V3; phase: number; rate: number; big?: boolean }[] = [];
 
   /* ───────────── Ground: launch pad, flame trench, apron, road ───────────── */
-  S.push(paintLit(place(chamferBox(150, 1.6, 104, 1.2), { at: [-6, 0.3, -58] }), C.concrete, 0.1));
-  S.push(paintLit(place(lathe([[-1, 0], [-1, 22], [1.2, 20], [1.2, 0]], 8), { rot: [0, 0, Math.PI / 2], at: [ROCKET[0], 1.1, ROCKET[2]] }), C.concreteDark, 0.1));
+  S.push(lit(place(chamferBox(150, 1.6, 104, 1.2), { at: [-6, 0.3, -58] }), C.concrete, 0.1));
+  S.push(lit(place(lathe([[-1, 0], [-1, 22], [1.2, 20], [1.2, 0]], 8), { rot: [0, 0, Math.PI / 2], at: [ROCKET[0], 1.1, ROCKET[2]] }), C.concreteDark, 0.1));
   // Hazard stripes around the pad edge (front only; it is what the camera sees).
   for (let i = 0; i < 14; i++) S.push(paint(place(block(4, 0.2, 1.6), { at: [-76 + i * 10.6, 1.15, -6.8] }), i % 2 ? C.stripe : C.dark));
   // Launch mount: a dark table on four legs under the rocket.
-  S.push(paintLit(place(chamferBox(20, 2.4, 20, 0.8), { at: [ROCKET[0], 5.4, ROCKET[2]] }), C.dark, 0.2));
-  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) S.push(paintLit(place(chamferBox(3, 5, 3, 0.6), { at: [ROCKET[0] + dx * 8, 3.2, ROCKET[2] + dz * 8] }), C.steel));
+  S.push(lit(place(chamferBox(20, 2.4, 20, 0.8), { at: [ROCKET[0], 5.4, ROCKET[2]] }), C.dark, 0.2));
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) S.push(lit(place(chamferBox(3, 5, 3, 0.6), { at: [ROCKET[0] + dx * 8, 3.2, ROCKET[2] + dz * 8] }), C.steel));
   // Fuel and water pipes along the ground from the tanks to the pad.
-  for (const dz of [-3, 0]) S.push(paintLit(rod([22, 2.2, -40 + dz], [70, 2.2, -40 + dz], 0.9, 8), dz ? C.white : C.orange));
-  S.push(paintLit(rod([22, 2.2, -43], [10, 6, -55], 0.9, 8), C.white));
-  S.push(paintLit(rod([22, 2.2, -40], [10, 6, -52], 0.9, 8), C.orange));
+  for (const dz of [-3, 0]) S.push(lit(rod([22, 2.2, -40 + dz], [70, 2.2, -40 + dz], 0.9, 8), dz ? C.white : C.orange));
+  S.push(lit(rod([22, 2.2, -43], [10, 6, -55], 0.9, 8), C.white));
+  S.push(lit(rod([22, 2.2, -40], [10, 6, -52], 0.9, 8), C.orange));
 
   /* ───────────── The big rocket ───────────── */
   {
@@ -76,7 +82,7 @@ export function buildSpaceport(): SpaceportModel {
       [8, 5.8], [11, 6.2], [14, 5.2], [16, 5], [62, 5], [64, 5.1], [66, 4.4], [70, 4.2], [100, 4.2], [103, 4.45], [110, 4.45], [116, 3.4], [122, 1.9], [124, 0.6],
     ];
     // Extra rows at every paint band edge so the bands stay crisp instead of fading over 40 m.
-    const edges = [14.5, 40, 52, 58, 62, 65.5, 70.5, 99, 101, 110.5];
+    const edges = [14.5, 40, 46, 52, 58, 62, 65.5, 70.5, 99, 101, 110.5];
     const rows: [number, number][] = [];
     const radiusAt = (y: number): number => {
       for (let i = 1; i < prof.length; i++) {
@@ -89,27 +95,45 @@ export function buildSpaceport(): SpaceportModel {
     const ys = new Set(prof.map(([y]) => y));
     for (const e of edges) for (const d of [-0.15, 0.15]) ys.add(e + d);
     for (const y of [...ys].sort((m, n) => m - n)) rows.push([y, radiusAt(y) * RS]);
-    const body = up(lathe(rows, 22));
-    const red = mix(C.orange, 0xff4a3a, 0.4);
+    const body = surf(up(lathe(rows, 32)), 'metal');
+    const red = 0xf0403a;
     paintBy(body, (p, n, out) => {
-      const a = Math.atan2(p.z, p.x);
       const y = p.y;
       let col: number = C.white;
       if (y < 14.5) col = C.dark;
-      else if (y > 40 && y < 52) col = Math.floor((a + Math.PI) / (Math.PI / 2)) % 2 ? C.dark : C.white; // roll pattern
+      else if (y > 40 && y < 52) col = C.white;
       else if (y > 58 && y < 62) col = red;
       else if (y > 65.5 && y < 70.5) col = C.dark;
       else if (y > 99 && y < 101) col = red;
-      else if (y > 110.5) col = C.cream;
+      else if (y > 110.5) col = red;
       out.setHex(col);
       const k = 0.88 + n.y * 0.1 + Math.max(0, n.x) * 0.06;
       out.multiplyScalar(k);
     });
     S.push(place(body, { at: [ROCKET[0], 0, ROCKET[2]] }));
     // Escape tower on the nose.
-    S.push(paintLit(rod([ROCKET[0], 123, ROCKET[2]], [ROCKET[0], 134, ROCKET[2]], 0.5, 6, 0.3), red));
-    S.push(paintLit(place(up(lathe([[0, 0.9], [2.4, 0.9], [3.4, 0]], 8)), { at: [ROCKET[0], 132, ROCKET[2]] }), red));
+    S.push(lit(rod([ROCKET[0], 123, ROCKET[2]], [ROCKET[0], 134, ROCKET[2]], 0.5, 6, 0.3), red));
+    S.push(lit(place(up(lathe([[0, 0.9], [2.4, 0.9], [3.4, 0]], 8)), { at: [ROCKET[0], 132, ROCKET[2]] }), red));
     beacons.push({ p: [ROCKET[0], 136.2, ROCKET[2]], phase: 0.3, rate: 1.1 });
+    for (const g of checks(5.03 * RS, 41, 51, 16, 2, red)) S.push(surf(paintLit(place(g.geo, { at: [ROCKET[0], 0, ROCKET[2]] }), red), 'metal'));
+    // Vapour rolls off the cold tanks and lies round its foot.
+    for (let i = 0; i < 17; i++) {
+      const va = i * 2.399;
+      const vr = 11 + (i % 5) * 2.6;
+      const vs = 2.6 + ((i * 7) % 5) * 0.7;
+      S.push(surf(paintLit(place(ball(vs, 12, 8), { scale: [1.35, 0.8, 1.1], at: [ROCKET[0] + Math.cos(va) * vr, 5.6 + vs * 0.35, ROCKET[2] + Math.sin(va) * vr * 0.8 + 3] }), 0xfffaf6, 0.2), 'plain'));
+    }
+    // A star on the body, portholes up the side (somebody is looking out), a ribbon round the shoulder.
+    const front = (y: number): number => ROCKET[2] + radiusAt(y) * RS;
+    S.push(lit(place(disc(5, 1, 26), { at: [ROCKET[0], 28, front(28) + 0.1] }), C.dark));
+    S.push(lit(place(donut(5, 0.6, 26, 5), { at: [ROCKET[0], 28, front(28) + 0.5] }), C.stripe));
+    S.push(surf(paint(place(plate(star(4, 1.7), 0.8, 0.2), { at: [ROCKET[0], 28, front(28) + 0.9] }), 0xffe25c), 'lamp'));
+    for (const y of [76, 84, 92]) {
+      S.push(lit(place(donut(1.9, 0.55, 18, 6), { at: [ROCKET[0], y, front(y)] }), C.stripe));
+      S.push(surf(paint(place(new THREE.CircleGeometry(1.9, 18), { at: [ROCKET[0], y, front(y) + 0.3] }), 0x9df2ff), 'lamp'));
+      S.push(paint(place(new THREE.CircleGeometry(1.1, 14), { at: [ROCKET[0] + 0.3, y - 0.8, front(y) + 0.42], scale: [1, 1, 1] }), y === 84 ? 0xffd2ac : 0xe8a878));
+    }
+    for (const y of [15, 63.5, 71]) S.push(lit(place(donut(radiusAt(y) * RS + 0.1, 0.45, 30, 5), { rot: [Math.PI / 2, 0, 0], at: [ROCKET[0], y, ROCKET[2]] }), C.stripe));
     // Window band on the capsule.
     for (let i = 0; i < 3; i++) {
       const a = Math.PI / 2 + (i - 1) * 0.35;
@@ -120,9 +144,9 @@ export function buildSpaceport(): SpaceportModel {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       const fin = plate([[0, 0], [7, 0], [9.5, 6], [6.5, 14], [0, 18]], 1.1, 0.3);
       fin.rotateY(-a);
-      S.push(paintLit(place(fin, { at: [ROCKET[0] + Math.cos(a) * 5.2 * RS, 6, ROCKET[2] + Math.sin(a) * 5.2 * RS] }), red));
+      S.push(lit(place(fin, { at: [ROCKET[0] + Math.cos(a) * 5.2 * RS, 6, ROCKET[2] + Math.sin(a) * 5.2 * RS] }), red));
     }
-    for (const [dx, dz] of [[0, 0], [3.4, 0], [-3.4, 0], [0, 3.4], [0, -3.4]] as const) S.push(paintLit(place(up(lathe([[0, 1.8], [2, 1.4], [4.2, 0.9]], 10)), { at: [ROCKET[0] + dx, 4.2, ROCKET[2] + dz] }), C.dark, 0.2));
+    for (const [dx, dz] of [[0, 0], [3.4, 0], [-3.4, 0], [0, 3.4], [0, -3.4]] as const) S.push(lit(place(up(lathe([[0, 1.8], [2, 1.4], [4.2, 0.9]], 10)), { at: [ROCKET[0] + dx, 4.2, ROCKET[2] + dz] }), C.dark, 0.2));
     // Two strap-on boosters, left and right as the camera sees them.
     for (const side of [-1, 1]) {
       const bx = ROCKET[0] + side * 9.4;
@@ -132,8 +156,8 @@ export function buildSpaceport(): SpaceportModel {
         out.multiplyScalar(0.88 + n.y * 0.1);
       });
       S.push(place(b, { at: [bx, 0, ROCKET[2]] }));
-      S.push(paintLit(place(up(lathe([[0, 1.5], [3, 1.1], [6, 0.7]], 8)), { at: [bx, 0.8, ROCKET[2]] }), C.dark, 0.2));
-      for (const y of [16, 40]) S.push(paintLit(beam([bx - side * 1.8, y, ROCKET[2]], [ROCKET[0] + side * 6, y, ROCKET[2]], 0.8, 0.8), C.steel));
+      S.push(lit(place(up(lathe([[0, 1.5], [3, 1.1], [6, 0.7]], 8)), { at: [bx, 0.8, ROCKET[2]] }), C.dark, 0.2));
+      for (const y of [16, 40]) S.push(lit(beam([bx - side * 1.8, y, ROCKET[2]], [ROCKET[0] + side * 6, y, ROCKET[2]], 0.8, 0.8), C.steel));
     }
   }
 
@@ -144,50 +168,50 @@ export function buildSpaceport(): SpaceportModel {
     const corners: [number, number][] = [[x - hw, z - hw], [x + hw, z - hw], [x + hw, z + hw], [x - hw, z + hw]];
     const tColor = C.orange;
     // Inner core: makes the silhouette solid from afar, with a lift shaft.
-    S.push(paintLit(place(block(w * 0.5, h - 4, w * 0.5), { at: [x, (h - 4) / 2, z] }), C.dark, 0.1));
-    for (const [cx, cz] of corners) S.push(paintLit(beam([cx, 0, cz], [cx, h, cz], 1.5, 1.5, 0.35), tColor));
+    for (let i = 0; i < 13; i++) S.push(lit(place(block(w * 0.5, 12, w * 0.5), { at: [x, 6 + i * 12, z] }), i % 2 ? C.steel : 0x6f86e0, 0.1));
+    for (const [cx, cz] of corners) S.push(lit(beam([cx, 0, cz], [cx, h, cz], 1.5, 1.5, 0.35), tColor));
     const levels = Math.round(h / level);
     for (let i = 1; i <= levels; i++) {
       const y = i * level;
       for (let k = 0; k < 4; k++) {
         const [ax, az] = corners[k]!;
         const [bx, bz] = corners[(k + 1) % 4]!;
-        S.push(paintLit(alongBox([ax, y, az], [bx, y, bz], 0.9), i % 4 === 0 ? C.white : tColor));
+        S.push(lit(alongBox([ax, y, az], [bx, y, bz], 0.9), i % 4 === 0 ? C.white : tColor));
         // One diagonal per face per level, zig-zagging.
         const flip = (i + k) % 2 === 0;
-        S.push(paintLit(alongBox([flip ? ax : bx, y - level, flip ? az : bz], [flip ? bx : ax, y, flip ? bz : az], 0.55), shade(tColor, -0.12)));
+        S.push(lit(alongBox([flip ? ax : bx, y - level, flip ? az : bz], [flip ? bx : ax, y, flip ? bz : az], 0.55), shade(tColor, -0.12)));
       }
     }
     // Service decks.
-    for (const y of [40, 80, 100, 118]) S.push(paintLit(place(chamferBox(w + 3, 1, w + 3, 0.4), { at: [x, y, z] }), C.steel));
+    for (const y of [40, 80, 100, 118]) S.push(lit(place(chamferBox(w + 3, 1, w + 3, 0.4), { at: [x, y, z] }), C.steel));
     // Lift cage on the front face.
-    S.push(paintLit(place(chamferBox(3, 4, 2, 0.4), { at: [x + 3, 64, z + hw + 1.2] }), C.stripe));
+    S.push(lit(place(chamferBox(3, 4, 2, 0.4), { at: [x + 3, 64, z + hw + 1.2] }), C.stripe));
     // Roof, hammerhead crane and lightning mast.
-    S.push(paintLit(place(chamferBox(w + 4, 2.4, w + 4, 0.6), { at: [x, h + 1.2, z] }), C.white));
-    S.push(paintLit(beam([x - 12, h + 6, z], [x + 20, h + 6, z], 1.6, 1.6), tColor));
-    S.push(paintLit(beam([x, h + 2, z], [x, h + 8, z], 2.2, 2.2), C.steel));
-    S.push(paintLit(rod([x + 19, h + 5, z], [x + 19, h - 12, z], 0.2, 4), C.steel));
-    S.push(paintLit(rod([x - 5, h + 2.4, z - 5], [x - 5, h + 22, z - 5], 0.7, 6, 0.35), C.steel));
+    S.push(lit(place(chamferBox(w + 4, 2.4, w + 4, 0.6), { at: [x, h + 1.2, z] }), C.white));
+    S.push(lit(beam([x - 12, h + 6, z], [x + 20, h + 6, z], 1.6, 1.6), tColor));
+    S.push(lit(beam([x, h + 2, z], [x, h + 8, z], 2.2, 2.2), C.steel));
+    S.push(lit(rod([x + 19, h + 5, z], [x + 19, h - 12, z], 0.2, 4), C.steel));
+    S.push(lit(rod([x - 5, h + 2.4, z - 5], [x - 5, h + 22, z - 5], 0.7, 6, 0.35), C.steel));
     beacons.push({ p: [x - 5, h + 23, z - 5], phase: 0, rate: 0.9, big: true });
     beacons.push({ p: [x + 20.5, h + 6, z], phase: 0.5, rate: 0.9 });
     beacons.push({ p: [x - 12.5, h + 6, z], phase: 0.25, rate: 0.9 });
     // Crew access arms to the rocket (white tunnels), with lit doors.
     for (const y of [100, 108]) {
-      S.push(paintLit(beam([x + hw, y, z], [ROCKET[0] - 5.6, y, ROCKET[2]], 2.6, 2.6, 0.6), C.white));
-      S.push(paintLit(beam([x + hw, y - 1.6, z], [ROCKET[0] - 5.6, y - 1.6, ROCKET[2]], 0.8, 3.2), tColor));
+      S.push(lit(beam([x + hw, y, z], [ROCKET[0] - 5.6, y, ROCKET[2]], 2.6, 2.6, 0.6), C.white));
+      S.push(lit(beam([x + hw, y - 1.6, z], [ROCKET[0] - 5.6, y - 1.6, ROCKET[2]], 0.8, 3.2), tColor));
       for (let i = 0; i < 4; i++) L.push(place(block(1.4, 0.8, 0.3), { at: [x + hw + 3 + i * 4, y + 0.2, z + 1.35] }));
     }
     // Umbilical swing arms (lower).
-    for (const y of [30, 55]) S.push(paintLit(beam([x + hw, y, z], [ROCKET[0] - 6.4, y + 2, ROCKET[2]], 1.6, 1.6), C.steel));
+    for (const y of [30, 55]) S.push(lit(beam([x + hw, y, z], [ROCKET[0] - 6.4, y + 2, ROCKET[2]], 1.6, 1.6), C.steel));
     // Lamps up the front corners.
     for (let i = 1; i <= levels; i += 2) for (const cx of [x - hw, x + hw]) L.push(place(block(0.9, 0.9, 0.5), { at: [cx, i * level - 0.6, z + hw + 0.9] }));
   }
 
   /* ───────────── Docking arm: turntable, three sliding sections, claw ───────────── */
   // A bracket and turntable on the tower's front face.
-  S.push(paintLit(place(chamferBox(8, 6, 4, 1), { at: [ROOT[0], ROOT[1] - 4, ROOT[2] - 1] }), C.steel));
-  S.push(paintLit(beam([ROOT[0] - 6, ROOT[1] - 9, ROOT[2] - 1], [ROOT[0], ROOT[1] - 2, ROOT[2] + 0.5], 1.4, 1.4), C.orange));
-  S.push(paintLit(beam([ROOT[0] + 6, ROOT[1] - 9, ROOT[2] - 1], [ROOT[0], ROOT[1] - 2, ROOT[2] + 0.5], 1.4, 1.4), C.orange));
+  S.push(lit(place(chamferBox(8, 6, 4, 1), { at: [ROOT[0], ROOT[1] - 4, ROOT[2] - 1] }), C.steel));
+  S.push(lit(beam([ROOT[0] - 6, ROOT[1] - 9, ROOT[2] - 1], [ROOT[0], ROOT[1] - 2, ROOT[2] + 0.5], 1.4, 1.4), C.orange));
+  S.push(lit(beam([ROOT[0] + 6, ROOT[1] - 9, ROOT[2] - 1], [ROOT[0], ROOT[1] - 2, ROOT[2] + 0.5], 1.4, 1.4), C.orange));
   const yaw = new THREE.Group();
   yaw.position.set(ROOT[0], ROOT[1], ROOT[2]);
   root.add(yaw);
@@ -195,9 +219,9 @@ export function buildSpaceport(): SpaceportModel {
   yaw.add(pitch);
   {
     const T: THREE.BufferGeometry[] = [];
-    T.push(paintLit(place(disc(3.4, 1.6, 14), { rot: [Math.PI / 2, 0, 0], at: [0, -0.6, 0] }), C.white));
-    T.push(paintLit(place(chamferBox(5, 5, 4.6, 1), { at: [1, 0.8, 0] }), C.orange));
-    T.push(paintLit(rod([0, 0.8, -2.6], [0, 0.8, 2.6], 1.2, 10), C.dark));
+    T.push(lit(place(disc(3.4, 1.6, 14), { rot: [Math.PI / 2, 0, 0], at: [0, -0.6, 0] }), C.white));
+    T.push(lit(place(chamferBox(5, 5, 4.6, 1), { at: [1, 0.8, 0] }), C.orange));
+    T.push(lit(rod([0, 0.8, -2.6], [0, 0.8, 2.6], 1.2, 10), C.dark));
     mesh(T, yaw, 'arm-turntable');
   }
   const secMeshes: THREE.Mesh[] = [];
@@ -211,10 +235,10 @@ export function buildSpaceport(): SpaceportModel {
       const g = new THREE.Group();
       parent.add(g);
       const P: THREE.BufferGeometry[] = [];
-      P.push(paintLit(place(prism(len, s, s, s * 0.22), { at: [len / 2, 0, 0] }), i === 1 ? C.white : C.orange));
+      P.push(lit(place(prism(len, s, s, s * 0.22), { at: [len / 2, 0, 0] }), i === 1 ? C.white : C.orange));
       // Stripes and a collar at the open end.
       for (let k = 1; k < 4; k++) P.push(paint(place(block(1, s + 0.06, s + 0.06), { at: [(len * k) / 4, 0, 0] }), i === 1 ? C.orange : C.white));
-      P.push(paintLit(place(chamferBox(1.6, s + 0.7, s + 0.7, 0.3), { at: [len - 0.8, 0, 0] }), C.steel));
+      P.push(lit(place(chamferBox(1.6, s + 0.7, s + 0.7, 0.3), { at: [len - 0.8, 0, 0] }), C.steel));
       secMeshes.push(mesh(P, g, `arm-section-${i}`));
       secParents.push(g);
       parent = g;
@@ -225,9 +249,9 @@ export function buildSpaceport(): SpaceportModel {
   secParents[2]!.add(head);
   {
     const H: THREE.BufferGeometry[] = [];
-    H.push(paintLit(place(chamferBox(3, 3.2, 3.6, 0.7), { at: [0.6, 0, 0] }), C.white));
-    H.push(paintLit(place(chamferBox(1, 3.6, 4.2, 0.3), { at: [1.8, 0, 0] }), C.orange));
-    H.push(paintLit(place(disc(0.7, 4.8, 8), { at: [1.9, 0, 0] }), C.dark));
+    H.push(lit(place(chamferBox(3, 3.2, 3.6, 0.7), { at: [0.6, 0, 0] }), C.white));
+    H.push(lit(place(chamferBox(1, 3.6, 4.2, 0.3), { at: [1.8, 0, 0] }), C.orange));
+    H.push(lit(place(disc(0.7, 4.8, 8), { at: [1.9, 0, 0] }), C.dark));
     mesh(H, head, 'claw-head');
   }
   const fingers: THREE.Group[] = [];
@@ -243,9 +267,9 @@ export function buildSpaceport(): SpaceportModel {
       pts.push([r + Math.cos(a) * r, 0, side * Math.sin(a) * r]);
     }
     const F: THREE.BufferGeometry[] = [];
-    F.push(paintLit(ropeTube(pts, 0.55, 12, 6), C.orange));
-    for (const y of [-1, 1]) F.push(paintLit(ropeTube(pts.slice(1, 8).map(([a, , c]) => [a, y * 0.75, c] as V3), 0.22, 8, 4), C.white));
-    F.push(paintLit(place(chamferBox(1.2, 2.2, 1.2, 0.3), { at: [pts[8]![0], 0, pts[8]![2]] }), C.dark));
+    F.push(lit(ropeTube(pts, 0.55, 12, 6), C.orange));
+    for (const y of [-1, 1]) F.push(lit(ropeTube(pts.slice(1, 8).map(([a, , c]) => [a, y * 0.75, c] as V3), 0.22, 8, 4), C.white));
+    F.push(lit(place(chamferBox(1.2, 2.2, 1.2, 0.3), { at: [pts[8]![0], 0, pts[8]![2]] }), C.dark));
     mesh(F, f, `claw-finger-${side}`);
     fingers.push(f);
   }
@@ -259,44 +283,44 @@ export function buildSpaceport(): SpaceportModel {
 
   /* ───────────── Fuel tanks, control building, floodlights ───────────── */
   for (const [tx, tz, r] of [[48, -78, 9], [70, -84, 8], [90, -72, 7]] as const) {
-    const sphere = new THREE.SphereGeometry(r, 14, 9);
+    const sphere = surf(new THREE.SphereGeometry(r, 20, 14), 'metal');
     paintBy(sphere, (p, n, out) => {
-      out.setHex(Math.abs(p.y) < r * 0.12 ? C.orange : C.white);
+      out.setHex(Math.abs(p.y) < r * 0.2 ? (tx < 60 ? C.teal : tx < 80 ? C.orange : C.stripe) : C.white);
       out.multiplyScalar(0.86 + n.y * 0.12);
     });
     S.push(place(sphere, { at: [tx, r + 5, tz] }));
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + 0.4;
-      S.push(paintLit(beam([tx + Math.cos(a) * r * 0.8, 0, tz + Math.sin(a) * r * 0.8], [tx + Math.cos(a) * r * 0.7, r + 4, tz + Math.sin(a) * r * 0.7], 1, 1), C.steel));
+      S.push(lit(beam([tx + Math.cos(a) * r * 0.8, 0, tz + Math.sin(a) * r * 0.8], [tx + Math.cos(a) * r * 0.7, r + 4, tz + Math.sin(a) * r * 0.7], 1, 1), C.steel));
     }
-    S.push(paintLit(rod([tx, 2.2, tz + r * 0.5], [tx, 2.2, -40], 0.7, 6), C.steel));
+    S.push(lit(rod([tx, 2.2, tz + r * 0.5], [tx, 2.2, -40], 0.7, 6), C.steel));
     beacons.push({ p: [tx, 2 * r + 6, tz], phase: tx * 0.01, rate: 0.7 });
   }
   // Control building with a long window band and a dish.
   {
     const bx = -88;
     const bz = -34;
-    S.push(paintLit(place(chamferBox(40, 14, 22, 1.4), { at: [bx, 7, bz] }), C.white));
-    S.push(paintLit(place(chamferBox(24, 9, 16, 1.2), { at: [bx + 4, 18, bz - 2] }), C.cream));
-    S.push(paintLit(place(chamferBox(41, 1.6, 23, 0.6), { at: [bx, 14.2, bz] }), C.orange));
+    S.push(lit(place(chamferBox(40, 14, 22, 1.4), { at: [bx, 7, bz] }), C.white));
+    S.push(lit(place(chamferBox(24, 9, 16, 1.2), { at: [bx + 4, 18, bz - 2] }), C.cream));
+    S.push(lit(place(chamferBox(41, 1.6, 23, 0.6), { at: [bx, 14.2, bz] }), C.orange));
     for (let i = 0; i < 6; i++) L.push(place(block(5, 3.2, 0.4), { at: [bx - 15 + i * 6, 8, bz + 11.1] }));
     for (let i = 0; i < 4; i++) L.push(place(block(4, 2.6, 0.4), { at: [bx - 5 + i * 6, 19, bz + 6.1] }));
     L.push(place(block(4, 6, 0.4), { at: [bx + 15, 3.2, bz + 11.1] }));
     // Dish on the roof.
     const dish = lathe([[0, 0], [0.5, 2], [1.4, 4], [2.4, 5.6]], 12).rotateZ(-0.7);
-    S.push(paintLit(place(dish, { at: [bx - 4, 25.5, bz - 3] }), C.white));
-    S.push(paintLit(beam([bx - 4, 22.5, bz - 3], [bx - 4, 26, bz - 3], 1, 1), C.steel));
+    S.push(lit(place(dish, { at: [bx - 4, 25.5, bz - 3] }), C.white));
+    S.push(lit(beam([bx - 4, 22.5, bz - 3], [bx - 4, 26, bz - 3], 1, 1), C.steel));
     beacons.push({ p: [bx + 12, 23.5, bz - 2], phase: 0.6, rate: 1.3 });
   }
   // Floodlight masts, aimed at the rocket, with soft beams (one additive mesh for all beams).
   const beams: THREE.BufferGeometry[] = [];
   for (const [fx, fz] of [[-70, -10], [52, -12], [-60, -104], [40, -106]] as const) {
     const top: V3 = [fx, 48, fz];
-    S.push(paintLit(beam([fx, 0, fz], [fx, 46, fz], 1.4, 1.4, 0.3), C.steel));
-    for (const d of [-1, 1]) S.push(paintLit(beam([fx + d * 3, 0, fz], [fx, 20, fz], 0.7, 0.7), C.steel));
+    S.push(lit(beam([fx, 0, fz], [fx, 46, fz], 1.4, 1.4, 0.3), C.steel));
+    for (const d of [-1, 1]) S.push(lit(beam([fx + d * 3, 0, fz], [fx, 20, fz], 0.7, 0.7), C.steel));
     const aim = new THREE.Vector3(ROCKET[0] - fx, 70 - 48, ROCKET[2] - fz).normalize();
     const yawA = Math.atan2(aim.x, aim.z);
-    S.push(paintLit(place(chamferBox(9, 6, 1.6, 0.5), { rot: [-0.35, yawA, 0], at: [top[0], top[1], top[2]] }), C.dark));
+    S.push(lit(place(chamferBox(9, 6, 1.6, 0.5), { rot: [-0.35, yawA, 0], at: [top[0], top[1], top[2]] }), C.dark));
     for (const [lx, ly] of [[-2.6, -1.4], [0, -1.4], [2.6, -1.4], [-2.6, 1.4], [0, 1.4], [2.6, 1.4]] as const) {
       const lamp = new THREE.BoxGeometry(2, 2, 0.4).translate(lx, ly, 0.9).rotateX(-0.35).rotateY(yawA).translate(...top);
       L.push(lamp);
@@ -318,9 +342,27 @@ export function buildSpaceport(): SpaceportModel {
     beacons.push({ p: [fx, 52, fz], phase: fx * 0.013, rate: 0.8 });
   }
 
+  /* ───────────── The welcome party: crews, astronauts, families, flags and bunting along the pad ───────────── */
+  const party = new Life();
+  for (let i = 0; i < 46; i++) {
+    const x = -74 + i * 3 + ((i * 7) % 5) * 0.4;
+    const z = -9 - ((i * 13) % 7) * 0.9;
+    const pose = (['cheer', 'wave', 'cheer', 'camera', 'wave'] as Pose[])[i % 5]!;
+    if (i % 6 === 2) party.add(astronaut(i, i % 4 ? 'cheer' : 'wave'), x, 1.1, z, ((i * 5) % 7) * 0.08 - 0.24, (i * 0.37) % 1, { scale: 1.8, jump: 0.9 });
+    else party.add(person(i * 7, pose, i % 3 ? 'crew' : 'summer'), x, 1.1, z, ((i * 5) % 7) * 0.08 - 0.24, (i * 0.37) % 1, { scale: 1.6, jump: i % 2 ? 0.8 : 0 });
+  }
+  const flags = [0xff6a4a, 0x2fb8b4, 0xffc533, 0x3f86ee, 0xff8fb4];
+  for (let i = 0; i < 9; i++) party.add(flag(flags[i % 5]!, 0xffffff, 11), -72 + i * 16.5, 1.1, -7.4, 0, i * 0.2, {});
+  for (let i = 0; i < 4; i++) party.add(bunting(20), -46 + i * 20, 9.5 + (i % 2), -20, 0, i * 0.3, {});
+  const crowd = party.build(DOCK_X);
+  if (crowd) {
+    root.add(crowd);
+    meshes.push(crowd);
+  }
+
   mesh(S, root, 'spaceport');
   mesh(L, root, 'spaceport-lights', glow(WARM, 1.5));
-  const beamMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+  const beamMat = addLight(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
   const beamMesh = new THREE.Mesh(merge(beams), beamMat);
   beamMesh.name = 'flood-beams';
   beamMesh.renderOrder = 3;
@@ -340,7 +382,8 @@ export function buildSpaceport(): SpaceportModel {
     const color = new THREE.Float32BufferAttribute(new Float32Array(pts.length * 3), 3);
     color.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('color', color);
-    const m = new THREE.PointsMaterial({ size, map: softDotTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, fog: false, toneMapped: false });
+    const m = new THREE.PointsMaterial({ size, map: softDotTexture(), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true, fog: false, toneMapped: false });
+    addLight(m);
     const points = new THREE.Points(geo, m);
     points.frustumCulled = false;
     points.renderOrder = 6;
@@ -438,6 +481,14 @@ export function buildSpaceport(): SpaceportModel {
     },
   };
   return self;
+}
+
+function star(r: number, inner: number): [number, number][] {
+  return Array.from({ length: 10 }, (_, i) => {
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const k = i % 2 ? inner : r;
+    return [Math.cos(a) * k, Math.sin(a) * k];
+  });
 }
 
 /** A plain box beam between two points (12 triangles): lattice members. */

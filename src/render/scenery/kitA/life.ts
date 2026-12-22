@@ -90,7 +90,8 @@ export class Life {
     this.count += c.vertices;
   }
 
-  build(): THREE.Mesh | null {
+  /** `originX`: where in the world the model stands that they belong to (they look out for the rocket). */
+  build(originX = 0): THREE.Mesh | null {
     if (!this.count) return null;
     const n = this.count;
     const pos = new Float32Array(n * 3);
@@ -133,7 +134,7 @@ export class Life {
           life[k * 4] = it.phase;
           life[k * 4 + 1] = it.joy;
           life[k * 4 + 2] = it.jump;
-          life[k * 4 + 3] = cx;
+          life[k * 4 + 3] = cx + originX;
         }
       }
     }

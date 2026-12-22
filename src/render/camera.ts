@@ -57,6 +57,13 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
   let smoothY = 0;
   let shakeAmount = 0;
   let shakeTime = 0;
+  let tension = 0;
+  let close = 0;
+  let roll = 0;
+  /** A knock: where the camera has been pushed to and how fast it moves, on a spring back to 0. */
+  const knock = { x: 0, y: 0, zoom: 0, roll: 0 };
+  const knockV = { x: 0, y: 0, zoom: 0, roll: 0 };
+  const KNOCKS = ['x', 'y', 'zoom', 'roll'] as const;
   let reduceMotion = false;
   let external = false;
   let depth = 30;
@@ -121,11 +128,12 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         // The catapult and the sky it throws into.
         want.yaw = 28 * DEG;
         want.pitch = 6 * DEG;
-        want.ox = portrait ? 8 : 20;
-        want.oy = portrait ? 14 : 5;
+        want.ox = portrait ? 5 : 9;
+        want.oy = portrait ? 9 : -2;
         want.nx = 0;
         want.ny = 0;
-        want.span = portrait ? 40 * Math.min(screen, 1.25) : 38;
+        // Winding up draws the camera in; letting go throws it back out (kick).
+        want.span = (portrait ? 33 * Math.min(screen, 1.25) : 22) * (1 - (reduceMotion ? 0 : 0.13) * tension);
         break;
       }
       case 'flight':
@@ -161,6 +169,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
           // (Higher up the ground cannot be kept anyway: the clouds, the haze and the gauge show the height.)
           const keep = 1 - smoothstep(base * 1.3, base * 2.2, needed);
           want.span = Math.max(span, lerp(span, Math.min(needed, base * 1.3), keep));
+          if (close > 0) want.span *= 0.76;
           // Soften the bumps of skips: the camera's height follows a little behind.
           want.oy = clamp(smoothY - r.y, -0.06 * want.span, 0.06 * want.span);
         } else {
@@ -217,7 +226,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     const cy = 1 - ((T + B) / h);
     const tanY = Math.tan((cam.fov * DEG) / 2);
     const tanX = tanY * cam.aspect;
-    depth = cur.span / (2 * Math.min(fx * tanX, fy * tanY));
+    depth = (cur.span * (1 + knock.zoom)) / (2 * Math.min(fx * tanX, fy * tanY));
     const nx = cx + cur.nx * fx;
     const ny = cy + cur.ny * fy;
 
@@ -225,7 +234,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     right.crossVectors(fwd, UP).normalize();
     up.crossVectors(right, fwd);
     anchor.set(r.x + cur.ox, r.y + cur.oy, 0);
-    cam.position.copy(anchor).addScaledVector(fwd, -depth).addScaledVector(right, -nx * depth * tanX).addScaledVector(up, -ny * depth * tanY);
+    cam.position.copy(anchor).addScaledVector(fwd, -depth).addScaledVector(right, -(nx + knock.x) * depth * tanX).addScaledVector(up, -(ny + knock.y) * depth * tanY);
 
     if (shakeAmount > 0.001) {
       const s = shakeAmount * shakeAmount * depth * 0.018;
@@ -235,7 +244,7 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
     look.copy(cam.position).add(fwd);
     cam.up.copy(UP);
     cam.lookAt(look);
-    if (shakeAmount > 0.001) cam.rotateZ(Math.sin(shakeTime * 37) * shakeAmount * 0.012);
+    cam.rotateZ(roll + knock.roll + (shakeAmount > 0.001 ? Math.sin(shakeTime * 37) * shakeAmount * 0.012 : 0));
     cam.near = Math.max(0.5, depth * 0.08);
     cam.far = 9000;
     cam.updateProjectionMatrix();
@@ -302,19 +311,43 @@ export function createCameraRig(core: RenderCore): CameraRig & CameraRigExtras {
         cur.yaw = damp(cur.yaw, want.yaw, rate, dt);
         cur.pitch = damp(cur.pitch, want.pitch, 1.2, dt);
         // Zooming out is quick enough to keep up with a boost, zooming in is gentle.
-        cur.span = damp(cur.span, want.span, want.span > cur.span ? (reduceMotion ? 1.2 : 2.2) : reduceMotion ? 0.5 : 0.9, dt);
+        cur.span = damp(cur.span, want.span, want.span > cur.span ? (reduceMotion ? 1.2 : 2.2) : close > 0 ? 5 : reduceMotion ? 0.5 : 0.9, dt);
       }
       first = false;
       const wantHero = mode === 'flight' ? clamp(cur.span / base, 1, HERO_MAX) : 1;
       hero = jumped ? wantHero : damp(hero, wantHero, 3, dt);
       shakeTime += dt;
       shakeAmount *= Math.exp(-6 * dt);
+      close = mode === 'flight' || mode === 'results' ? Math.max(0, close - dt) : 0;
+      // Flat out, everything trembles a little.
+      if (mode === 'flight' && r.thrust > 0.3 && !frame.paused) shakeAmount = Math.max(shakeAmount, 0.2 * smoothstep(90, 240, r.speed));
+      // The horizon leans into a climb and out of a dive.
+      const lean = mode === 'flight' && !r.grounded ? clamp(r.vy / Math.max(r.speed, 40), -1, 1) * clamp(r.vx / 60, 0, 1) * 2.2 * DEG : 0;
+      roll = jumped ? 0 : damp(roll, reduceMotion ? 0 : -lean, 2.2, dt);
+      const steps = Math.max(1, Math.ceil(dt / 0.012));
+      for (const k of KNOCKS) {
+        if (reduceMotion || jumped) knock[k] = knockV[k] = 0;
+        for (let i = 0; i < steps; i++) {
+          knockV[k] += (-90 * knock[k] - 13 * knockV[k]) * (dt / steps);
+          knock[k] += knockV[k] * (dt / steps);
+        }
+      }
       if (reduceMotion) shakeAmount = 0;
       place(frame);
     },
     shake(amount) {
       if (reduceMotion) return;
       shakeAmount = clamp01(Math.max(shakeAmount, amount));
+    },
+    kick(k) {
+      if (reduceMotion) return;
+      for (const key of KNOCKS) knockV[key] += k[key] * (key === 'roll' ? 14 : 4);
+    },
+    closeUp(seconds) {
+      if (!reduceMotion) close = seconds;
+    },
+    setTension(t) {
+      tension = clamp01(t);
     },
     setInsets(next) {
       Object.assign(insets, next);

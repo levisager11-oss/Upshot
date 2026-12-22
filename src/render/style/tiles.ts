@@ -352,6 +352,16 @@ function cloudy(out: Uint8ClampedArray, rng: Rng): void {
 let tiles: THREE.DataArrayTexture | null = null;
 
 /** The painted tiles, one layer per kind of surface. */
+let fineFilter = true;
+/** Sharp slanting surfaces (from the medium level up) or the cheapest look-up. */
+export function setTileFilter(fine: boolean): void {
+  fineFilter = fine;
+  if (!tiles) return;
+  tiles.anisotropy = fine ? 4 : 1;
+  tiles.minFilter = fine ? THREE.LinearMipmapLinearFilter : THREE.LinearMipmapNearestFilter;
+  tiles.needsUpdate = true;
+}
+
 export function paintTiles(): THREE.DataArrayTexture {
   if (tiles) return tiles;
   const data = new Uint8Array(S * S * 4 * LAYERS);
@@ -378,9 +388,9 @@ export function paintTiles(): THREE.DataArrayTexture {
   tiles.format = THREE.RGBAFormat;
   tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
   tiles.magFilter = THREE.LinearFilter;
-  tiles.minFilter = THREE.LinearMipmapLinearFilter;
+  tiles.minFilter = fineFilter ? THREE.LinearMipmapLinearFilter : THREE.LinearMipmapNearestFilter;
   tiles.generateMipmaps = true;
-  tiles.anisotropy = 4;
+  tiles.anisotropy = fineFilter ? 4 : 1;
   tiles.colorSpace = THREE.NoColorSpace;
   tiles.needsUpdate = true;
   return tiles;

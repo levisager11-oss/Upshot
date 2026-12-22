@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import type { ChunkSpec, FrameInfo } from '../../contracts';
-import { colorAt, glow, toon, type Hex, type RegionPalette } from '../../style';
+import { colorAt, glow, toon, weld, type Hex, type RegionPalette } from '../../style';
 import { Batch as ProtoBatch, type Proto, type Vars } from '../kitA/batch';
 import { moverSet, placeSet, type Mover } from '../kitA/chunk';
 import { Life, type Critter, type LifeOpts } from '../kitA/life';
@@ -155,12 +155,12 @@ export class Kit {
     if (stamped) this.solid.raw(stamped);
     if (!this.lit.empty) this.solid.append(this.lit, 'lamp');
     if (!this.solid.empty) {
-      const m = named(new THREE.Mesh(this.solid.build(), toon()), 'props');
+      const m = named(new THREE.Mesh(weld(this.solid.build()), toon()), 'props');
       m.userData.casts = true;
       g.add(m);
     }
-    if (!this.far.empty) g.add(named(new THREE.Mesh(this.far.build(), toon({ distant: true, rim: 0.6 })), 'far'));
-    const crowd = this.life.build();
+    if (!this.far.empty) g.add(named(new THREE.Mesh(weld(this.far.build()), toon({ distant: true, rim: 0.6 })), 'far'));
+    const crowd = this.life.build(0, this.spec.quality.level === 'low');
     if (crowd) {
       crowd.userData.casts = true;
       g.add(crowd);

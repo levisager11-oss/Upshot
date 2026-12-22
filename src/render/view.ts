@@ -20,6 +20,7 @@ import { buildCanopy, buildSkyGate, buildStation, createSpaceView, type SkyGateM
 import { buildRocket } from './models/rockets';
 import { addParts, type PartsLook } from './models/rockets/addons';
 import { buildSpaceport } from './models/spaceport';
+import { createFeel, type Feel } from './feel';
 import { createSky } from './sky';
 import { blobShadow, styleUniforms } from './style';
 import type { LivePickup } from '../core/types';
@@ -29,6 +30,8 @@ export interface View {
   /** Draws a frame. dt: seconds since the last one; alpha: 0..1 how far between two game steps. */
   frame(dt: number, alpha: number): void;
   readonly camera: ReturnType<typeof createCameraRig>;
+  /** How fast the game's clock should run right now (slow motion in a crash). Call once a frame with real seconds. */
+  pace(dt: number): number;
 }
 
 const CAMERA_MODE: Record<string, CameraMode> = { boot: 'menu', menu: 'menu', shop: 'shop', launch: 'launch', flight: 'flight', results: 'results', ending: 'dock' };
@@ -38,6 +41,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   const scene = core.scene;
   const sky = createSky(core, world);
   const camera = createCameraRig(core);
+  const feel: Feel = createFeel(bus, store, camera);
   const chunks = createChunkView(core, world);
   const pickups = createPickupView(core);
   const vfx = createVfx(core, bus);
@@ -178,7 +182,6 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   bus.on('launch:fire', () => {
     if (!swung) catapult.fire();
     swung = true;
-    camera.shake(0.5);
   });
   /** How happy the pilot is: jumps up at good news and fades. */
   let joy = 0;
@@ -191,10 +194,6 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
   bus.on('station', () => cheer(2));
   bus.on('dock:caught', () => cheer(2.5));
   bus.on('dock:skip', () => sequence?.skip());
-  bus.on('skip', (e) => camera.shake(Math.min(0.6, e.speed / 200)));
-  bus.on('tumble', () => camera.shake(0.9));
-  bus.on('rock', (e) => camera.shake(e.shield ? 0.35 : 0.8));
-  bus.on('gate', () => camera.shake(0.6));
   bus.on('phase', ({ from, to }) => {
     if (to !== 'menu' && to !== 'shop' && to !== 'boot') buildLater(true);
     camera.setMode(CAMERA_MODE[to] ?? 'menu');
@@ -265,6 +264,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
 
   return {
     camera,
+    pace: (dt) => feel.pace(dt),
     frame(dt, alpha) {
       const paused = game.paused;
       const step = paused ? 0 : dt;
@@ -274,7 +274,9 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
       const flying = !!s && (game.phase === 'flight' || game.phase === 'results' || game.phase === 'ending');
 
       if (launch) {
-        catapult.setTension(launch.state.stage === 'power' ? launch.state.power : launch.result()?.power ?? launch.state.power);
+        const pull = launch.state.stage === 'power' ? launch.state.power : launch.result()?.power ?? launch.state.power;
+        camera.setTension(launch.state.stage === 'power' ? pull * 0.5 : 1);
+        catapult.setTension(pull);
         const a = launch.state.stage === 'power' ? 0.5 : launch.state.angle;
         catapult.setAngle(lerp(0.35, 1.22, a));
         if (!swung && game.fireIn > 0 && game.fireIn <= SWING_LEAD) {
@@ -283,6 +285,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         }
       }
       catapult.update(step);
+      feel.update(step);
 
       if (flying && s) {
         const prev = game.previous;
@@ -307,7 +310,7 @@ export function createView(core: RenderCore, deps: { world: World; bus: Bus; sto
         const drawn = groundPoser.update(step, { x: pose.x, y: pose.y, angle: pose.angle, ground: world.groundHeight(pose.x), slope, grounded: s.grounded, tumbling: s.tumbling, ended: s.ended }, groundShape);
         rocketHolder.position.set(pose.x, drawn.y, 0);
         rocketHolder.rotation.set(drawn.lean, 0, drawn.angle);
-        rocketHolder.scale.setScalar(scale);
+        rocketHolder.scale.set(scale * (1 + feel.stretch), scale * (1 - feel.stretch * 0.6), scale * (1 - feel.stretch * 0.3));
       } else {
         catapult.cradle.getWorldPosition(cradlePos);
         catapult.cradle.getWorldQuaternion(cradleQuat);

@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import type { ChunkSpec, FrameInfo } from '../../contracts';
-import { addLight, glow, softDotTexture, toon, water } from '../../style';
+import { addLight, glow, softDotTexture, toon, water, weld } from '../../style';
 import { Batch } from './batch';
 import { makeField, type Field } from './field';
 import { Life } from './life';
@@ -76,13 +76,15 @@ export class ChunkBuilder {
   ground(): void {
     const g = buildGround(this.field, this.spec.x0, this.spec.x1);
     this.own(g.ground);
-    const mesh = new THREE.Mesh(g.ground, toon({ rim: 0.35, land: true }));
+    const mesh = new THREE.Mesh(weld(g.ground), toon({ rim: 0.35, land: true }));
     mesh.name = 'ground';
+    mesh.renderOrder = 1; // After what stands on it.
     this.group.add(mesh);
     if (g.water) {
       this.own(g.water);
-      const w = new THREE.Mesh(g.water, water());
+      const w = new THREE.Mesh(weld(g.water), water());
       w.name = 'water';
+      w.renderOrder = 2;
       this.group.add(w);
     }
   }
@@ -122,12 +124,12 @@ export class ChunkBuilder {
     const geo = this.props.build();
     if (geo) {
       this.own(geo);
-      const mesh = new THREE.Mesh(geo, toon());
+      const mesh = new THREE.Mesh(weld(geo), toon());
       mesh.name = 'props';
       mesh.userData.casts = true;
       this.group.add(mesh);
     }
-    const crowd = this.life.build();
+    const crowd = this.life.build(0, this.spec.quality.level === 'low');
     if (crowd) {
       this.own(crowd.geometry);
       crowd.userData.casts = true;
@@ -138,10 +140,33 @@ export class ChunkBuilder {
   }
 }
 
+/** A sphere that holds everything in the set wherever it goes, so a set out of sight costs nothing. */
+function reach(geo: THREE.BufferGeometry, items: Mover[]): THREE.Sphere {
+  geo.computeBoundingSphere();
+  const own = geo.boundingSphere!.center.length() + geo.boundingSphere!.radius;
+  const box = new THREE.Box3();
+  const p = new THREE.Vector3();
+  for (const it of items) {
+    const r = own * it.scale + 14;
+    const add = (x: number, y: number, z: number): void => {
+      box.expandByPoint(p.set(x - r, y - r, z - r));
+      box.expandByPoint(p.set(x + r, y + r, z + r));
+    };
+    if (it.path) for (let i = 0; i < it.path.length; i += 3) add(it.path[i]!, it.path[i + 1]!, it.path[i + 2]!);
+    else {
+      const range = it.range ?? 60;
+      add(it.x, it.y, it.z);
+      if (it.kind === 'roll' || it.kind === 'drive') add(it.x + range, it.y, it.z);
+      if (it.kind === 'fly') for (const d of [-range, range]) add(it.x + d, it.y, it.z + d * 0.6);
+    }
+  }
+  return box.getBoundingSphere(new THREE.Sphere());
+}
+
 /** An instanced mesh of things that move, placed for time 0. */
 export function moverSet(geo: THREE.BufferGeometry, items: Mover[], alive = false): MoverSet {
   const mesh = new THREE.InstancedMesh(geo, alive ? toon({ life: true }) : toon(), items.length);
-  mesh.frustumCulled = false;
+  mesh.boundingSphere = reach(geo, items);
   const set = { mesh, items };
   placeSet(set, 0);
   return set;

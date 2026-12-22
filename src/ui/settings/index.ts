@@ -15,6 +15,7 @@ const BARS = (n: number): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true">${[0, 1, 2].map((i) => `<rect x="${3 + i * 7}" y="${16 - i * 5}" width="5" height="${5 + i * 5}" rx="1.5" fill="${i < n ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"/>`).join('')}</svg>`;
 const AUTO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 5 5 .5-4 3.5 1.2 5L12 14.5 7.8 17 9 12 5 8.5l5-.5z"/></svg>';
 const MOTION = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8h9M3 12h13M3 16h7"/><circle cx="19" cy="14" r="2.5"/></svg>';
+const BUZZ = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 8.5l-1.5 2 1.5 2-1.5 2M19.5 8.5l1.5 2-1.5 2 1.5 2"/></svg>';
 const BATTERY = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M11.8 9l-2.6 3.4h3.4L10 15.8" stroke-width="2"/></svg>';
 const WARN = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5L45 42H3z" fill="#ffc533" stroke="#0a0e2e" stroke-width="3" stroke-linejoin="round"/><path d="M24 18v11" stroke="#0a0e2e" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="35.5" r="2.8" fill="#0a0e2e"/></svg>';
 
@@ -120,6 +121,23 @@ export function createSettings(deps: UiDeps): Screen {
     toggle,
   );
 
+  // ── Vibration toggle (3.0), only where there is something to vibrate.
+  const buzz = h('button', { class: 'st-toggle', type: 'button', role: 'switch', 'aria-label': SETTINGS.vibrate }, h('i', { class: 'st-knob' }));
+  buzz.addEventListener('click', () => {
+    bus.emit('ui:click', { kind: 'tap' });
+    change((s) => { s.vibrate = !s.vibrate; });
+    paintBuzz();
+  });
+  const paintBuzz = (): void => buzz.setAttribute('aria-checked', String(store.get().settings.vibrate));
+  const buzzRow = h(
+    'div',
+    { class: 'st-row', style: '--c:#ff9f6b' },
+    h('span', { class: 'st-icon', html: BUZZ }),
+    h('div', { class: 'st-slider' }, h('span', { class: 'st-label' }, SETTINGS.vibrate), h('span', { class: 'st-note' }, SETTINGS.vibrateNote)),
+    buzz,
+  );
+  const canBuzz = typeof navigator !== 'undefined' && 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
+
   // ── Language (2.0): English or German; the game starts again in the new language.
   const LANGS: Settings['language'][] = ['auto', 'en', 'de'];
   const lButtons = LANGS.map((l) => {
@@ -168,7 +186,7 @@ export function createSettings(deps: UiDeps): Screen {
   );
   const toast = h('div', { class: 'st-toast u-hidden u-pow u-pow--gold', role: 'status' }, SETTINGS.resetDone);
 
-  const rows = h('div', { class: 'st-rows' }, music.row, sfx.row, qualityRow, saverRow, motionRow, languageRow, h('div', { class: 'st-row st-row--reset' }, resetBtn));
+  const rows = h('div', { class: 'st-rows' }, music.row, sfx.row, qualityRow, saverRow, motionRow, canBuzz ? buzzRow : null, languageRow, h('div', { class: 'st-row st-row--reset' }, resetBtn));
   const close = button(bus, '', () => setOpen(false), { class: 'u-btn--icon st-close', icon: icons.close, sound: 'back', label: SETTINGS.close });
   const panel = h(
     'section',
@@ -198,6 +216,7 @@ export function createSettings(deps: UiDeps): Screen {
     paintQuality();
     paintSaver();
     paintMotion();
+    paintBuzz();
     paintLanguage();
   }
 

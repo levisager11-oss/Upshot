@@ -17,7 +17,9 @@ describe('chunk view', async () => {
   it('keeps the old scenery on screen until each chunk has been rebuilt for the new quality', () => {
     const scene = new THREE.Scene();
     const quality = { params: QUALITY_LEVELS.medium };
-    const core = { scene, quality } as unknown as RenderCore;
+    // The renderer only draws the scenery's shadows here: a stand-in that does nothing.
+    const renderer = { capabilities: { maxTextureSize: 4096 }, shadowMap: { autoUpdate: true }, autoClear: true, getRenderTarget: () => null, setRenderTarget() {}, clear() {}, render() {} };
+    const core = { scene, quality, renderer } as unknown as RenderCore;
     const world = createWorld();
     const chunks = createChunkView(core, world);
     const x = 3000;
@@ -36,7 +38,7 @@ describe('chunk view', async () => {
     const rebuilt = new Set<THREE.Object3D>();
     // Where scenery belongs at the new level: what a fresh view builds there.
     const fresh = new THREE.Scene();
-    createChunkView({ scene: fresh, quality } as unknown as RenderCore, world).warm(x);
+    createChunkView({ scene: fresh, quality, renderer } as unknown as RenderCore, world).warm(x);
     const wanted = fresh.children.filter((o) => o.name.startsWith('chunk-')).map(at);
     expect(wanted.length).toBeGreaterThan(2);
     for (let i = 0; i < 30; i++) {

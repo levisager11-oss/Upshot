@@ -147,6 +147,7 @@ export function buildGround(kit: Kit, style: GroundStyle): void {
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, toon({ rim: 0.35, land: true }));
   mesh.name = 'ground';
+  mesh.renderOrder = 1; // After what stands on it.
   kit.group.add(mesh);
 
   // Skirts: a curtain hanging under both chunk ends, so a neighbour with other heights never
@@ -215,6 +216,7 @@ export function buildWater(kit: Kit, areas: WaterArea[], paint: (x: number, z: n
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, water());
   mesh.name = 'water';
+  mesh.renderOrder = 2;
   kit.group.add(mesh);
 }
 

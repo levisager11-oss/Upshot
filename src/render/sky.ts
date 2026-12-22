@@ -28,6 +28,9 @@ const AURORA_TOP = 0xa98cff;
 /** 2.0, in space: hard white sunlight, a dim blue fill, a cool rim, a dark blue haze. */
 const SPACE_LIGHT = { light: 0xfff6e6, lightStrength: 2.7, fillSky: 0x5a78c8, fillGround: 0x1c2a5a, fillStrength: 0.7, rim: 0x9cc8ff, haze: 0x0b1235 };
 
+/** The colour the haze turns to, seen from high up. */
+const HIGH_HAZE = 0x4fa6ee;
+
 function luminance(hex: number): number {
   return (((hex >> 16) & 255) * 0.2126 + ((hex >> 8) & 255) * 0.7152 + (hex & 255) * 0.0722) / 255;
 }
@@ -58,7 +61,7 @@ export function createSky(core: RenderCore, world: World): SkyView {
   // Up where the rocket glides near the top of the sky: loose puffs close behind the play
   // plane, so the high layer has something streaming past instead of an empty gradient.
   const top = createCloudLayer(
-    { name: 'top', count: 18, y: 860, ySpread: 150, z0: -110, z1: -950, size0: 60, size1: 170, flat: 0.6, wrap: 3000, fog: 0.75, opacity: 0.92, wind: 6, geometry: puffGeometry(83, 5, 1) },
+    { name: 'top', count: 18, y: 860, ySpread: 150, z0: -110, z1: -950, size0: 60, size1: 170, flat: 0.6, wrap: 3000, fog: 0.75, opacity: 0.92, wind: 6, geometry: puffGeometry(83, 5, 1), lite: puffGeometry(83, 4, 1) },
     404,
   );
   const upper = createCloudLayer(
@@ -91,7 +94,9 @@ export function createSky(core: RenderCore, world: World): SkyView {
       u.uTop.value.setHex(pal.skyTop);
       u.uMid.value.setHex(pal.skyMid);
       u.uHorizon.value.setHex(pal.skyHorizon);
-      u.uHaze.value.setHex(pal.haze);
+      // Seen from high up, the air over the land below turns a clear, deeper blue.
+      const deep = smoothstep(260, 950, height) * (1 - moon * 0.6);
+      u.uHaze.value.setHex(pal.haze).lerp(tmp.setHex(HIGH_HAZE), deep * 0.62);
       u.uGround.value.setHex(pal.mid).lerp(tmp.setHex(pal.haze), 0.35);
       u.uSpace.value.setHex(SPACE).lerp(tmp.setHex(pal.skyTop), 0.12);
       u.uSun.value.setHex(pal.sun);
@@ -139,7 +144,7 @@ export function createSky(core: RenderCore, world: World): SkyView {
 
       // Haze and rim.
       const fog = core.scene.fog as THREE.Fog;
-      fog.color.setHex(pal.haze).lerp(tmp.setHex(SPACE_LIGHT.haze), orbit);
+      fog.color.copy(u.uHaze.value).lerp(tmp.setHex(SPACE_LIGHT.haze), orbit);
       core.renderer.setClearColor(fog.color, 1);
       styleUniforms.uRimColor.value.setHex(pal.rim).lerp(tmp.setHex(SPACE_LIGHT.rim), orbit);
       styleUniforms.uHero.value.set(x, height, 0);
@@ -153,7 +158,15 @@ export function createSky(core: RenderCore, world: World): SkyView {
       far.mesh.visible = !lowQ;
       // High in space the clouds are far below and out of the picture.
       const cloudy = orbit < 0.85;
-      for (const l of layers) l.mesh.visible = cloudy && (l !== far || !lowQ);
+      dome.lite(lowQ);
+      // Layers high above are only drawn once the picture reaches up to them.
+      core.camera.getWorldDirection(camDir);
+      const topEdge = Math.tan(Math.min(1.5, Math.asin(clamp01(Math.max(camDir.y, 0))) + (core.camera.fov * Math.PI) / 360 + 0.12));
+      const camY = core.camera.position.y;
+      for (const l of layers) {
+        const above = l.spec.y - l.spec.ySpread - l.spec.size1 * l.spec.flat - camY;
+        l.mesh.visible = cloudy && (l !== far || !lowQ) && above < topEdge * (core.camera.position.z - l.spec.z1);
+      }
       const camX = core.camera.position.x;
       for (const l of layers) {
         if (!l.mesh.visible) continue;

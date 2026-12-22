@@ -5,7 +5,7 @@
  * excited: arms go up, tails wag faster, some jump.
  */
 import * as THREE from 'three';
-import { SURF, ball, cone, mix, paintLit, place, post, roundedBox, shade, toon, type Hex, type Surf } from '../../style';
+import { SURF, ball, cone, mix, paintLit, place, post, roundedBox, shade, toon, weld, type Hex, type Surf } from '../../style';
 import { block, plate } from './shapes';
 
 /** A joint: where it is, the axis it swings about (its length is the calm swing in radians). */
@@ -90,8 +90,13 @@ export class Life {
     this.count += c.vertices;
   }
 
-  /** `originX`: where in the world the model stands that they belong to (they look out for the rocket). */
-  build(originX = 0): THREE.Mesh | null {
+  /** `originX`: where in the world the model stands that they belong to (they look out for the rocket). `few`: a thinner crowd. */
+  build(originX = 0, few = false): THREE.Mesh | null {
+    if (few) {
+      // The lowest level: everybody near the flight path stays, of those farther off only some.
+      this.items = this.items.filter((it, i) => it.m.elements[14]! > -34 || (i * 0.618034) % 1 < 0.42);
+      this.count = this.items.reduce((n, it) => n + it.c.vertices, 0);
+    }
     if (!this.count) return null;
     const n = this.count;
     const pos = new Float32Array(n * 3);
@@ -149,7 +154,7 @@ export class Life {
     set('wigT', wigT, 2);
     set('aLife', life, 4);
     g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    const mesh = new THREE.Mesh(g, toon({ life: true }));
+    const mesh = new THREE.Mesh(weld(g), toon({ life: true }));
     mesh.name = 'life';
     return mesh;
   }

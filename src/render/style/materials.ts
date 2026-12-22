@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { CAST_PARS, castUniforms } from './cast';
-import { paintTiles, TILE_M, PANE } from './tiles';
+import { paintTiles, setTileFilter, TILE_M, PANE } from './tiles';
 
 /** Shared by every toon material; the sky sets these from the region's palette each frame. */
 export const styleUniforms = {
@@ -100,6 +100,7 @@ let paintLevel = 2;
 export function setPaintLevel(level: 1 | 2): void {
   if (level === paintLevel) return;
   paintLevel = level;
+  setTileFilter(level > 1);
   for (const m of [...cache.values(), ...(waterMat ? [waterMat] : [])]) {
     m.defines!.PAINT = level;
     m.needsUpdate = true;
@@ -154,10 +155,15 @@ vec3 windows( vec3 wall, int code, float seed, bool side, inout vec4 pane ) {
   vec3 trim = mix( wall, vec3( 1.0, 0.95, 0.9 ), 0.55 );
   vec3 c = mix( wall, wall * vec3( 0.6, 0.6, 0.78 ), under );
   c = mix( c, trim, max( frame, sill ) );
+  #if PAINT > 1
   float bars = max( 1.0 - smoothstep( 0.012, 0.012 + a, abs( f.x ) ), 1.0 - smoothstep( 0.012, 0.012 + a, abs( f.y - 0.1 ) ) ) * step( a, 0.12 );
+  #else
+  float bars = 0.0;
+  #endif
   if ( h < ( code == 25 ? 0.34 : 0.56 ) ) {
     vec3 room = h2 < 0.66 ? vec3( 1.0, 0.78, 0.36 ) : h2 < 0.84 ? vec3( 1.0, 0.6, 0.42 ) : h2 < 0.93 ? vec3( 0.55, 0.92, 1.0 ) : vec3( 1.0, 0.62, 0.86 );
     room *= 0.78 + 0.45 * ( 1.0 - clamp( length( f - vec2( 0.0, 0.16 ) ) * 2.6, 0.0, 1.0 ) );
+    #if PAINT > 1
     if ( a < 0.2 ) {
       if ( h3 > 0.55 ) room = mix( room, room * vec3( 0.86, 0.5, 0.52 ), smoothstep( 0.13, 0.15, abs( f.x ) + ( f.y + 0.3 ) * 0.09 ) );
       if ( h3 < 0.16 ) {
@@ -166,6 +172,7 @@ vec3 windows( vec3 wall, int code, float seed, bool side, inout vec4 pane ) {
         room = mix( room, room * vec3( 0.32, 0.2, 0.34 ), 1.0 - smoothstep( 0.0, a + 0.01, who ) );
       }
     }
+    #endif
     pane = vec4( mix( room, trim * 0.7, bars ), glass * ( code == 25 ? 0.62 : 1.0 ) );
   } else {
     vec3 dark = mix( vec3( 0.13, 0.16, 0.44 ), vec3( 0.42, 0.42, 0.85 ), clamp( f.y * 1.4 + 0.5, 0.0, 1.0 ) );
@@ -178,7 +185,8 @@ vec3 windows( vec3 wall, int code, float seed, bool side, inout vec4 pane ) {
 
 /** Works out what the surface is made of and paints it over the plain colour. */
 const PAINT_MAIN = /* glsl */ `
-#if defined( HERO ) || defined( DISTANT )
+#if defined( HERO ) || defined( DISTANT ) || ( PAINT < 2 && ! defined( LAND ) )
+  // (On the lowest level shadows only fall on the land.)
   float castLit = 1.0;
 #elif defined( LAND )
   float castLit = castLight( vCastP, 0.15 );
@@ -209,7 +217,13 @@ vec4 pane = vec4( 0.0 );
   c = mix( c, c * 1.12 + vec3( 0.13, 0.12, 0.06 ), s.g );
   if ( s.b > 0.02 ) {
     vec3 extra = vec3( 0.95 );
-    if ( code == 1 ) { float f = softNoise( floor( q * 0.13 ) * 0.371 ); extra = f < 0.42 ? vec3( 1.0, 0.98, 0.95 ) : f < 0.56 ? vec3( 1.0, 0.72, 0.08 ) : vec3( 0.98, 0.3, 0.42 ); }
+    if ( code == 1 ) {
+      #if PAINT > 1
+        float f = softNoise( floor( q * 0.13 ) * 0.371 );
+      #else
+        float f = fract( dot( floor( q * 0.13 ), vec2( 0.371, 0.617 ) ) ) * 0.7;
+      #endif
+      extra = f < 0.42 ? vec3( 1.0, 0.98, 0.95 ) : f < 0.56 ? vec3( 1.0, 0.72, 0.08 ) : vec3( 0.98, 0.3, 0.42 ); }
     else if ( code == 5 ) extra = c * 1.25 + 0.05;
     else if ( layer == 11 ) extra = mix( c, vec3( 0.85, 0.78, 0.7 ), 0.65 );
     else if ( code == 17 ) extra = vec3( 0.55, 0.6, 0.7 );
@@ -235,14 +249,12 @@ const PAINT_LIGHT = /* glsl */ `
 {
   vec3 rimN = normalize( normal );
   vec3 rimV = normalize( vViewPosition );
-  float rimF = pow( 1.0 - clamp( dot( rimN, rimV ), 0.0, 1.0 ), 2.6 );
-  float rimUp = clamp( inverseTransformDirection( rimN, viewMatrix ).y * 0.6 + 0.55, 0.0, 1.0 );
   #if PAINT > 1 && ! defined( HERO )
     // The shadows of the clouds, drifting over the land.
     float shadeC = smoothstep( 0.53, 0.62, softNoise( vPaintP.xz * vec2( 0.00135, 0.0019 ) + uTime * vec2( 0.0021, 0.0004 ) ) ) * uCloudShade;
     outgoingLight *= mix( vec3( 1.0 ), vec3( 0.66, 0.72, 0.9 ), shadeC );
   #endif
-  #if NUM_DIR_LIGHTS > 0
+  #if NUM_DIR_LIGHTS > 0 && ( PAINT > 1 || defined( HERO ) )
     if ( gloss > 0.0 ) {
       // A hard cartoon highlight and the pale band of sky that polished metal shows.
       vec3 h = normalize( directionalLights[ 0 ].direction + rimV );
@@ -261,7 +273,15 @@ const PAINT_LIGHT = /* glsl */ `
     float lit = dot( outgoingLight, vec3( 0.3333 ) ) / max( dot( diffuseColor.rgb, vec3( 0.3333 ) ), 0.05 );
     outgoingLight = mix( outgoingLight, diffuseColor.rgb * clamp( lit, 0.6, 1.2 ), selfAmount );
   }
-  outgoingLight += uRimColor * ( smoothstep( 0.35, 0.75, rimF ) * rimUp * uRimStrength * RIM_AMOUNT ) * mix( vec3( 1.0 ), diffuseColor.rgb, 0.35 );
+  #if PAINT > 1 || defined( HERO )
+    float rimF = pow( 1.0 - clamp( dot( rimN, rimV ), 0.0, 1.0 ), 2.6 );
+    float rimUp = clamp( inverseTransformDirection( rimN, viewMatrix ).y * 0.6 + 0.55, 0.0, 1.0 );
+    outgoingLight += uRimColor * ( smoothstep( 0.35, 0.75, rimF ) * rimUp * uRimStrength * RIM_AMOUNT ) * mix( vec3( 1.0 ), diffuseColor.rgb, 0.35 );
+  #elif ! defined( LAND )
+    // The same glow in short.
+    float rimF = 1.0 - clamp( dot( rimN, rimV ), 0.0, 1.0 );
+    outgoingLight += uRimColor * ( rimF * rimF * rimF * 0.8 * uRimStrength * RIM_AMOUNT );
+  #endif
 }`;
 
 /** Animals and people: every corner belongs to a part that swings round a joint. */
@@ -349,7 +369,7 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
       .replace('#include <gradientmap_pars_fragment>', GRADIENT)
       .replace('#include <color_fragment>', `#include <color_fragment>${PAINT_MAIN}`)
       .replace('#include <lights_fragment_begin>', LIGHTS_CAST)
-      .replace('#include <opaque_fragment>', `${PAINT_LIGHT.replace('SELF_AMOUNT', self.toFixed(3)).replace('RIM_AMOUNT', rim.toFixed(3))}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `${PAINT_LIGHT.replaceAll('SELF_AMOUNT', self.toFixed(3)).replaceAll('RIM_AMOUNT', rim.toFixed(3))}\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => `upshot-toon-${rim.toFixed(3)}-${self.toFixed(3)}-${options.life ? 1 : 0}-${options.land ? 1 : 0}-${options.distant ? 1 : 0}-${options.big ? 1 : 0}`;
   cache.set(key, mat);
@@ -468,7 +488,7 @@ export function water(): THREE.MeshToonMaterial {
 float softNoise( vec2 p ) { return texture( uTiles, vec3( p, 0.0 ) ).a; }
 ${CAST_PARS}`)
       .replace('#include <gradientmap_pars_fragment>', GRADIENT)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat castLit = castLight( vWaterPos, 0.3 );')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n#if PAINT > 1\nfloat castLit = castLight( vWaterPos, 0.3 );\n#else\nfloat castLit = 1.0;\n#endif')
       .replace('#include <lights_fragment_begin>', LIGHTS_CAST)
       .replace(
         '#include <opaque_fragment>',
@@ -479,14 +499,18 @@ ${CAST_PARS}`)
           #if PAINT > 1
             float b = softNoise( wp * 0.0145 - vec2( uTime * 0.007, -uTime * 0.003 ) + a * 0.14 );
           #else
-            float b = 1.0 - a;
+            float b = softNoise( vec2( wp.x * 0.83 + wp.y * 0.31, wp.y * 1.9 - wp.x * 0.17 ) * 0.031 + vec2( uTime * 0.013, 0.0 ) );
           #endif
           float m = a * 0.55 + b * 0.45;
           // Curls of foam: the contour lines of a wandering landscape, thin and broken.
           float w = 0.010 + 0.02 * far;
           float curl = 1.0 - smoothstep( w, w * 2.0, abs( m - 0.5 ) );
           curl *= smoothstep( 0.42, 0.6, b );
+          #if PAINT > 1
           float curl2 = ( 1.0 - smoothstep( w * 0.7, w * 1.5, abs( m - 0.6 ) ) ) * smoothstep( 0.5, 0.68, a );
+          #else
+          float curl2 = 0.0;
+          #endif
           outgoingLight *= mix( vec3( 0.82, 0.88, 0.98 ), vec3( 1.1, 1.08, 1.02 ), smoothstep( 0.36, 0.62, m ) );
           vec3 foam = mix( outgoingLight, vec3( 1.0 ), 0.62 ) * ( 0.55 + 0.45 * clamp( uRimColor.g, 0.0, 1.0 ) );
           outgoingLight = mix( outgoingLight, foam, ( curl * 0.8 + curl2 * 0.45 ) * ( 1.0 - far * 0.75 ) );
@@ -495,8 +519,16 @@ ${CAST_PARS}`)
           vec3 r = reflect( -toEye, vec3( 0.0, 1.0, 0.0 ) );
           float path = pow( max( dot( normalize( r.xz + 1e-4 ), normalize( uSunAt.xz + 1e-4 ) ), 0.0 ), 26.0 );
           vec2 gp = vec2( wp.x * 0.83 + wp.y * 0.31, wp.y * 1.9 - wp.x * 0.17 );
-          float g1 = softNoise( gp * 0.031 + vec2( uTime * 0.013, 0.0 ) );
-          float g2 = softNoise( vec2( wp.x * 0.053 - uTime * 0.017, wp.y * 0.127 + wp.x * 0.011 ) );
+          #if PAINT > 1
+            float g1 = softNoise( gp * 0.031 + vec2( uTime * 0.013, 0.0 ) );
+          #else
+            float g1 = b;
+          #endif
+          #if PAINT > 1
+            float g2 = softNoise( vec2( wp.x * 0.053 - uTime * 0.017, wp.y * 0.127 + wp.x * 0.011 ) );
+          #else
+            float g2 = a * 1.1;
+          #endif
           float gl = smoothstep( 0.44, 0.5, g1 * g2 * 1.25 );
           outgoingLight += uRimColor * gl * path * 0.6;
           #if PAINT > 1

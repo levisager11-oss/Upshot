@@ -120,6 +120,12 @@ export interface CameraRig {
   update(frame: FrameInfo): void;
   /** 0..1 kick (skips, tumbles, launch). Ignored with reduce motion. */
   shake(amount: number): void;
+  /** A knock that springs back: sideways and up (screens per second), closer (-) or wider (+), and a tilt. Ignored with reduce motion. */
+  kick(k: { x: number; y: number; zoom: number; roll: number }): void;
+  /** Moves in on the rocket for so many seconds (a crash). */
+  closeUp(seconds: number): void;
+  /** 0..1: how far the catapult is wound up; the camera creeps closer. */
+  setTension(t: number): void;
   /** UI covering part of the screen: keep the subject centred in what is left. */
   setInsets(insets: Insets): void;
   /** Touch controls cover this many pixels at the bottom during a flight (0 = none): the rocket is kept above them. */

@@ -35,7 +35,7 @@ export function freshSave(): SaveData {
     docked: false,
     achievements: [],
     hints: [],
-    settings: { music: 0.6, sfx: 0.8, quality: 'auto', reduceMotion: false, saver: false, language: 'auto' },
+    settings: { music: 0.6, sfx: 0.8, quality: 'auto', reduceMotion: false, vibrate: true, saver: false, language: 'auto' },
     stats: { flights: 0, totalDistance: 0, totalCoins: 0, perfectStreak: 0 },
     parts: [],
     fitted: [],
@@ -138,6 +138,8 @@ export function cleanSave(input: unknown): SaveData {
     sfx: num(rs.sfx, fresh.settings.sfx, 0, 1),
     quality: QUALITY.includes(rs.quality as QualitySetting) ? (rs.quality as QualitySetting) : fresh.settings.quality,
     reduceMotion: bool(rs.reduceMotion, fresh.settings.reduceMotion),
+    // 3.0: older saves have no vibration setting: on.
+    vibrate: bool(rs.vibrate, fresh.settings.vibrate),
     // 2.0.2: older saves have no battery saver: off.
     saver: bool(rs.saver, fresh.settings.saver),
     language: LANGUAGES.includes(rs.language as Settings['language']) ? (rs.language as Settings['language']) : fresh.settings.language,

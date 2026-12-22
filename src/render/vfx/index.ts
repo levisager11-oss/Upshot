@@ -35,8 +35,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   const words = new Words();
   root.add(softB.ink!, trail.mesh, softB.mesh, rings.mesh, flame.mesh, glowB.mesh, words.root);
   /** A sound word above and ahead of the rocket. */
-  const say = (word: Parameters<Words['say']>[0], size: number, up = 7, gap?: number): void => {
-    words.say(word, pose.x + fwd.x * 3 * sc, pose.y + up * sc, size * sc, pose.vx * (reduce ? 1 : 0.82), pose.vy * 0.7, time, gap);
+  const say = (word: Parameters<Words['say']>[0], size: number, up = 7, gap?: number, ground = false): void => {
+    // On the ground the rocket has just lost most of its speed, and does not go any lower.
+    words.say(word, pose.x + (ground ? 15 * sc : fwd.x * 3 * sc), pose.y + up * sc, size * sc, pose.vx * (reduce ? 1 : ground ? 0.55 : 0.82), ground ? 0 : pose.vy * 0.7, time, gap);
   };
   const S = new Spec();
 
@@ -273,9 +274,11 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
     const n = count(18 * Math.min(1.4, s));
     for (let i = 0; i < n; i++) {
       S.reset().color(cA, cB);
-      S.x = x + rnd(-2, 3) * gs; S.y = gy + rnd(0.3, 1.5); S.z = rnd(-3, 3);
-      S.vx = pose.vx * rnd(0.15, 0.45) + rnd(-4, 4); S.vy = rnd(3, 13) * s; S.vz = rnd(-6, 6);
-      S.size0 = rnd(2, 3) * gs; S.size1 = rnd(5.5, 8) * gs * Math.min(1.3, s);
+      // Most of it behind the rocket, so that the rocket stays in sight; a few small puffs low in front.
+      const front = i % 5 === 4;
+      S.x = x + rnd(-2, 3) * gs; S.y = gy + rnd(0.3, 1.5); S.z = front ? 3 : rnd(-7, -2);
+      S.vx = pose.vx * rnd(0.15, 0.45) + rnd(-4, 4); S.vy = front ? rnd(0, 2) : rnd(3, 13) * s; S.vz = front ? 2 : rnd(-8, 0);
+      S.size0 = (front ? 1.2 : rnd(2, 3)) * gs; S.size1 = (front ? 2.4 : rnd(5.5, 8)) * gs * Math.min(1.3, s);
       S.life = rnd(0.8, 1.3); S.drag = 1.8; S.grav = 1.5; S.alpha = 0.92; S.fadeIn = 0.06; S.fadeOut = 1.3;
       S.shape = SHAPE.puff; S.rot = rnd(0, 6);
       put(softB);
@@ -309,9 +312,9 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       for (let i = 0; i < n; i++) {
         const d = randDir(0.5);
         S.reset().color(cA, cB.copy(cA).lerp(C.white, 0.4));
-        S.x = x + d.x * 3 * gs; S.y = gy + 2 * gs + Math.abs(d.y) * 3 * gs; S.z = d.z * 3;
-        S.vx = d.x * 10 + pose.vx * 0.2; S.vy = Math.abs(d.y) * 9 + 2; S.vz = d.z * 8;
-        S.size0 = 3 * gs; S.size1 = rnd(7, 10) * gs; S.life = rnd(1.1, 1.6); S.drag = 2; S.alpha = 0.9; S.fadeOut = 1.6;
+        S.x = x + d.x * 3 * gs; S.y = gy + 2 * gs + Math.abs(d.y) * 3 * gs; S.z = -4 - Math.abs(d.z) * 3; // Behind the rocket: the crash itself stays in sight.
+        S.vx = d.x * 10 + pose.vx * 0.2; S.vy = Math.abs(d.y) * 9 + 2; S.vz = -Math.abs(d.z) * 8;
+        S.size0 = 2.6 * gs; S.size1 = rnd(5, 7.5) * gs; S.life = rnd(1.1, 1.6); S.drag = 2; S.alpha = 0.9; S.fadeOut = 1.6;
         S.shape = SHAPE.puff;
         put(softB);
       }
@@ -382,7 +385,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
 
   bus.on('tumble', (e) => {
     tumble(e.x, e.y, e.speed, e.surface === 'water');
-    say(e.surface === 'water' ? 'splash' : 'crash', 23, 10, 0.4);
+    say(e.surface === 'water' ? 'splash' : 'crash', 21, 9, 0.4, true);
   });
 
   bus.on('boost', (e) => {
@@ -555,7 +558,7 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
   });
 
   bus.on('chute', (e) => {
-    say('chute', 17, 11, 0.4);
+    words.say('chute', pose.x + 13 * sc, pose.y + 9 * sc, 17 * sc, pose.vx * (reduce ? 1 : 0.9), pose.vy * 0.7, time, 0.4); // Beside the canopy, not on it.
     const n = count(14);
     for (let i = 0; i < n; i++) {
       const d = randDir(0.6);
@@ -701,13 +704,13 @@ export function createVfx(core: RenderCore, bus: Bus): VfxSystem {
       slideAcc -= 1;
       const back = rnd(0, 1) * dt;
       S.reset().color(cA, cB);
-      S.x = p.x - p.vx * back - rnd(0, 3) * sc; S.y = gy + 0.4; S.z = rnd(-2, 2);
+      S.x = p.x - p.vx * back - rnd(0, 3) * sc; S.y = gy + 0.4; S.z = water ? rnd(-2, 2) : rnd(-4, -1.5);
       if (water) {
         S.vx = p.vx * rnd(0.1, 0.4); S.vy = rnd(5, 14) * s; S.vz = rnd(-5, 5);
         S.size0 = rnd(0.6, 1.1) * sc; S.size1 = 0.4 * sc; S.life = rnd(0.5, 0.8); S.grav = -35;
         S.shape = SHAPE.drop; S.flags = FLAG.sink; S.stretch = 0.03; S.maxStretch = 2 * sc;
       } else {
-        S.vx = p.vx * rnd(0.05, 0.3); S.vy = rnd(2, 7) * s; S.vz = rnd(-3, 3);
+        S.vx = p.vx * rnd(0.05, 0.3); S.vy = rnd(2, 7) * s; S.vz = rnd(-5, 0);
         S.size0 = 1.2 * sc; S.size1 = rnd(3, 5) * sc * s; S.life = rnd(0.6, 1); S.drag = 2; S.alpha = 0.75; S.fadeOut = 1.3;
         S.shape = SHAPE.puff; S.rot = rnd(0, 6);
       }

@@ -116,7 +116,9 @@ function start(): void {
     pace.saver = quality.saver;
     pace.touch = !!coarse?.matches;
     if (!pacer.due(now, record ? 0 : still ? PAUSED_FPS : frameCap(pace))) return;
-    const dt = Math.min(0.1, (now - last) / 1000) * slow;
+    const real = Math.min(0.1, (now - last) / 1000) * slow;
+    // A crash runs in slow motion for a moment (render/feel.ts).
+    const dt = game.paused ? real : real * view.pace(real);
     last = now;
     acc += dt;
     let steps = 0;
@@ -134,7 +136,7 @@ function start(): void {
     audioFrame.flight = inFlight ? s : null;
     audioFrame.region = world.regionAt(inFlight && s ? s.x : 0);
     audio.update(audioFrame);
-    ui.update(dt);
+    ui.update(real);
     // Paused, the picture behind the pause menu stands still: nothing to draw.
     if (still) return;
     view.camera.setControls(input.touchInsets().bottom);

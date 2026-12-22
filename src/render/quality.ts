@@ -10,7 +10,8 @@
  *     solid 58+ fps tries one level up for 1.5 s more and keeps it only if it holds 45 fps. Then the
  *     level is settled.
  *  3. Watch: after settling, a level whose frame rate stays under ~45 fps for 4 s of play steps
- *     down, and a level that was left for being slow is never chosen again, so the level can only
+ *     down (on Low the picture gets a little coarser instead), and a level that was left for being
+ *     slow is never chosen again, so the level can only
  *     go down from here: it never flip-flops.
  * A fixed setting stays fixed. onChange fires on every change of level.
  *
@@ -26,6 +27,9 @@ export const QUALITY_LEVELS: Record<QualityLevel, QualityParams> = {
   medium: { level: 'medium', pixelRatio: 1.5, bloom: true, shadows: false, particles: 0.7, drawDistance: 1400, density: 0.8 },
   high: { level: 'high', pixelRatio: 2, bloom: true, shadows: true, particles: 1, drawDistance: 2000, density: 1 },
 };
+
+/** The lowest level on a device that is still too slow for it: the picture itself a little coarser (the display and the menus stay sharp). */
+const LEAN: QualityParams = { ...QUALITY_LEVELS.low, pixelRatio: 0.8 };
 
 const ORDER: readonly QualityLevel[] = ['low', 'medium', 'high'];
 
@@ -156,7 +160,12 @@ export function createQuality(initial: QualitySetting, saver = false): Quality &
       const fps = frames / sum;
       lastFps = fps;
       resetWindow();
-      if (fps < SLOW_FPS && index() > 0) stepDown(1);
+      if (fps >= SLOW_FPS) return;
+      if (index() > 0) stepDown(1);
+      else if (params !== LEAN) {
+        params = LEAN;
+        listeners.forEach((f) => f(params));
+      }
     },
     onChange(fn) {
       listeners.add(fn);

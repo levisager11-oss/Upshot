@@ -77,9 +77,9 @@ if (kind === 'rocket') {
   const view = createPickupView(core);
   stage.add(view.root);
   const mk = (id: number, k: LivePickup['kind'], x: number, y: number, value = 1, r = 0): LivePickup => ({ id, kind: k, x: baseX + x, y, value, taken: false, group: k === 'ring' ? 1 : -1, order: 0, radius: r });
-  const list = [mk(1, 'coin', -14, 0), mk(2, 'coin', -8, 0), mk(3, 'coin', -2, 0, 5), mk(4, 'fuel', 6, 0), mk(5, 'ring', 22, 0, 0, 9)];
+  const list = [mk(1, 'coin', -14, 0), mk(2, 'coin', -8, 0), mk(3, 'coin', -2, 0, 5), mk(4, 'fuel', 6, 0), mk(5, 'ring', num('ring', 22), 0, 0, 9)];
   stage.position.x = -baseX;
-  radius = 26;
+  radius = num('radius', 26);
   update = (_dt, time) => view.sync(list, frame(time, 0));
 } else if (kind === 'scenery') {
   const provider = SCENERY[(which ?? region) as RegionId];

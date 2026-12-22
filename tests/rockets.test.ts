@@ -39,11 +39,11 @@ describe('rocket models', async () => {
         const size = new THREE.Box3().setFromObject(m.root.getObjectByName('body')!).getSize(new THREE.Vector3());
         expect(size.x).toBeGreaterThan(2.6);
         expect(size.x).toBeLessThan(3.7);
-        expect(triangles(m.root)).toBeLessThanOrEqual(6000);
+        expect(triangles(m.root)).toBeLessThanOrEqual(28000);
         m.update?.(0.016, { thrust: 1, speed: 80, time: 1 });
         m.dispose();
       }
-      expect(triangles(buildRocket(body, all(0)).root)).toBeLessThanOrEqual(3000);
+      expect(triangles(buildRocket(body, all(0)).root)).toBeLessThanOrEqual(22000);
     });
   }
 

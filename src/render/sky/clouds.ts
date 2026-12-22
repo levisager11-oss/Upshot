@@ -236,6 +236,7 @@ export function createCloudLayer(spec: CloudLayerSpec, seed: number): CloudLayer
   const mesh = new THREE.InstancedMesh(spec.geometry, material, spec.count);
   mesh.name = `clouds-${spec.name}`;
   mesh.frustumCulled = false;
+  mesh.renderOrder = transparent ? 0 : 3;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
   const rng = createRng(seed);

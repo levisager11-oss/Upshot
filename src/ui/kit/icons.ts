@@ -3,8 +3,8 @@ const svg = (body: string, fill = false): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"'}>${body}</svg>`;
 
 export const icons = {
-  coin: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc533"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#e08a12" stroke-width="2"/><path d="M12 8.4v7.2" stroke="#e08a12" stroke-width="2.2" stroke-linecap="round"/></svg>`,
-  fuel: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="14" height="15" rx="3" fill="#ff5a4a"/><rect x="8" y="2.5" width="6" height="4.5" rx="1.2" fill="#b9372a"/><rect x="5" y="11" width="14" height="4" fill="#fff3dd"/></svg>`,
+  coin: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4" fill="#ffc533" stroke="#0a0e2e" stroke-width="2.2"/><path d="M4.9 9.7A7.5 7.5 0 0 1 12 4.5" fill="none" stroke="#fff6c4" stroke-width="1.7" stroke-linecap="round"/><polygon points="12.0,6.2 13.9,9.8 18.0,10.6 15.1,13.5 15.7,17.6 12.0,15.8 8.3,17.6 8.9,13.5 6.0,10.6 10.1,9.8" fill="#fff0a0" stroke="#c96f08" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  fuel: `<svg viewBox="0 0 24 24" aria-hidden="true" stroke="#0a0e2e" stroke-width="2" stroke-linejoin="round"><path d="M7 6V3.4h6V6" fill="none" stroke-width="2.4"/><path d="M15.4 5l2-2.4 3 2.5-2 2.4z" fill="#ffc533"/><path d="M4.5 6h10.3L19.5 10.6V20a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="#f2452f"/><path d="M11 9.6c2 2.7 3.3 4.3 3.3 6.1a3.3 3.3 0 0 1-6.6 0c0-1.8 1.3-3.4 3.3-6.1z" fill="#fff3dd" stroke-width="1.5"/></svg>`,
   play: svg('<path d="M7 4.5v15l13-7.5z"/>', true),
   pause: svg('<path d="M7 5v14M17 5v14"/>'),
   shop: svg('<path d="M4 9h16l-1.4 10.2a1 1 0 0 1-1 .8H6.4a1 1 0 0 1-1-.8zM8.5 9V7a3.5 3.5 0 0 1 7 0v2"/>'),

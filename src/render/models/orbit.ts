@@ -333,8 +333,9 @@ export function createSpaceView(core: RenderCore): SpaceView {
     surf(paint(place(ball(0.18, 10, 7), { scale: [1, 1, 0.5], at: [0, -0.03, 0.37] }), 0x9df2ff), 'lamp'),
     paint(place(ball(0.08, 7, 5), { scale: [1, 1, 0.5], at: [0.03, -0.03, 0.46] }), 0x2a2f5a),
     ...[1, -1].flatMap((s) => [
-      lit(place(roundedBox(1.3, 0.6, 0.06, 0.02, 1), { at: [s * 1.1, 0, 0], rot: [0.35, 0, 0] }), 0xfffaf2, 'plain'),
-      ...[0, 1, 2].map((i) => lit(place(roundedBox(0.36, 0.5, 0.05, 0.01, 1), { at: [s * (0.7 + i * 0.4), 0, 0.03], rot: [0.35, 0, 0] }), i % 2 ? 0x2f6fd0 : 0x3f8cf0)),
+      lit(place(roundedBox(1.3, 0.6, 0.06, 0.02, 1), { at: [s * 1.1, 0, 0], rot: [0.35, 0, 0] }), 0xffc533, 'plain'),
+      // Cells on both faces: the satellite turns.
+      ...[0, 1, 2].flatMap((i) => [-1, 1].map((j) => lit(place(roundedBox(0.36, 0.24, 0.16, 0.01, 1), { at: [s * (0.7 + i * 0.4), j * 0.13, j * 0.048], rot: [0.35, 0, 0] }), (i + (j > 0 ? 1 : 0)) % 2 ? 0x2f6fd0 : 0x4a9cf8, 'plain'))),
       lit(place(tube(0.05, 0.05, 0.35, 6), { at: [s * 0.45, 0, 0] }), ACCENT.metal),
     ]),
     lit(place(lathe([[0, 0], [0.1, 0.22], [0.2, 0.34], [0.24, 0.38]], 14), { rot: [0, 0, Math.PI / 2], at: [0, 0.38, 0] }), 0xfffaf2),
@@ -439,7 +440,7 @@ export function buildCanopy(): THREE.Object3D {
 function asteroid(k: number): THREE.BufferGeometry {
   const base = [0xa88cc8, 0xd09a78, 0x86a0dc][k]!;
   const gem = [0x6ff0e0, 0xffd23c, 0xff8fd0][k]!;
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 5);
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 9);
   g.deleteAttribute('uv');
   g.deleteAttribute('normal');
   g = mergeVertices(g, 1e-4);
@@ -447,14 +448,14 @@ function asteroid(k: number): THREE.BufferGeometry {
     const a = i * 2.399 + k * 1.7;
     const y = 1 - ((i + 0.5) / 7) * 2;
     const r = Math.sqrt(1 - y * y);
-    return { n: new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), size: 0.24 + ((i * 37 + k * 11) % 10) * 0.024 };
+    return { n: new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), size: 0.26 + ((i * 37 + k * 11) % 10) * 0.03 };
   });
   const pos = g.getAttribute('position');
   const p = new THREE.Vector3();
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const dark = new THREE.Color(base).lerp(new THREE.Color(0x3a2f78), 0.42);
-  const light = new THREE.Color(base).lerp(new THREE.Color(0xffffff), 0.35);
+  const dark = new THREE.Color(base).lerp(new THREE.Color(0x3a2f78), 0.55);
+  const light = new THREE.Color(base).lerp(new THREE.Color(0xffffff), 0.5);
   for (let i = 0; i < pos.count; i++) {
     p.fromBufferAttribute(pos, i).normalize();
     let r = 1 + Math.sin(p.x * 2.6 + k * 2) * 0.1 + Math.sin(p.y * 3.4 + k) * 0.09 + Math.sin(p.z * 3 + p.x * 2 + k * 3) * 0.09 + Math.sin(p.x * 7 + p.y * 6 + p.z * 8) * 0.025;
@@ -462,12 +463,12 @@ function asteroid(k: number): THREE.BufferGeometry {
     for (const cr of craters) {
       const d = Math.acos(Math.min(1, p.dot(cr.n))) / cr.size;
       if (d < 1) {
-        r -= 0.15 * cr.size * 2.4 * (1 - d * d * d);
-        c.lerp(dark, Math.min(1, (1 - d) * 3) * 0.85);
+        r -= 0.19 * cr.size * 2.4 * (1 - d * d * d * d);
+        c.lerp(dark, Math.min(1, (1 - d) * 6));
       } else if (d < 1.45) {
         const w = 1 - (d - 1) / 0.45;
         r += 0.075 * cr.size * 2.4 * w * w;
-        c.lerp(light, w * 0.7);
+        c.lerp(light, Math.min(1, w * 1.6) * 0.85);
       }
     }
     p.multiplyScalar(r);

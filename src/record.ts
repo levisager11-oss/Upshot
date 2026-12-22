@@ -18,11 +18,11 @@ interface Scene extends SceneInfo {
 interface Moment { t: number; kind: string; text: string }
 
 const SCENES: Scene[] = [
-  { id: 0, name: 'catapult', from: null, ceiling: 240, about: 'A home-made rocket is flung off a farmyard catapult, fires its engine and climbs over the morning meadows, grabbing coins and fuel.' },
-  { id: 1, name: 'sea', from: { x: 1500, y: 140 }, ceiling: 150, about: 'The rocket flies low over the open sea at midday, skips off the water like a stone and chains through boost rings.' },
-  { id: 2, name: 'desert', from: { x: 3300, y: 220 }, ceiling: 260, about: 'Golden afternoon over the desert canyons: the rocket boosts past mesas, collecting coins and rings.' },
-  { id: 3, name: 'mountains', from: { x: 5200, y: 260 }, ceiling: 360, about: 'Pink sunset over snowy mountain peaks: the rocket climbs into thin air and glides down past the summits.' },
-  { id: 4, name: 'city', from: { x: 7200, y: 240 }, ceiling: 280, about: 'A city at night: the rocket races over glowing skyscrapers toward the spaceport, the sky full of stars.' },
+  { id: 0, name: 'catapult', from: null, ceiling: 240, about: 'A home-made rocket is flung off a farmyard catapult in front of the whole village, fires its engine and climbs over the morning meadows, grabbing coins and fuel.' },
+  { id: 1, name: 'sea', from: { x: 1500, y: 140 }, ceiling: 150, about: 'The rocket flies low over the turquoise sea at midday, skips off the water like a stone and chains through boost rings.' },
+  { id: 2, name: 'desert', from: { x: 3300, y: 220 }, ceiling: 260, about: 'A blue sky over the red desert canyons: the rocket boosts past mesas and camel caravans, collecting coins and rings.' },
+  { id: 3, name: 'mountains', from: { x: 5200, y: 260 }, ceiling: 360, about: 'A clear afternoon over snowy peaks: the rocket climbs into thin air and glides down past ski slopes and a frozen pond.' },
+  { id: 4, name: 'city', from: { x: 7200, y: 240 }, ceiling: 280, about: 'A city in the blue hour: the rocket races past thousands of lit windows, a Ferris wheel and fireworks over a red bridge toward the spaceport.' },
 ];
 
 /** A small seeded random number generator, so a seed always gives the same video. */

@@ -5,7 +5,7 @@
  */
 import './menu.css';
 import { REGION_ORDER, TRACKS } from '../../core/constants';
-import { AREA_NAMES, GAME_TITLE, REGION_NAMES } from '../../strings/common';
+import { AREA_NAMES, GAME_TITLE, REGION_NAMES, REGION_SHORT } from '../../strings/common';
 import { int } from '../../strings/lang';
 import { MENU, SHOP } from '../../strings/meta';
 import type { Screen, UiDeps } from '../contracts';
@@ -43,10 +43,10 @@ export function createMenu(deps: UiDeps): Screen {
   missionBtn.addEventListener('click', () => { bus.emit('ui:click', { kind: 'tap' }); bus.emit('ui:open', { panel: 'missions' }); });
 
   // ── The route: one panel for every place, grey until the player has been there.
-  const panel = (pic: string, name: string, i: number): HTMLElement =>
+  const panel = (pic: string, name: string, i: number, short = name): HTMLElement =>
     h('span', { class: 'mn-panel', style: `--i:${i}`, role: 'listitem', 'aria-label': name, title: name },
-      picture(pic, 'mn-panel-pic'), h('span', { class: 'mn-panel-q u-display' }, '?'), h('span', { class: 'mn-panel-name' }, name));
-  const panels = [...REGION_ORDER.map((id, i) => panel(placePic(id), REGION_NAMES[id], i)), panel(placePic('orbit'), AREA_NAMES.orbit, 6)];
+      picture(pic, 'mn-panel-pic'), h('span', { class: 'mn-panel-q u-display' }, '?'), h('span', { class: 'mn-panel-name' }, short));
+  const panels = [...REGION_ORDER.map((id, i) => panel(placePic(id), REGION_NAMES[id], i, REGION_SHORT[id])), panel(placePic('orbit'), AREA_NAMES.orbit, 6)];
   const me = picture('', 'mn-strip-me');
   const routeNote = h('p', { class: 'mn-note u-caption' });
   const strip = h('div', { class: 'mn-strip', 'data-ui': '' }, routeNote, h('div', { class: 'mn-panels u-paper', role: 'list', 'aria-label': MENU.route }, ...panels));

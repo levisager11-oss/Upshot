@@ -72,27 +72,47 @@ vec4 planet( vec3 d, vec3 sun ) {
 
   float big = soft3( p, 0.36 );
   float fine = soft3( p, 1.55 );
-  float h = big * 0.76 + fine * 0.24;
-  vec3 sea = mix( vec3( 0.02, 0.22, 0.62 ), vec3( 0.05, 0.56, 0.86 ), smoothstep( 0.36, 0.5, h ) );
-  float land = smoothstep( 0.505, 0.512, h );
-  vec3 soil = mix( vec3( 0.18, 0.62, 0.2 ), vec3( 0.98, 0.72, 0.28 ), smoothstep( 0.5, 0.58, soft3( p + 3.1, 0.5 ) ) );
-  soil = mix( soil, vec3( 0.42, 0.3, 0.36 ), smoothstep( 0.62, 0.66, h ) );
-  soil = mix( soil, vec3( 1.0 ), smoothstep( 0.68, 0.7, h ) );
-  vec3 c = mix( sea, soil, land );
-  // A pale beach and shallows round every coast.
-  c = mix( c, vec3( 0.5, 0.95, 0.95 ), smoothstep( 0.485, 0.5, h ) * ( 1.0 - land ) * 0.8 );
-  c = mix( c, vec3( 0.98, 1.0, 1.0 ), smoothstep( 0.8, 0.84, abs( p.z ) + fine * 0.12 ) );
-  // Clouds: curls that follow a slow swirl, with a shadow under them.
+  float grain = soft3( p + 0.7, 4.7 );
+  #ifdef LITE
+    float speck = grain;
+  #else
+    float speck = soft3( p - 1.9, 12.0 );
+  #endif
+  // Height: broad shapes with bays, headlands and islands cut into them.
+  float h = big * 0.64 + fine * 0.22 + grain * 0.1 + speck * 0.04;
+  float w = fwidth( h ) + 1e-5;
+  const float SHORE = 0.505;
+  // The sea in flat steps like a printed map: deep, middle, shallows, and foam on the beach.
+  vec3 sea = mix( vec3( 0.015, 0.2, 0.6 ), vec3( 0.03, 0.36, 0.78 ), smoothstep( 0.44 - w, 0.44 + w, h + ( grain - 0.5 ) * 0.05 ) );
+  sea = mix( sea, vec3( 0.08, 0.62, 0.88 ), smoothstep( 0.476 - w, 0.476 + w, h ) );
+  sea = mix( sea, vec3( 0.5, 0.94, 0.93 ), smoothstep( 0.496 - w, 0.496 + w, h ) );
+  // Land: meadows and woods, golden deserts, brown mountains with small snow caps.
+  float dry = smoothstep( 0.53, 0.56, soft3( p + 3.1, 0.5 ) + ( grain - 0.5 ) * 0.16 );
+  float wood = smoothstep( 0.52, 0.56, fine * 0.45 + grain * 0.55 );
+  vec3 soil = mix( mix( vec3( 0.36, 0.76, 0.24 ), vec3( 0.12, 0.5, 0.24 ), wood ), mix( vec3( 1.0, 0.78, 0.36 ), vec3( 0.9, 0.54, 0.24 ), wood ), dry );
+  float peak = h + ( speck - 0.5 ) * 0.1 + ( grain - 0.5 ) * 0.08;
+  soil = mix( soil, mix( vec3( 0.5, 0.35, 0.4 ), vec3( 0.36, 0.25, 0.36 ), smoothstep( 0.5, 0.53, speck ) ), smoothstep( 0.64, 0.652, peak ) );
+  soil = mix( soil, vec3( 0.97, 0.98, 1.0 ), smoothstep( 0.72, 0.728, peak ) );
+  soil = mix( vec3( 1.0, 0.92, 0.66 ), soil, smoothstep( SHORE + 0.004, SHORE + 0.009, h ) );
+  vec3 c = mix( sea, soil, smoothstep( SHORE - w, SHORE + w, h ) );
+  c *= 1.0 - 0.55 * ( 1.0 - smoothstep( 0.6, 1.6, abs( h - SHORE ) / w ) );
+  // Ice round the pole: a sheet with blue cracks that breaks into floes at its edge.
+  float cold = abs( p.z ) + ( fine - 0.5 ) * 0.3;
+  float floe = smoothstep( 0.02, 0.0, abs( grain - 0.5 ) - 0.012 - 0.1 * smoothstep( 0.93, 0.8, cold ) );
+  c = mix( c, mix( vec3( 0.95, 0.99, 1.0 ), mix( c, vec3( 0.4, 0.78, 0.95 ), 0.6 ), floe ), smoothstep( 0.82, 0.83, cold ) );
+  // Clouds: curls that follow a slow swirl, white on top and violet below, with a shadow on the ground.
   vec3 wv = vec3( soft3( pc + 1.7, 0.55 ), soft3( pc - 2.3, 0.55 ), soft3( pc + 5.1, 0.55 ) ) - 0.5;
-  float cl = soft3( pc + wv * 0.9, 0.95 );
-  float cs = soft3( pc + wv * 0.9 + sun * 0.02, 0.95 );
-  c *= 1.0 - 0.42 * smoothstep( 0.55, 0.6, cs );
-  c = mix( c, vec3( 1.0 ), smoothstep( 0.56, 0.6, cl ) * 0.94 );
+  vec3 cq = pc + wv * 0.32;
+  float fields = ( soft3( pc + 0.9, 0.7 ) - 0.5 ) * 0.42;
+  float cl = soft3( cq, 2.3 ) * 0.6 + soft3( cq, 7.4 ) * 0.4 + fields;
+  float cs = soft3( cq + sun * 0.02, 2.3 ) * 0.6 + soft3( cq + sun * 0.02, 7.4 ) * 0.4 + fields;
+  c *= 1.0 - 0.45 * smoothstep( 0.585, 0.6, cs );
+  c = mix( c, mix( vec3( 0.72, 0.77, 0.97 ), vec3( 1.0 ), smoothstep( 0.615, 0.63, cl ) ), smoothstep( 0.588, 0.598, cl ) );
   // Day and night in two soft steps.
   float day = dot( n, sun );
   float lit = smoothstep( -0.12, 0.02, day ) * 0.55 + smoothstep( 0.16, 0.34, day ) * 0.45;
   vec3 night = c * vec3( 0.05, 0.07, 0.2 );
-  float town = smoothstep( 0.62, 0.7, soft3( p, 7.0 ) ) * smoothstep( 0.5, 0.62, soft3( p, 1.1 ) ) * land * ( 1.0 - smoothstep( 0.54, 0.58, cl ) );
+  float town = smoothstep( 0.62, 0.7, soft3( p, 7.0 ) ) * smoothstep( 0.5, 0.62, soft3( p, 1.1 ) ) * smoothstep( SHORE, SHORE + 0.02, h ) * ( 1.0 - smoothstep( 0.57, 0.59, cl ) );
   night += vec3( 1.0, 0.68, 0.28 ) * town * 1.3;
   c = mix( night, c * vec3( 1.06, 1.04, 1.0 ), lit );
   // The skin of air over the edge, blue where the sun reaches it, rose at the line of dusk.
@@ -131,7 +151,11 @@ void main() {
   if ( e > 0.02 && uSpaceAmount < 0.98 ) {
     vec2 p = dir.xz / ( dir.y + 0.12 );
     float w1 = soft( p * vec2( 0.045, 0.21 ) + vec2( uTime * 0.0006, 0.0 ) );
-    float w2 = soft( p * vec2( 0.12, 0.5 ) + 0.4 );
+    #ifdef LITE
+      float w2 = w1;
+    #else
+      float w2 = soft( p * vec2( 0.12, 0.5 ) + 0.4 );
+    #endif
     float wisp = smoothstep( 0.54, 0.74, w1 * 0.72 + w2 * 0.28 ) * smoothstep( 0.02, 0.2, e );
     col = mix( col, uCloud, wisp * 0.6 * ( 1.0 - uSpaceAmount ) );
   }
@@ -264,6 +288,8 @@ export interface Dome {
   };
   /** Space needs a longer shader (planet, moon, nebulae): only switched on up there. */
   orbit(on: boolean): void;
+  /** The lowest level: fewer look-ups per pixel. */
+  lite(on: boolean): void;
 }
 
 export function createDome(): Dome {
@@ -299,16 +325,21 @@ export function createDome(): Dome {
     defines,
     side: THREE.BackSide,
     depthWrite: false,
-    depthTest: false,
+    // Drawn last of all solid things, at the far end of the depth: only where nothing covers it.
+    depthTest: true,
+    depthFunc: THREE.LessEqualDepth,
     fog: false,
     toneMapped: false,
   });
   const day = make({});
+  const dayLite = make({ LITE: 1 });
+  let isLite = false;
+  let isOrbit = false;
   const space = make({ ORBIT: 1 });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), day);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), day);
   mesh.name = 'sky-dome';
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1000;
+  mesh.renderOrder = 100;
   mesh.matrixAutoUpdate = false;
   // The dome sits on the camera, whatever camera draws it (the game's or the gallery's).
   mesh.onBeforeRender = (_r, _s, camera) => {
@@ -320,7 +351,12 @@ export function createDome(): Dome {
     mesh,
     uniforms,
     orbit(on) {
-      mesh.material = on ? space : day;
+      isOrbit = on;
+      mesh.material = on ? space : isLite ? dayLite : day;
+    },
+    lite(on) {
+      isLite = on;
+      if (!isOrbit) mesh.material = on ? dayLite : day;
     },
   };
 }

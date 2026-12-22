@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toon } from './materials';
+import { SURF, type Surf } from './tiles';
 
 export type Hex = number;
 const tmp = new THREE.Color();
@@ -102,6 +103,16 @@ export function paintWhere<T extends THREE.BufferGeometry>(geo: T, color: Hex, w
   return geo;
 }
 
+/**
+ * Says what a part is made of (see tiles.ts): the material paints its brush strokes from this.
+ * `vary` 0..1 shifts the pattern, so that two planks side by side are not twins.
+ */
+export function surf<T extends THREE.BufferGeometry>(geo: T, kind: Surf, vary = 0): T {
+  const a = new Float32Array(geo.getAttribute('position').count).fill(SURF[kind] + Math.min(0.98, Math.max(0, vary)));
+  geo.setAttribute('surf', new THREE.BufferAttribute(a, 1));
+  return geo;
+}
+
 export interface Placement {
   at?: [number, number, number];
   /** Euler angles in radians, applied in XYZ order. */
@@ -126,16 +137,17 @@ export function place<T extends THREE.BufferGeometry>(geo: T, p: Placement): T {
 }
 
 /**
- * Joins parts into one geometry (position, normal, colour). Parts without colour become white.
+ * Joins parts into one geometry (position, normal, colour, surface). Parts without colour become white.
  * The inputs are disposed.
  */
 export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const ready = parts.map((part) => {
     const g = part.index ? part.toNonIndexed() : part;
     if (g !== part) part.dispose();
-    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'color') g.deleteAttribute(name);
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'color' && name !== 'surf') g.deleteAttribute(name);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     if (!g.getAttribute('color')) paint(g, 0xffffff);
+    if (!g.getAttribute('surf')) surf(g, 'plain');
     g.morphAttributes = {};
     return g;
   });

@@ -70,12 +70,11 @@ export class Placer {
   }
 
   /** Puts a proto on the ground at (x, z) if there is room. Returns whether it did. */
-  put(proto: Proto, x: number, z: number, opts: { r: number; h: number; rotY?: number; scale?: number | readonly [number, number, number]; vars?: Vars; shadow?: number; wet?: boolean; sink?: number; minH?: number; maxSlope?: number; force?: boolean; shade?: number; y?: number }): boolean {
+  put(proto: Proto, x: number, z: number, opts: { r: number; h: number; rotY?: number; scale?: number | readonly [number, number, number]; vars?: Vars; wet?: boolean; sink?: number; minH?: number; maxSlope?: number; force?: boolean; shade?: number; y?: number }): boolean {
     if (!opts.force && !this.ok(x, z, opts.r, opts.h, opts)) return false;
     const y = opts.y ?? (opts.wet ? 0 : this.lowest(x, z, opts.r * 0.6)) - (opts.sink ?? 0);
     this.cb.props.add(proto, [x, y, z], opts.rotY ?? 0, opts.scale ?? 1, { vars: opts.vars, shade: opts.shade });
     this.take(x, z, opts.r);
-    if (opts.shadow) this.cb.shadow(x + opts.shadow * 0.25, z - opts.shadow * 0.15, opts.shadow * 1.15, opts.shadow);
     return true;
   }
 

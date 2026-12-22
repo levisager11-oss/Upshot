@@ -4,6 +4,8 @@
  * (one draw call) and still be many colours. See docs/STYLE.md.
  */
 import * as THREE from 'three';
+import { CAST_PARS, castUniforms } from './cast';
+import { paintTiles, TILE_M } from './tiles';
 
 /** Shared by every toon material; the sky sets these from the region's palette each frame. */
 export const styleUniforms = {
@@ -11,21 +13,46 @@ export const styleUniforms = {
   uRimStrength: { value: 0.55 },
   /** Seconds, advanced by the view every frame (stands still while paused). Drives water. */
   uTime: { value: 0 },
+  /** How dark the shadows of the clouds are (none at night and in space). */
+  uCloudShade: { value: 0.7 },
+  /** Where the rocket is: people and animals get excited when it comes by. */
+  uHero: { value: new THREE.Vector3(0, -1000, 0) },
+  /** Direction of the sun or moon in the sky (for glitter on water). */
+  uSunAt: { value: new THREE.Vector3(0.4, 0.4, -0.8) },
 };
 
 let ramp: THREE.DataTexture | null = null;
 
-/** The three soft steps of light: shade, half-light, light. */
+/**
+ * How light falls on everything: a bright side, a warm half-light and a blue-violet shade, with
+ * soft but short steps between them, like gouache. The steps are coloured, so no shadow is grey.
+ */
 export function toonRamp(): THREE.DataTexture {
   if (ramp) return ramp;
-  const steps = [0.52, 0.52, 0.78, 0.78, 0.78, 1, 1, 1];
-  const data = new Uint8Array(steps.length * 4);
-  steps.forEach((v, i) => {
-    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = Math.round(v * 255);
+  const n = 128;
+  const data = new Uint8Array(n * 4);
+  const shade = [0.4, 0.47, 0.76];
+  const half = [0.86, 0.74, 0.74];
+  const step = (a: number, b: number, v: number): number => {
+    const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n;
+    const toHalf = step(0.46, 0.52, x);
+    const toLight = step(0.59, 0.68, x);
+    // The shade side is not quite flat: a little light comes back from the ground.
+    const bounce = 0.07 * step(0.3, 0, x);
+    for (let k = 0; k < 3; k++) {
+      let v = shade[k]! + bounce;
+      v += (half[k]! - v) * toHalf;
+      v += (1 - v) * toLight;
+      data[i * 4 + k] = Math.round(v * 255);
+    }
     data[i * 4 + 3] = 255;
-  });
-  ramp = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
-  ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+  }
+  ramp = new THREE.DataTexture(data, n, 1, THREE.RGBAFormat);
+  ramp.minFilter = ramp.magFilter = THREE.LinearFilter;
   ramp.colorSpace = THREE.NoColorSpace;
   ramp.needsUpdate = true;
   return ramp;
@@ -51,6 +78,10 @@ export interface ToonOptions {
    * (rocket, pickups, catapult) use HERO_SELF so they stay warm at night; scenery leaves it at 0.
    */
   self?: number;
+  /** Animals and people: parts swing round their joints (attributes wigP, wigA, wigT; see life.ts). */
+  life?: boolean;
+  /** The land itself: shadows start right at the foot of what casts them. */
+  land?: boolean;
 }
 
 /** The `self` value for hero objects. */
@@ -58,10 +89,173 @@ export const HERO_SELF = 0.62;
 
 const cache = new Map<string, THREE.MeshToonMaterial>();
 
+/** 1 on the lowest level (one brush pattern per pixel), 2 above (big patches and cloud shadows too). */
+let paintLevel = 2;
+
+/** How much painting the shaders do: set by the renderer when the quality changes. */
+export function setPaintLevel(level: 1 | 2): void {
+  if (level === paintLevel) return;
+  paintLevel = level;
+  for (const m of [...cache.values(), ...(waterMat ? [waterMat] : [])]) {
+    m.defines!.PAINT = level;
+    m.needsUpdate = true;
+  }
+}
+
+/** The shadow of the sun map does not switch the sun off: it turns the light into the ramp's shade colour. */
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
+  /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/,
+  'directLight.color *= mix( vec3( 0.4, 0.47, 0.76 ), vec3( 1.0 ), ( directLight.visible && receiveShadow ) ? $1 : 1.0 );',
+);
+/** Shadows cast by scenery (cast.ts) do the same, on every side that is in the light at all. */
+const LIGHTS_CAST = LIGHTS.replace(
+  'getDirectionalLightInfo( directionalLight, directLight );',
+  `getDirectionalLightInfo( directionalLight, directLight );
+    #if UNROLLED_LOOP_INDEX == 0
+      directLight.color *= mix( vec3( 1.0 ), vec3( 0.42, 0.5, 0.8 ), ( 1.0 - castLit ) * smoothstep( 0.46, 0.66, dot( normal, directLight.direction ) * 0.5 + 0.5 ) );
+    #endif`,
+);
+const GRADIENT = THREE.ShaderChunk.gradientmap_pars_fragment.replace('vec3( texture2D( gradientMap, coord ).r )', 'texture2D( gradientMap, coord ).rgb');
+
+const PAINT_PARS = /* glsl */ `
+uniform sampler2DArray uTiles;
+uniform float uTime;
+uniform float uCloudShade;
+varying vec3 vPaintP;
+varying vec3 vPaintN;
+varying vec3 vCastP;
+flat varying float vSurf;
+${CAST_PARS}
+const float TILE_M[ ${TILE_M.length} ] = float[ ${TILE_M.length} ]( ${TILE_M.map((n) => n.toFixed(2)).join(', ')} );
+float softNoise( vec2 p ) { return texture( uTiles, vec3( p, 0.0 ) ).a; }`;
+
+/** Works out what the surface is made of and paints it over the plain colour. */
+const PAINT_MAIN = /* glsl */ `
+#ifdef HERO
+  float castLit = 1.0;
+#elif defined( LAND )
+  float castLit = castLight( vCastP, 0.15 );
+#else
+  float castLit = castLight( vCastP, 1.7 );
+#endif
+float gloss = 0.0;
+{
+  int code = int( vSurf + 0.01 );
+  float vary = fract( vSurf + 0.01 );
+  vec3 an = abs( vPaintN );
+  bool flatOn = an.y > 0.72 && ( code < 9 || code == 10 || code == 20 || code == 21 );
+  vec2 q = flatOn ? vec2( vPaintP.x, vPaintP.z * 0.55 )
+    : ( code == 9 || code == 13 || code == 19 || code == 22 || code == 8 ) ? vec2( vPaintP.x * 0.86 + vPaintP.z * 0.5, -vPaintP.y )
+    : an.x > an.z ? vec2( vPaintP.z, -vPaintP.y ) : vec2( vPaintP.x, -vPaintP.y );
+  #ifdef HERO
+    q *= 5.0;
+  #endif
+  if ( code == 14 || code == 18 ) q.x *= 1.0;
+  vec4 s = texture( uTiles, vec3( q / TILE_M[ code ] + vary * vec2( 7.31, 3.17 ), float( code ) ) );
+  vec3 c = diffuseColor.rgb;
+  c *= 0.92 + 0.16 * s.a;
+  c = mix( c, c * vec3( 0.42, 0.44, 0.62 ), s.r );
+  c = mix( c, c * 1.12 + vec3( 0.13, 0.12, 0.06 ), s.g );
+  if ( s.b > 0.02 ) {
+    vec3 extra = vec3( 0.95 );
+    if ( code == 1 ) { float f = softNoise( floor( q * 0.13 ) * 0.371 ); extra = f < 0.42 ? vec3( 1.0, 0.98, 0.95 ) : f < 0.56 ? vec3( 1.0, 0.72, 0.08 ) : vec3( 0.98, 0.3, 0.42 ); }
+    else if ( code == 5 ) extra = c * 1.25 + 0.05;
+    else if ( code == 11 ) extra = mix( c, vec3( 0.85, 0.78, 0.7 ), 0.65 );
+    else if ( code == 17 ) extra = vec3( 0.55, 0.6, 0.7 );
+    c = mix( c, extra, s.b );
+  }
+  #if PAINT > 1
+    if ( code > 0 && code < 9 ) {
+      // Big soft patches, so that no field is one flat colour from end to end.
+      float big = softNoise( vPaintP.xz * vec2( 0.0031, 0.0043 ) );
+      c *= mix( vec3( 0.84, 0.88, 0.98 ), vec3( 1.12, 1.08, 0.94 ), big );
+    }
+  #endif
+  if ( code == 16 ) gloss = 1.0;
+  else if ( code == 17 ) gloss = 0.6 * ( 1.0 - s.b );
+  diffuseColor.rgb = c;
+}`;
+
+const PAINT_LIGHT = /* glsl */ `
+{
+  vec3 rimN = normalize( normal );
+  vec3 rimV = normalize( vViewPosition );
+  float rimF = pow( 1.0 - clamp( dot( rimN, rimV ), 0.0, 1.0 ), 2.6 );
+  float rimUp = clamp( inverseTransformDirection( rimN, viewMatrix ).y * 0.6 + 0.55, 0.0, 1.0 );
+  #if PAINT > 1 && ! defined( HERO )
+    // The shadows of the clouds, drifting over the land.
+    float shadeC = smoothstep( 0.53, 0.62, softNoise( vPaintP.xz * vec2( 0.00135, 0.0019 ) + uTime * vec2( 0.0021, 0.0004 ) ) ) * uCloudShade;
+    outgoingLight *= mix( vec3( 1.0 ), vec3( 0.66, 0.72, 0.9 ), shadeC );
+  #endif
+  #if NUM_DIR_LIGHTS > 0
+    if ( gloss > 0.0 ) {
+      // A hard cartoon highlight and the pale band of sky that polished metal shows.
+      vec3 h = normalize( directionalLights[ 0 ].direction + rimV );
+      float sp = smoothstep( 0.965, 0.978, dot( rimN, h ) );
+      float up = inverseTransformDirection( reflect( -rimV, rimN ), viewMatrix ).y;
+      float band = smoothstep( 0.2, 0.3, up ) * ( 1.0 - smoothstep( 0.44, 0.6, up ) );
+      outgoingLight += directionalLights[ 0 ].color * ( sp * 0.24 * gloss );
+      outgoingLight = mix( outgoingLight, outgoingLight * 1.18 + uRimColor * 0.12, band * gloss );
+    }
+  #endif
+  // A cast shadow also takes some of the sky's light: it reads as one clear shape.
+  outgoingLight *= mix( vec3( 0.56, 0.64, 0.92 ), vec3( 1.0 ), mix( 1.0, castLit, smoothstep( 0.46, 0.66, dot( rimN, castSun() ) * 0.5 + 0.5 ) ) );
+  float selfAmount = SELF_AMOUNT;
+  if ( selfAmount > 0.0 ) {
+    float lit = dot( outgoingLight, vec3( 0.3333 ) ) / max( dot( diffuseColor.rgb, vec3( 0.3333 ) ), 0.05 );
+    outgoingLight = mix( outgoingLight, diffuseColor.rgb * clamp( lit, 0.6, 1.2 ), selfAmount );
+  }
+  outgoingLight += uRimColor * ( smoothstep( 0.35, 0.75, rimF ) * rimUp * uRimStrength * RIM_AMOUNT ) * mix( vec3( 1.0 ), diffuseColor.rgb, 0.35 );
+}`;
+
+/** Animals and people: every corner belongs to a part that swings round a joint. */
+const LIFE_PARS = /* glsl */ `
+attribute vec3 wigP;
+attribute vec4 wigA;
+attribute vec2 wigT;
+attribute vec4 aLife;
+uniform float uTime;
+uniform vec3 uHero;
+vec3 swing( vec3 v, vec3 k, float a ) { float c = cos( a ), s = sin( a ); return v * c + cross( k, v ) * s + k * dot( k, v ) * ( 1.0 - c ); }
+float lifeJoy;
+float lifeAngle;`;
+const LIFE_NORMAL = /* glsl */ `
+lifeJoy = ( 1.0 - smoothstep( 40.0, 190.0, distance( vec2( aLife.w, 0.0 ), uHero.xy ) ) ) * aLife.y;
+{
+  float t = uTime * wigT.x + wigT.y + aLife.x * 6.2832;
+  float calm = sin( t );
+  float wild = sin( uTime * 9.0 + wigT.y + aLife.x * 6.2832 );
+  // wigA.w: how far the part is raised (radians) when the rocket comes by.
+  lifeAngle = wigA.w * lifeJoy + length( wigA.xyz ) * mix( calm, wild, lifeJoy ) * ( 1.0 + lifeJoy * 0.6 );
+  if ( dot( wigA.xyz, wigA.xyz ) > 0.0 ) objectNormal = swing( objectNormal, normalize( wigA.xyz ), lifeAngle );
+}`;
+const LIFE_POSITION = /* glsl */ `
+if ( dot( wigA.xyz, wigA.xyz ) > 0.0 ) transformed = wigP + swing( transformed - wigP, normalize( wigA.xyz ), lifeAngle );
+transformed.y += abs( sin( uTime * 6.5 + aLife.x * 6.2832 ) ) * aLife.z * lifeJoy;`;
+
+const CAST_VERTEX = /* glsl */ `
+{
+  vec4 castW = vec4( transformed, 1.0 );
+  #ifdef USE_INSTANCING
+    castW = instanceMatrix * castW;
+  #endif
+  vCastP = ( modelMatrix * castW ).xyz;
+}`;
+
+function addPaint(shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> }): void {
+  shader.uniforms.uTiles = { value: paintTiles() };
+  shader.uniforms.uTime = styleUniforms.uTime;
+  shader.uniforms.uCloudShade = styleUniforms.uCloudShade;
+  shader.uniforms.uRimColor = styleUniforms.uRimColor;
+  shader.uniforms.uRimStrength = styleUniforms.uRimStrength;
+  shader.uniforms.uCast = castUniforms.uCast;
+  shader.uniforms.uCastOn = castUniforms.uCastOn;
+}
+
 /**
- * The house material: soft three-step toon shading, vertex colours, and a rim that glows in the
- * sky's colour on edges that face up and away. Materials are cached by their options, so calling
- * this with the same options always returns the same material.
+ * The house material: painted surfaces (tiles.ts) under a coloured three-step light, and a rim
+ * that glows in the sky's colour on edges that face up and away. Materials are cached by their
+ * options, so calling this with the same options always returns the same material.
  */
 export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
   const key = JSON.stringify(options);
@@ -81,29 +275,34 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
     fog: !options.noFog,
   });
   (mat as THREE.MeshToonMaterial & { flatShading?: boolean }).flatShading = !!options.flat;
+  mat.defines = { ...(mat.defines ?? {}), PAINT: paintLevel };
+  if (self > 0) mat.defines.HERO = 1;
+  if (options.life) mat.defines.LIFE = 1;
+  if (options.land) mat.defines.LAND = 1;
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uRimColor = styleUniforms.uRimColor;
-    shader.uniforms.uRimStrength = styleUniforms.uRimStrength;
+    addPaint(shader);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute float surf;\nvarying vec3 vPaintP;\nvarying vec3 vPaintN;\nvarying vec3 vCastP;\nflat varying float vSurf;${options.life ? LIFE_PARS : ''}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>${options.life ? LIFE_NORMAL : ''}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintP = position;\nvPaintN = normal;\nvSurf = surf;')
+      .replace('#include <project_vertex>', `${options.life ? LIFE_POSITION : ''}\n#include <project_vertex>${CAST_VERTEX}`);
+    if (options.life) shader.uniforms.uHero = styleUniforms.uHero;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;')
-      .replace(
-        '#include <opaque_fragment>',
-        `{
-          vec3 rimN = normalize( normal );
-          vec3 rimV = normalize( vViewPosition );
-          float rimF = pow( 1.0 - clamp( dot( rimN, rimV ), 0.0, 1.0 ), 2.6 );
-          float rimUp = clamp( inverseTransformDirection( rimN, viewMatrix ).y * 0.6 + 0.55, 0.0, 1.0 );
-          float selfAmount = ${self.toFixed(3)};
-          if ( selfAmount > 0.0 ) {
-            float lit = dot( outgoingLight, vec3( 0.3333 ) ) / max( dot( diffuseColor.rgb, vec3( 0.3333 ) ), 0.05 );
-            outgoingLight = mix( outgoingLight, diffuseColor.rgb * clamp( lit, 0.6, 1.12 ), selfAmount );
-          }
-          outgoingLight += uRimColor * ( smoothstep( 0.35, 0.75, rimF ) * rimUp * uRimStrength * ${rim.toFixed(3)} ) * mix( vec3( 1.0 ), diffuseColor.rgb, 0.35 );
-        }
-        #include <opaque_fragment>`,
-      );
+      .replace('#include <common>', `#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;${PAINT_PARS}`)
+      .replace('#include <gradientmap_pars_fragment>', GRADIENT)
+      .replace('#include <lights_toon_pars_fragment>', `#include <lights_toon_pars_fragment>
+vec3 castSun() {
+  #if NUM_DIR_LIGHTS > 0
+    return directionalLights[ 0 ].direction;
+  #else
+    return vec3( 0.0, 1.0, 0.0 );
+  #endif
+}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>${PAINT_MAIN}`)
+      .replace('#include <lights_fragment_begin>', LIGHTS_CAST)
+      .replace('#include <opaque_fragment>', `${PAINT_LIGHT.replace('SELF_AMOUNT', self.toFixed(3)).replace('RIM_AMOUNT', rim.toFixed(3))}\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `upshot-toon-${rim.toFixed(3)}-${self.toFixed(3)}`;
+  mat.customProgramCacheKey = () => `upshot-toon-${rim.toFixed(3)}-${self.toFixed(3)}-${options.life ? 1 : 0}-${options.land ? 1 : 0}`;
   cache.set(key, mat);
   return mat;
 }
@@ -188,29 +387,61 @@ export function blobShadow(opacity = 0.32): THREE.Mesh {
 let waterMat: THREE.MeshToonMaterial | null = null;
 
 /**
- * The one water material (sea, lakes, rivers, canals): house shading with slow moving glints and
- * a gentle swell of light. Colour comes from the vertices: paint the surface with the palette's
- * `water` (and `waterDeep` away from shores, `foam` right at them). Lay the surface flat at y = 0.
+ * The one water material (sea, lakes, rivers, canals): bright cartoon water. Curling foam lines
+ * wander over it, long swells pass through, and it sparkles toward the sun. Colour comes from the
+ * vertices: paint the surface with the palette's `water` (and `waterDeep` away from shores, `foam`
+ * right at them). Lay the surface flat at y = 0.
  */
 export function water(): THREE.MeshToonMaterial {
   if (waterMat) return waterMat;
   const mat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: toonRamp() });
+  mat.defines = { ...(mat.defines ?? {}), PAINT: paintLevel };
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uRimColor = styleUniforms.uRimColor;
-    shader.uniforms.uTime = styleUniforms.uTime;
+    addPaint(shader);
+    shader.uniforms.uSunAt = styleUniforms.uSunAt;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWaterPos;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWaterPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;\nuniform float uTime;\nvarying vec3 vWaterPos;')
+      .replace('#include <common>', `#include <common>\nuniform sampler2DArray uTiles;\nuniform vec3 uRimColor;\nuniform vec3 uSunAt;\nuniform float uTime;\nuniform float uCloudShade;\nvarying vec3 vWaterPos;
+float softNoise( vec2 p ) { return texture( uTiles, vec3( p, 0.0 ) ).a; }
+${CAST_PARS}`)
+      .replace('#include <gradientmap_pars_fragment>', GRADIENT)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat castLit = castLight( vWaterPos, 0.3 );')
+      .replace('#include <lights_fragment_begin>', LIGHTS_CAST)
       .replace(
         '#include <opaque_fragment>',
         `{
-          vec2 wp = vWaterPos.xz;
-          float bands = sin( wp.x * 0.045 + uTime * 0.7 + sin( wp.y * 0.03 + uTime * 0.25 ) * 2.2 ) * sin( wp.y * 0.09 - uTime * 0.5 + wp.x * 0.012 );
-          float glint = smoothstep( 0.86, 0.97, bands );
-          float swell = sin( wp.x * 0.011 - uTime * 0.35 ) * sin( wp.y * 0.017 + uTime * 0.22 ) * 0.5 + 0.5;
-          outgoingLight = outgoingLight * ( 0.93 + swell * 0.12 ) + uRimColor * glint * 0.38;
+          vec2 wp = vWaterPos.xz * vec2( 1.0, 0.62 );
+          float far = clamp( length( vViewPosition ) / 900.0, 0.0, 1.0 );
+          float a = softNoise( wp * 0.0105 + vec2( uTime * 0.006, uTime * 0.004 ) );
+          #if PAINT > 1
+            float b = softNoise( wp * 0.0145 - vec2( uTime * 0.007, -uTime * 0.003 ) + a * 0.14 );
+          #else
+            float b = 1.0 - a;
+          #endif
+          float m = a * 0.55 + b * 0.45;
+          // Curls of foam: the contour lines of a wandering landscape, thin and broken.
+          float w = 0.010 + 0.02 * far;
+          float curl = 1.0 - smoothstep( w, w * 2.0, abs( m - 0.5 ) );
+          curl *= smoothstep( 0.42, 0.6, b );
+          float curl2 = ( 1.0 - smoothstep( w * 0.7, w * 1.5, abs( m - 0.6 ) ) ) * smoothstep( 0.5, 0.68, a );
+          outgoingLight *= mix( vec3( 0.82, 0.88, 0.98 ), vec3( 1.1, 1.08, 1.02 ), smoothstep( 0.36, 0.62, m ) );
+          vec3 foam = mix( outgoingLight, vec3( 1.0 ), 0.62 ) * ( 0.55 + 0.45 * clamp( uRimColor.g, 0.0, 1.0 ) );
+          outgoingLight = mix( outgoingLight, foam, ( curl * 0.8 + curl2 * 0.45 ) * ( 1.0 - far * 0.75 ) );
+          // Glitter on the way to the sun.
+          vec3 toEye = normalize( cameraPosition - vWaterPos );
+          vec3 r = reflect( -toEye, vec3( 0.0, 1.0, 0.0 ) );
+          float path = pow( max( dot( normalize( r.xz + 1e-4 ), normalize( uSunAt.xz + 1e-4 ) ), 0.0 ), 26.0 );
+          vec2 gp = vec2( wp.x * 0.83 + wp.y * 0.31, wp.y * 1.9 - wp.x * 0.17 );
+          float g1 = softNoise( gp * 0.031 + vec2( uTime * 0.013, 0.0 ) );
+          float g2 = softNoise( vec2( wp.x * 0.053 - uTime * 0.017, wp.y * 0.127 + wp.x * 0.011 ) );
+          float gl = smoothstep( 0.44, 0.5, g1 * g2 * 1.25 );
+          outgoingLight += uRimColor * gl * path * 0.6;
+          #if PAINT > 1
+            float shadeC = smoothstep( 0.53, 0.62, softNoise( vWaterPos.xz * vec2( 0.00135, 0.0019 ) + uTime * vec2( 0.0021, 0.0004 ) ) ) * uCloudShade;
+            outgoingLight *= mix( vec3( 1.0 ), vec3( 0.7, 0.78, 0.92 ), shadeC );
+          #endif
         }
         #include <opaque_fragment>`,
       );

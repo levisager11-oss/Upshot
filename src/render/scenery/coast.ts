@@ -75,14 +75,14 @@ function build(spec: ChunkSpec): THREE.Object3D {
       const zs = shore(x, dir, back ? 640 : 320);
       if (Number.isNaN(zs)) continue;
       if (back && x >= hutX && rng.next() < p.keep(x)) {
-        if (p.put(beachHut(), x, zs + dir * rng.range(14, 17), { r: 2.2, h: 4.5, vars: { c: HUTS[huts % HUTS.length]! }, shadow: 1.8 })) {
+        if (p.put(beachHut(), x, zs + dir * rng.range(14, 17), { r: 2.2, h: 4.5, vars: { c: HUTS[huts % HUTS.length]! }})) {
           huts++;
           hutX = x + (huts % 5 === 0 ? rng.range(50, 90) : rng.range(5.5, 7));
         } else hutX = x + 3;
       }
-      if (rng.next() < 0.2 * p.keep(x)) p.put(parasol(), x + rng.range(-2, 2), zs + dir * rng.range(3, 10), { r: 2.1, h: 3.4, vars: { c: rng.pick(['propA', 'mid', 'lamp'] as Paint[]) }, shadow: 1.6, rotY: rng.range(0, 6) });
+      if (rng.next() < 0.2 * p.keep(x)) p.put(parasol(), x + rng.range(-2, 2), zs + dir * rng.range(3, 10), { r: 2.1, h: 3.4, vars: { c: rng.pick(['propA', 'mid', 'lamp'] as Paint[]) }, rotY: rng.range(0, 6) });
       if (rng.next() < 0.08 * p.keep(x)) p.put(tuft(), x, zs + dir * rng.range(22, 40), { r: 1, h: 2, rotY: rng.range(0, 6) });
-      if (rng.next() < 0.05 * p.keep(x)) p.put(palm(rng.int(0, 2)), x, zs + dir * rng.range(24, 40), { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, shadow: 2.6, rotY: rng.range(0, 6) });
+      if (rng.next() < 0.05 * p.keep(x)) p.put(palm(rng.int(0, 2)), x, zs + dir * rng.range(24, 40), { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, rotY: rng.range(0, 6) });
     }
   };
 
@@ -92,12 +92,12 @@ function build(spec: ChunkSpec): THREE.Object3D {
     beach(x0, x1, false);
     const lx = x0 + rng.range(70, 170);
     const lz = shore(lx, -1, 400);
-    if (!Number.isNaN(lz)) p.put(lifeguard(), lx, lz - 10, { r: 3, h: 9, shadow: 2.6 });
-    p.scatter(cb.n(4), [x0, x1], [18, 60], (x, z) => p.put(sandcastle(), x, z, { r: 1.6, h: 2.2, rotY: rng.range(-0.4, 0.4), shadow: 1.4 }));
+    if (!Number.isNaN(lz)) p.put(lifeguard(), lx, lz - 10, { r: 3, h: 9});
+    p.scatter(cb.n(4), [x0, x1], [18, 60], (x, z) => p.put(sandcastle(), x, z, { r: 1.6, h: 2.2, rotY: rng.range(-0.4, 0.4)}));
   } else if (scene === 6) {
     beach(x0, x1, true);
     beach(x0, x1, false);
-    p.scatter(cb.n(8), [x0, x1], [-200, -30], (x, z) => p.put(palm(rng.int(0, 2)), x, z, { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, shadow: 2.6, rotY: rng.range(0, 6) }));
+    p.scatter(cb.n(8), [x0, x1], [-200, -30], (x, z) => p.put(palm(rng.int(0, 2)), x, z, { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, rotY: rng.range(0, 6) }));
   } else if (scene === 1) {
     // The pier: from the beach far behind out toward the corridor, with boats moored.
     const px = x0 + rng.range(60, 160);
@@ -132,10 +132,9 @@ function build(spec: ChunkSpec): THREE.Object3D {
       // The lighthouse on its rocks, with the keeper's cottage.
       const ly = p.y(isle.x, isle.z);
       cb.props.add(lighthouse(), [isle.x, ly - 0.4, isle.z], 0, 1.4);
-      cb.shadow(isle.x + 3, isle.z - 1, 7.5);
       p.take(isle.x, isle.z, 6);
       cb.lamp([isle.x, ly - 0.4 + 23.9 * 1.4, isle.z], colorAt(spec.world, isle.x, 'lamp').getHex(), 22, lampBall());
-      p.put(farmhouse(), isle.x - 16, isle.z + 6, { r: 6, h: 9, scale: 0.7, vars: { wall: 'propB', roof: 'propA' }, shadow: 5, rotY: 0.3 });
+      p.put(farmhouse(), isle.x - 16, isle.z + 6, { r: 6, h: 9, scale: 0.7, vars: { wall: 'propB', roof: 'propA' }, rotY: 0.3 });
     }
     // Rocks round the shore, palms on top.
     const n = Math.round(Math.min(isle.r / 6, 16) * cb.density);
@@ -155,7 +154,7 @@ function build(spec: ChunkSpec): THREE.Object3D {
       const rr = isle.r * Math.sqrt(rng.next()) * 0.6;
       const x = isle.x + Math.cos(a) * rr;
       const z = isle.z + Math.sin(a) * rr * 0.75;
-      if (near) p.put(palm(rng.int(0, 2)), x, z, { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, shadow: 2.6, rotY: rng.range(0, 6), scale: 1.3, minH: 0.8 });
+      if (near) p.put(palm(rng.int(0, 2)), x, z, { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, rotY: rng.range(0, 6), scale: 1.3, minH: 0.8 });
       else p.put(farTree(), x, z, { r: 6, h: 10, vars: { leaf: rng.pick(PALM) }, scale: [1.6, 2.2, 1.6], minH: 0.8 });
     }
   });

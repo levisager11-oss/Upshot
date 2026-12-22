@@ -20,7 +20,7 @@ import { PALETTES, paletteAt, regionBlend, styleUniforms, type RegionPalette } f
 /** The disc's direction: ahead (+x) and behind the play plane (-z), so it shows in the view. */
 const SUN_AZIMUTH = (30 * Math.PI) / 180;
 /** Light for shading comes from the camera's side (front-left, above) so faces stay readable. */
-const LIGHT_FROM = new THREE.Vector3(-0.5, 0, 0.8).normalize();
+const LIGHT_FROM = new THREE.Vector3(-0.72, 0, 0.7).normalize();
 /** The deep colour of space, mixed into the sky's top as the rocket climbs. */
 const SPACE = 0x0a1040;
 /** The violet the aurora's curtains fade into at the top (the base takes the palette's lamp colour). */
@@ -44,7 +44,7 @@ export function createSky(core: RenderCore, world: World): SkyView {
   core.scene.add(dome.mesh, stars.points);
 
   const deck = createCloudLayer(
-    { name: 'deck', count: 34, y: CLOUD_DECK.y, ySpread: 14, z0: -260, z1: -1500, size0: 70, size1: 160, flat: 1, wrap: 3600, fog: 0.85, opacity: 1, wind: 2.5, geometry: puffGeometry(11), lite: puffGeometry(11, 6, 1) },
+    { name: 'deck', count: 34, y: CLOUD_DECK.y, ySpread: 14, z0: -260, z1: -1500, size0: 70, size1: 160, flat: 1, wrap: 3600, fog: 0.85, opacity: 1, wind: 2.5, geometry: puffGeometry(11), lite: puffGeometry(11, 7, 1) },
     101,
   );
   const high = createCloudLayer(
@@ -105,7 +105,11 @@ export function createSky(core: RenderCore, world: World): SkyView {
       // Orbit: the planet below, black space above, a white sun.
       const orbit = frame.space;
       u.uOrbit.value = orbit;
+      dome.orbit(orbit > 0.001);
+      u.uCloud.value.setHex(pal.cloud);
+      u.uRainbow.value = ((blend.a === 'meadows' ? 1 - blend.t : 0) + (blend.b === 'meadows' ? blend.t : 0)) * 0.42 * (1 - space);
       if (orbit > 0) {
+        u.uRoll.value = x * 0.00011;
         core.camera.getWorldDirection(camDir);
         u.uViewAz.value = Math.atan2(camDir.x, -camDir.z);
         u.uSun.value.lerp(tmp.setHex(0xfff8e8), orbit);
@@ -138,6 +142,9 @@ export function createSky(core: RenderCore, world: World): SkyView {
       fog.color.setHex(pal.haze).lerp(tmp.setHex(SPACE_LIGHT.haze), orbit);
       core.renderer.setClearColor(fog.color, 1);
       styleUniforms.uRimColor.value.setHex(pal.rim).lerp(tmp.setHex(SPACE_LIGHT.rim), orbit);
+      styleUniforms.uHero.value.set(x, height, 0);
+      styleUniforms.uSunAt.value.copy(sunDir);
+      styleUniforms.uCloudShade.value = (1 - moon) * 0.75 * (1 - orbit);
       styleUniforms.uRimStrength.value = 0.55 + moon * 0.2 + space * 0.15;
 
       // Clouds: palette colours, a touch of the light on their tops, haze like the scenery.

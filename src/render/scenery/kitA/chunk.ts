@@ -8,23 +8,8 @@ import type { ChunkSpec, FrameInfo } from '../../contracts';
 import { glow, softDotTexture, toon, water } from '../../style';
 import { Batch } from './batch';
 import { makeField, type Field } from './field';
+import { Life } from './life';
 import { buildGround } from './terrain';
-
-let shadowMat: THREE.MeshBasicMaterial | null = null;
-function shadowMaterial(): THREE.MeshBasicMaterial {
-  shadowMat ??= new THREE.MeshBasicMaterial({
-    map: softDotTexture(),
-    color: 0x1a1f55,
-    transparent: true,
-    opacity: 0.34,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-    toneMapped: false,
-  });
-  return shadowMat;
-}
 
 let haloMat: THREE.SpriteMaterial | null = null;
 /** One shared halo material (tinted by the sprite's own colour is not possible, so keep one warm tone). */
@@ -41,10 +26,13 @@ export interface Mover {
   rotY: number;
   scale: number;
   phase: number;
-  /** 'bob' (boats, buoys), 'spin' (windmill sails around z), 'roll' (tumbleweed). */
-  kind: 'bob' | 'spin' | 'roll';
+  /**
+   * 'bob' (boats, buoys), 'spin' (windmill sails around z), 'roll' (tumbleweed), 'drive' (tractors:
+   * there and back along x), 'fly' (birds in a wide circle), 'leap' (dolphins), 'float' (balloons).
+   */
+  kind: 'bob' | 'spin' | 'roll' | 'drive' | 'fly' | 'leap' | 'float';
   speed: number;
-  /** For 'roll': how far it travels before looping. */
+  /** For 'roll' and 'drive': how far it travels before looping; for 'fly': the circle's radius. */
   range?: number;
 }
 
@@ -70,7 +58,8 @@ export class ChunkBuilder {
   readonly props: Batch;
   readonly group = new THREE.Group();
   readonly density: number;
-  private shadows: number[] = [];
+  /** Animals and people of this chunk. */
+  readonly life = new Life();
   private data: ChunkData = { owned: [], sets: [], pulses: [] };
   constructor(readonly spec: ChunkSpec) {
     this.field = makeField(spec.world, spec.x0, spec.x1);
@@ -82,7 +71,7 @@ export class ChunkBuilder {
   ground(): void {
     const g = buildGround(this.field, this.spec.x0, this.spec.x1);
     this.own(g.ground);
-    const mesh = new THREE.Mesh(g.ground, toon({ rim: 0.35 }));
+    const mesh = new THREE.Mesh(g.ground, toon({ rim: 0.35, land: true }));
     mesh.name = 'ground';
     this.group.add(mesh);
     if (g.water) {
@@ -98,19 +87,14 @@ export class ChunkBuilder {
     return g;
   }
 
-  /** A soft round shadow on the ground under something (radius rx along x, rz along z). */
-  shadow(x: number, z: number, rx: number, rz = rx): void {
-    this.shadows.push(x, z, rx, rz);
-  }
-
   /** Count scaled by the quality's density. */
   n(count: number): number {
     return Math.round(count * this.density);
   }
 
-  set(geo: THREE.BufferGeometry, items: Mover[]): void {
+  set(geo: THREE.BufferGeometry, items: Mover[], alive = false): void {
     if (items.length === 0) return;
-    const mesh = new THREE.InstancedMesh(geo, toon(), items.length);
+    const mesh = new THREE.InstancedMesh(geo, alive ? toon({ life: true }) : toon(), items.length);
     mesh.frustumCulled = false;
     const set = { mesh, items };
     placeSet(set, 0);
@@ -138,53 +122,18 @@ export class ChunkBuilder {
       this.own(geo);
       const mesh = new THREE.Mesh(geo, toon());
       mesh.name = 'props';
+      mesh.userData.casts = true;
       this.group.add(mesh);
     }
-    if (this.shadows.length) {
-      const sh = this.own(buildShadows(this.field, this.shadows));
-      const mesh = new THREE.Mesh(sh, shadowMaterial());
-      mesh.renderOrder = 1;
-      mesh.name = 'shadows';
-      this.group.add(mesh);
+    const crowd = this.life.build();
+    if (crowd) {
+      this.own(crowd.geometry);
+      crowd.userData.casts = true;
+      this.group.add(crowd);
     }
     this.group.userData.kitA = this.data;
     return this.group;
   }
-}
-
-function buildShadows(field: Field, s: number[]): THREE.BufferGeometry {
-  const count = s.length / 4;
-  const pos = new Float32Array(count * 18);
-  const uv = new Float32Array(count * 12);
-  const corners = [
-    [-1, -1, 0, 0],
-    [-1, 1, 0, 1],
-    [1, -1, 1, 0],
-    [1, -1, 1, 0],
-    [-1, 1, 0, 1],
-    [1, 1, 1, 1],
-  ] as const;
-  for (let k = 0; k < count; k++) {
-    const x = s[k * 4]!;
-    const z = s[k * 4 + 1]!;
-    const rx = s[k * 4 + 2]!;
-    const rz = s[k * 4 + 3]!;
-    corners.forEach(([cx, cz, u, v], i) => {
-      const px = x + cx * rx;
-      const pz = z + cz * rz;
-      const o = (k * 6 + i) * 3;
-      pos[o] = px;
-      pos[o + 1] = Math.max(field.height(px, pz), 0) + 0.12;
-      pos[o + 2] = pz;
-      uv[(k * 6 + i) * 2] = u;
-      uv[(k * 6 + i) * 2 + 1] = v;
-    });
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.computeBoundingSphere();
-  return g;
 }
 
 function placeSet(set: MoverSet, time: number): void {
@@ -199,6 +148,38 @@ function placeSet(set: MoverSet, time: number): void {
       e4.set(Math.sin(t * 0.8) * 0.06, it.rotY, Math.sin(t * 0.63 + 1) * 0.08, 'YXZ');
     } else if (it.kind === 'spin') {
       e4.set(0, it.rotY, -t, 'YXZ');
+    } else if (it.kind === 'drive') {
+      // There and back, turning round at the ends.
+      const range = it.range ?? 60;
+      const w = (((t * 2) % (range * 2)) + range * 2) % (range * 2);
+      const back = w > range;
+      const d = back ? range * 2 - w : w;
+      const turn = Math.min(1, Math.min(d, range - d) / 5);
+      x += d;
+      y += Math.abs(Math.sin(t * 9)) * 0.06;
+      e4.set(0, (back ? Math.PI : 0) + (1 - turn) * (back === d < range / 2 ? 1 : -1) * 1.2 * (d < range / 2 ? -1 : 1), Math.sin(t * 7) * 0.02, 'YXZ');
+    } else if (it.kind === 'fly') {
+      const r = it.range ?? 30;
+      const a = t * 0.35;
+      x += Math.cos(a) * r;
+      y += Math.sin(t * 0.7) * 3;
+      e4.set(0.35, -a - Math.PI / 2, Math.sin(t * 0.7 + 1.5) * 0.15, 'YXZ');
+      q4.setFromEuler(e4);
+      p4.set(x, y, it.z + Math.sin(a) * r * 0.6);
+      s4.setScalar(it.scale);
+      mesh.setMatrixAt(i, m4.compose(p4, q4, s4));
+      continue;
+    } else if (it.kind === 'leap') {
+      // Out of the water in an arc, then a while out of sight.
+      const cycle = ((t % 5) + 5) % 5;
+      const u = cycle / 1.7;
+      x += Math.min(u, 1) * 9 * it.scale;
+      y += u < 1 ? Math.sin(u * Math.PI) * 4.2 * it.scale - 1.2 * it.scale : -9;
+      e4.set(0, 0, u < 1 ? Math.cos(u * Math.PI) * 1.05 : 0, 'YXZ');
+    } else if (it.kind === 'float') {
+      x += Math.sin(t * 0.21) * 7;
+      y += Math.sin(t * 0.5) * 2.4;
+      e4.set(Math.sin(t * 0.4) * 0.03, it.rotY, Math.sin(t * 0.33) * 0.04, 'YXZ');
     } else {
       const range = it.range ?? 60;
       const d = ((t * 3) % range + range) % range;

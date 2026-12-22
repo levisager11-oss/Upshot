@@ -1,10 +1,11 @@
 /**
- * The glow post-effect (Medium and High). Cheap on purpose:
+ * The finish of the picture (Medium and High): ink lines round everything, like a drawn comic, and
+ * the glow of lights. Cheap on purpose:
  *
  *   scene → full-size HDR target (half float, 4× MSAA)
  *   bright pass + 4-tap downsample → 1/4 size → blur H, blur V
  *   downsample → 1/8 size → blur H, blur V
- *   composite (scene + both glows) → screen, converted to sRGB
+ *   composite (scene + ink lines from the depth picture + both glows) → screen, converted to sRGB
  *
  * Only what is brighter than white glows: the glow() materials (colour × 1.6, not tone mapped),
  * additive halos stacking up, and the sun disc. Lit toon surfaces stay at or under 1, so the flat
@@ -70,12 +71,48 @@ const COMPOSITE = /* glsl */ `
 uniform sampler2D tScene;
 uniform sampler2D tGlowA;
 uniform sampler2D tGlowB;
+uniform highp sampler2D tDepth;
 uniform float uStrength;
+uniform vec2 uPx;
+uniform vec2 uNearFar;
+uniform float uPixAngle;
+uniform float uInk;
+uniform float uInkFar;
 varying vec2 vUv;
+
+// 1 / distance: along any flat surface it changes evenly over the screen, so whatever is left of
+// (one side + other side - 2 x middle) is a real edge or a fold, never a slope.
+float near1( vec2 uv ) { return mix( 1.0 / uNearFar.x, 1.0 / uNearFar.y, texture2D( tDepth, uv ).r ); }
+
 void main() {
-  vec3 c = texture2D( tScene, vUv ).rgb;
+  vec4 s = texture2D( tScene, vUv );
+  vec3 c = s.rgb;
+  if ( uInk > 0.0 ) {
+    float m = near1( vUv );
+    vec2 ex = vec2( uPx.x, 0.0 ), ey = vec2( 0.0, uPx.y );
+    float l = near1( vUv - ex ), r = near1( vUv + ex ), d = near1( vUv - ey ), u = near1( vUv + ey );
+    float edge = max( abs( l + r - 2.0 * m ), abs( d + u - 2.0 * m ) ) / ( m * uPixAngle );
+    float top = max( max( l, r ), max( max( d, u ), m ) );
+    vec2 at = top == m ? vUv : top == l ? vUv - ex : top == r ? vUv + ex : top == d ? vUv - ey : vUv + ey;
+    float z = 1.0 / top;
+    float lo = 1.5 + z * 0.006;
+    float ink = smoothstep( lo, lo * 2.4, edge );
+    #if INK_TAPS > 5
+      vec2 g = uPx * 0.95;
+      float a1 = near1( vUv - g ), a2 = near1( vUv + g ), b1 = near1( vUv + vec2( -g.x, g.y ) ), b2 = near1( vUv + vec2( g.x, -g.y ) );
+      float edge2 = max( abs( a1 + a2 - 2.0 * m ), abs( b1 + b2 - 2.0 * m ) ) / ( m * uPixAngle );
+      ink = ink * 0.62 + smoothstep( lo * 1.3, lo * 3.0, edge2 ) * 0.38;
+    #endif
+    // Coloured ink: the nearer thing's own paint, much darker and a little violet. Far things fade out.
+    ink *= uInk * exp( -z / uInkFar ) * s.a;
+    vec3 line = min( texture2D( tScene, at ).rgb, vec3( 1.0 ) );
+    c = mix( c, line * vec3( 0.2, 0.15, 0.27 ), ink );
+  }
   vec3 g = texture2D( tGlowA, vUv ).rgb * 0.9 + texture2D( tGlowB, vUv ).rgb * 1.3;
   c += g * uStrength;
+  // The corners of the picture a touch deeper, like a printed page.
+  vec2 q = vUv - 0.5;
+  c *= 1.0 - 0.34 * smoothstep( 0.22, 0.72, dot( q, q ) * 1.4 );
   // Tiny dither against banding in the big sky gradients.
   float n = fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
   gl_FragColor = vec4( c, 1.0 );
@@ -87,7 +124,9 @@ export interface Bloom {
   /** Renders the scene with glow to the screen. */
   render(scene: THREE.Scene, camera: THREE.Camera): void;
   /** Drawing-buffer size in device pixels. */
-  setSize(width: number, height: number): void;
+  setSize(width: number, height: number, ratio: number): void;
+  /** Ink lines: how strong (0 = none), how far away they fade out (m), and how carefully they are drawn. */
+  ink(strength: number, far: number, fine: boolean): void;
   dispose(): void;
 }
 
@@ -99,6 +138,7 @@ function target(type: THREE.TextureDataType, samples = 0): THREE.WebGLRenderTarg
 
 export function createBloom(renderer: THREE.WebGLRenderer): Bloom {
   const sceneRT = target(THREE.HalfFloatType, 4);
+  sceneRT.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const a1 = target(THREE.HalfFloatType);
   const b1 = target(THREE.HalfFloatType);
   const a2 = target(THREE.HalfFloatType);
@@ -113,8 +153,16 @@ export function createBloom(renderer: THREE.WebGLRenderer): Bloom {
     tScene: { value: sceneRT.texture },
     tGlowA: { value: a1.texture },
     tGlowB: { value: a2.texture },
+    tDepth: { value: sceneRT.depthTexture },
     uStrength: { value: 0.85 },
+    uPx: { value: new THREE.Vector2() },
+    uNearFar: { value: new THREE.Vector2(1, 9000) },
+    uPixAngle: { value: 0.001 },
+    uInk: { value: 0.9 },
+    uInkFar: { value: 420 },
   });
+  composite.defines.INK_TAPS = 9;
+  let inkPx = 1;
 
   // One big triangle covering the screen.
   const geo = new THREE.BufferGeometry();
@@ -151,9 +199,25 @@ export function createBloom(renderer: THREE.WebGLRenderer): Bloom {
       (down.uniforms.uTexel!.value as THREE.Vector2).set(0.5 / a1.width, 0.5 / a1.height);
       draw(down, a2);
       blurInto(a2, b2);
+      const cam = camera as THREE.PerspectiveCamera;
+      const cu = composite.uniforms;
+      (cu.uPx!.value as THREE.Vector2).set(inkPx / sceneRT.width, inkPx / sceneRT.height);
+      (cu.uNearFar!.value as THREE.Vector2).set(cam.near, cam.far);
+      cu.uPixAngle!.value = (2 * Math.tan((cam.fov * Math.PI) / 360) * inkPx) / sceneRT.height;
       draw(composite, null);
     },
-    setSize(width, height) {
+    ink(strength, far, fine) {
+      composite.uniforms.uInk!.value = strength;
+      composite.uniforms.uInkFar!.value = far;
+      const taps = fine ? 9 : 5;
+      if (composite.defines.INK_TAPS !== taps) {
+        composite.defines.INK_TAPS = taps;
+        composite.needsUpdate = true;
+      }
+    },
+    setSize(width, height, ratio) {
+      // Lines about one and a half points wide, whatever the screen's density.
+      inkPx = Math.max(1, ratio * 0.8 * Math.min(1.35, Math.max(0.8, height / ratio / 720)));
       const w = Math.max(1, Math.round(width));
       const h = Math.max(1, Math.round(height));
       sceneRT.setSize(w, h);
@@ -168,6 +232,7 @@ export function createBloom(renderer: THREE.WebGLRenderer): Bloom {
       b2.setSize(w2, h2);
     },
     dispose() {
+      sceneRT.depthTexture?.dispose();
       [sceneRT, a1, b1, a2, b2].forEach((t) => t.dispose());
       [bright, down, blur, composite].forEach((m) => m.dispose());
       geo.dispose();

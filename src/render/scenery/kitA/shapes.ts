@@ -63,3 +63,30 @@ export function at<T extends THREE.BufferGeometry>(g: T, x: number, y: number, z
   g.applyMatrix4(m);
   return g;
 }
+
+/**
+ * A clump of leaves: a ball with a dozen soft bulges, so its outline is scalloped like a drawn
+ * tree. `up` lifts the normals toward the sky a little: whole crowns are lit as one.
+ */
+export function foliage(r: number, seed: number, wide = 10, tall = 7, bulge = 0.2): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(r, wide, tall);
+  const pos = g.getAttribute('position');
+  const dirs: [number, number, number][] = [];
+  for (let i = 0; i < 13; i++) {
+    const y = 1 - ((i + 0.5) / 13) * 1.75;
+    const a = i * 2.39996 + hashN(i, seed, 3) * 0.9 + seed;
+    const k = Math.sqrt(Math.max(0, 1 - y * y));
+    dirs.push([Math.cos(a) * k, y, Math.sin(a) * k]);
+  }
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) / r;
+    const y = pos.getY(i) / r;
+    const z = pos.getZ(i) / r;
+    let best = -1;
+    for (const d of dirs) best = Math.max(best, x * d[0] + y * d[1] + z * d[2]);
+    const k = 1 - bulge * 0.55 + bulge * Math.pow(Math.max(0, best), 5);
+    pos.setXYZ(i, x * r * k, (y < 0 ? y * 0.82 : y) * r * k, z * r * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}

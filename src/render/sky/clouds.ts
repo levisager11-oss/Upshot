@@ -10,13 +10,18 @@
 import * as THREE from 'three';
 import { LAYER_HIGH, LAYER_MID } from '../../core/constants';
 import { createRng } from '../../core/math';
+import { paintTiles } from '../style';
 
 const VERT = /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vView;
 varying float vDepth;
 varying float vTone;
+varying vec2 vCurl;
+varying float vUp;
 void main() {
+  vUp = position.y;
+  vCurl = vec2( length( instanceMatrix[0].xyz ) * position.x, -length( instanceMatrix[1].xyz ) * position.y );
   vec4 world = modelMatrix * instanceMatrix * vec4( position, 1.0 );
   vec4 mv = viewMatrix * world;
   vNormal = normalize( mat3( modelMatrix * instanceMatrix ) * normal );
@@ -37,17 +42,21 @@ uniform float uFogNear;
 uniform float uFogFar;
 uniform float uFogAmount;
 uniform float uOpacity;
+uniform sampler2DArray uTiles;
+varying vec2 vCurl;
+varying float vUp;
 varying vec3 vNormal;
 varying vec3 vView;
 varying float vDepth;
 varying float vTone;
 void main() {
   vec3 n = normalize( vNormal );
-  // Two soft steps: lit tops, shaded bellies, like the toon material.
-  float lit = n.y * 0.8 + dot( n, uSunDir ) * 0.35 + 0.15;
-  float t = smoothstep( 0.05, 0.3, lit ) * 0.65 + smoothstep( 0.45, 0.7, lit ) * 0.35;
+  // Brushed curls: they bend the edge of the shade, so every belly has a scalloped rim.
+  vec4 b = texture( uTiles, vec3( vCurl / 62.0 + vTone * 7.0, 13.0 ) );
+  float lit = n.y * 0.72 + dot( n, uSunDir ) * 0.5 + 0.12 + ( b.g - b.r ) * 0.34 + ( vUp - 0.22 ) * 0.5;
+  float t = smoothstep( 0.0, 0.12, lit ) * 0.55 + smoothstep( 0.42, 0.52, lit ) * 0.45;
   vec3 col = mix( uShade, uLight, t );
-  col *= 0.96 + vTone * 0.08;
+  col *= 0.97 + vTone * 0.05;
   // Sky-coloured glow on the edges.
   float rim = pow( 1.0 - clamp( dot( n, normalize( vView ) ), 0.0, 1.0 ), 2.5 );
   col += uRim * smoothstep( 0.3, 0.8, rim ) * 0.35 * clamp( n.y + 0.6, 0.0, 1.0 );
@@ -100,34 +109,34 @@ export interface CloudLayer {
   spec: CloudLayerSpec;
 }
 
-/** A plump puff: a row of balls with a flattened base. Length 1 along x, about 0.45 tall. */
-export function puffGeometry(seed: number, balls = 6, detail = 2): THREE.BufferGeometry {
+/**
+ * A cumulus: a broad flat-bottomed row of balls, heaped up towards the middle and crowned with
+ * smaller ones, like a cauliflower. Length 1 along x, about 0.55 tall.
+ */
+export function puffGeometry(seed: number, balls = 7, detail = 3): THREE.BufferGeometry {
   const rng = createRng(seed);
   const parts: THREE.BufferGeometry[] = [];
   /** x, y, z, radius of every ball, to drop the triangles hidden inside a neighbour. */
   const spheres: number[] = [];
+  const ball = (x: number, y: number, z: number, r: number, d = detail): void => {
+    parts.push(new THREE.IcosahedronGeometry(r, d).translate(x, y, z));
+    spheres.push(x, y, z, r);
+  };
+  // The peak is off the middle, so clouds lean and no two look alike.
+  const peak = rng.range(0.36, 0.64);
   for (let i = 0; i < balls; i++) {
     const u = balls === 1 ? 0.5 : i / (balls - 1);
-    const middle = 1 - Math.abs(u - 0.5) * 2;
-    const r = 0.13 + middle * 0.13 + rng.range(-0.02, 0.03);
-    const g = new THREE.IcosahedronGeometry(r, detail);
-    const x = -0.36 + u * 0.72 + rng.range(-0.03, 0.03);
-    const y = r * 0.55 + middle * 0.04 + rng.range(-0.01, 0.03);
-    const z = rng.range(-0.08, 0.08);
-    g.translate(x, y, z);
-    spheres.push(x, y, z, r);
-    parts.push(g);
+    const middle = Math.max(0, 1 - Math.abs(u - peak) * 1.9);
+    const r = 0.085 + middle * 0.13 + rng.range(-0.015, 0.025);
+    ball(-0.4 + u * 0.8 + rng.range(-0.02, 0.02), r * 0.5 + middle * 0.05, rng.range(-0.05, 0.07), r);
   }
-  // A second smaller row on top for a cauliflower crown.
-  for (let i = 0; i < 2; i++) {
-    const r = rng.range(0.1, 0.14);
-    const g = new THREE.IcosahedronGeometry(r, detail);
-    const x = rng.range(-0.18, 0.18);
-    const y = 0.34 + rng.range(0, 0.04);
-    const z = rng.range(-0.05, 0.05);
-    g.translate(x, y, z);
-    spheres.push(x, y, z, r);
-    parts.push(g);
+  const px = -0.4 + peak * 0.8;
+  const heap = detail > 1 ? 7 : 3;
+  for (let i = 0; i < heap; i++) {
+    const k = i / heap;
+    const side = i % 2 ? 1 : -1;
+    const r = 0.15 - k * 0.07 + rng.range(-0.01, 0.015);
+    ball(px + side * (0.2 - k * 0.14) + rng.range(-0.03, 0.03), 0.24 + k * 0.25 + rng.range(-0.02, 0.02), rng.range(-0.03, 0.08), r, Math.max(1, detail - (r < 0.1 ? 1 : 0)));
   }
   const merged = dropHidden(mergeSimple(parts), spheres);
   // Flatten the belly: nothing below y = 0.03, and the normals there point down.
@@ -212,6 +221,7 @@ export function createCloudLayer(spec: CloudLayerSpec, seed: number): CloudLayer
     uFogFar: { value: 2400 },
     uFogAmount: { value: spec.fog },
     uOpacity: { value: spec.opacity },
+    uTiles: { value: paintTiles() },
   };
   const transparent = spec.opacity < 1;
   const material = new THREE.ShaderMaterial({

@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+import { SURF, type Surf } from '../../style';
+
 const WHITE = new THREE.Color(0xffffff);
 const DEEP = new THREE.Color(0x101538);
 
@@ -24,6 +26,10 @@ class Floats {
     const b = new Float32Array(size);
     b.set(this.a.subarray(0, this.n));
     this.a = b;
+  }
+  push1(v: number): void {
+    this.reserve(1);
+    this.a[this.n++] = v;
   }
   push3(x: number, y: number, z: number): void {
     this.reserve(3);
@@ -62,6 +68,14 @@ export class Batch {
   private p = new Floats();
   private n = new Floats();
   private c = new Floats();
+  private s = new Floats();
+  private code = 0;
+
+  /** Everything added from now on is made of this (style/tiles.ts); `vary` 0..1 shifts the pattern. */
+  as(kind: Surf, vary = 0): this {
+    this.code = SURF[kind] + Math.min(0.98, Math.max(0, vary));
+    return this;
+  }
 
   get empty(): boolean {
     return this.p.n === 0;
@@ -75,6 +89,7 @@ export class Batch {
     this.p.push3(x, y, z);
     this.n.push3(nx, ny, nz);
     this.c.push3(r, g, b);
+    this.s.push1(this.code);
   }
 
   /**
@@ -256,13 +271,17 @@ export class Batch {
     const pos = geo.getAttribute('position');
     const nor = geo.getAttribute('normal');
     const col = geo.getAttribute('color');
+    const srf = geo.getAttribute('surf');
+    const was = this.code;
     const idx = geo.index;
     const count = idx ? idx.count : pos.count;
     for (let k = 0; k < count; k++) {
       const i = idx ? idx.getX(k) : k;
+      if (srf) this.code = srf.getX(i);
       if (col) this.vtx(pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i), col.getX(i), col.getY(i), col.getZ(i));
       else this.vtx(pos.getX(i), pos.getY(i), pos.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i), 1, 1, 1);
     }
+    this.code = was;
     geo.dispose();
   }
 
@@ -271,6 +290,7 @@ export class Batch {
     g.setAttribute('position', new THREE.BufferAttribute(this.p.take(), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(this.n.take(), 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.c.take(), 3));
+    g.setAttribute('surf', new THREE.BufferAttribute(this.s.take(), 1));
     g.computeBoundingSphere();
     return g;
   }

@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import type { Quality, RenderCore, ViewSize } from './contracts';
 import { createBloom, type Bloom } from './post/bloom';
+import { setPaintLevel } from './style';
 
 /** Half the width of the sun's shadow box around the rocket (m), in flight and on the ground. */
 const SHADOW_FLIGHT = 16;
@@ -87,7 +88,7 @@ export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality): R
     camera.updateProjectionMatrix();
     if (bloom) {
       const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
-      bloom.setSize(buf.x, buf.y);
+      bloom.setSize(buf.x, buf.y, ratio);
     }
     if (sizeChanged) listeners.forEach((f) => f(size));
   };
@@ -131,6 +132,8 @@ export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality): R
       bloom.dispose();
       bloom = null;
     }
+    setPaintLevel(p.level === 'low' ? 1 : 2);
+    bloom?.ink(0.92, 420, p.level === 'high');
     renderer.shadowMap.enabled = p.shadows;
     sun.castShadow = p.shadows;
     renderer.shadowMap.needsUpdate = true;
@@ -138,20 +141,20 @@ export function createRenderCore(canvas: HTMLCanvasElement, quality: Quality): R
     resize();
     if (bloom) {
       const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
-      bloom.setSize(buf.x, buf.y);
+      bloom.setSize(buf.x, buf.y, pixelRatio);
     }
   };
   quality.onChange(applyQuality);
   applyQuality();
 
-  /* Real shadows: every opaque toon mesh casts and receives (the box around the rocket keeps the
-     shadow pass small). Checked twice a second, so chunks built later join in. */
+  /* Real shadows: the rocket and its launcher cast, everything opaque receives. Checked twice a second, so chunks built later join in. */
   const flagShadows = (o: THREE.Object3D): void => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || (m as unknown as THREE.Sprite).isSprite) return;
     const mat = m.material as THREE.Material;
     if (!mat || Array.isArray(mat) || mat.transparent || !(mat as THREE.MeshToonMaterial).isMeshToonMaterial) return;
-    m.castShadow = true;
+    // Scenery's shadows are drawn once per chunk (style/cast.ts); only the rocket's move.
+    m.castShadow = !!mat.defines?.HERO;
     m.receiveShadow = true;
   };
 

@@ -51,49 +51,49 @@ export interface RegionPalette {
 }
 
 export const PALETTES: Record<RegionId, RegionPalette> = {
-  // Morning: fresh blue over a peach horizon.
+  // Morning: strong clear blue over a peach horizon, everything green and fresh.
   meadows: {
-    skyTop: 0x3f8fe0, skyMid: 0x8fc9f2, skyHorizon: 0xffe3b8,
-    sun: 0xfff3c9, sunHeight: 22, sunSize: 1,
-    light: 0xfff0d2, lightStrength: 2.4, fillSky: 0xbfe3ff, fillGround: 0x8fb86a, fillStrength: 1.25,
-    haze: 0xd9ecf5, rim: 0xfff6d6,
-    ground: 0x8ecf5a, groundDark: 0x5fae4e, groundAccent: 0xe9d38a,
-    water: 0x5cc6e8, waterDeep: 0x2f8fc9, foam: 0xf4fdff,
-    far: 0xa9d3e6, mid: 0x6fb96a, near: 0x3f9a55, propA: 0xd9573f, propB: 0xf6e7c4,
-    lamp: 0xffe08a, cloud: 0xffffff, cloudShade: 0xdcecf7, stars: 0,
+    skyTop: 0x1673e8, skyMid: 0x5fc0fb, skyHorizon: 0xfff0c9,
+    sun: 0xfff3c9, sunHeight: 26, sunSize: 1.25,
+    light: 0xfff1d0, lightStrength: 2.75, fillSky: 0xb4e0ff, fillGround: 0xa8dc78, fillStrength: 1.35,
+    haze: 0xc4e9fb, rim: 0xfff2cf,
+    ground: 0x7fd43c, groundDark: 0x38a83f, groundAccent: 0xf3d385,
+    water: 0x2fb9ee, waterDeep: 0x1878d6, foam: 0xf4fdff,
+    far: 0x86c6ea, mid: 0x57b85a, near: 0x2c9048, propA: 0xe8492f, propB: 0xfff0cf,
+    lamp: 0xffe08a, cloud: 0xffffff, cloudShade: 0xb4d5f2, stars: 0,
   },
-  // Midday: clear turquoise and white.
+  // Midday: turquoise and white.
   coast: {
-    skyTop: 0x1f7fe0, skyMid: 0x66c4f5, skyHorizon: 0xd6f6ff,
-    sun: 0xffffff, sunHeight: 58, sunSize: 0.85,
-    light: 0xffffff, lightStrength: 2.7, fillSky: 0xa9e2ff, fillGround: 0x6fd0d8, fillStrength: 1.3,
-    haze: 0xcdeffa, rim: 0xffffff,
-    ground: 0xf4dfa2, groundDark: 0xe2c27a, groundAccent: 0x7fcf7a,
-    water: 0x2fc3d6, waterDeep: 0x1379b8, foam: 0xffffff,
-    far: 0x9fd8ee, mid: 0x62b6c8, near: 0x2f9a8a, propA: 0xf2684a, propB: 0xffffff,
-    lamp: 0xfff1a8, cloud: 0xffffff, cloudShade: 0xd3ecfa, stars: 0,
+    skyTop: 0x0b6fe6, skyMid: 0x43b8fa, skyHorizon: 0xdcfaff,
+    sun: 0xffffff, sunHeight: 58, sunSize: 1,
+    light: 0xffffff, lightStrength: 2.8, fillSky: 0xa9e2ff, fillGround: 0x7fdde0, fillStrength: 1.4,
+    haze: 0xc2f0fb, rim: 0xffffff,
+    ground: 0xffe7a3, groundDark: 0xe9bf6a, groundAccent: 0x79d153,
+    water: 0x16c5dc, waterDeep: 0x0d78cc, foam: 0xffffff,
+    far: 0x86cdee, mid: 0x4fae8f, near: 0x1f9a72, propA: 0xf4532f, propB: 0xffffff,
+    lamp: 0xfff1a8, cloud: 0xffffff, cloudShade: 0xb2d9f5, stars: 0,
   },
   // Golden afternoon: amber light, long warm shadows.
   desert: {
-    skyTop: 0x3b78c9, skyMid: 0xf2b872, skyHorizon: 0xffd58a,
-    sun: 0xffe2a1, sunHeight: 30, sunSize: 1.2,
-    light: 0xffd08a, lightStrength: 2.6, fillSky: 0xffd9a8, fillGround: 0xd98a4e, fillStrength: 1.15,
-    haze: 0xf6cf9a, rim: 0xffe6b0,
-    ground: 0xe8a85a, groundDark: 0xc97a3e, groundAccent: 0xf6d08a,
-    water: 0x4fb7c4, waterDeep: 0x2a7f9a, foam: 0xfff3d6,
-    far: 0xe9b98a, mid: 0xcf7f4a, near: 0xa9532f, propA: 0x5f9a5a, propB: 0xf6e0b0,
-    lamp: 0xffd27a, cloud: 0xffe9c9, cloudShade: 0xf2bd8a, stars: 0,
+    skyTop: 0x1c6fd6, skyMid: 0x5cb6ee, skyHorizon: 0xffe0a0,
+    sun: 0xffeab0, sunHeight: 34, sunSize: 1.5,
+    light: 0xffe0a6, lightStrength: 2.75, fillSky: 0xc9dcff, fillGround: 0xf0a060, fillStrength: 1.3,
+    haze: 0xf8d9a6, rim: 0xffe6b0,
+    ground: 0xf7a94a, groundDark: 0xd9692c, groundAccent: 0xffd684,
+    water: 0x22c1c9, waterDeep: 0x138aa8, foam: 0xfff3d6,
+    far: 0xeba878, mid: 0xe0713a, near: 0xb8472a, propA: 0x4fa84a, propB: 0xffe6b4,
+    lamp: 0xffd27a, cloud: 0xfffaf0, cloudShade: 0xe9c0a4, stars: 0,
   },
   // Sunset: pink and violet over cold snow.
   mountains: {
-    skyTop: 0x4a3f9a, skyMid: 0xe07fa6, skyHorizon: 0xffc09a,
-    sun: 0xffb38a, sunHeight: 9, sunSize: 1.5,
-    light: 0xffb49a, lightStrength: 2.2, fillSky: 0xb7a6f2, fillGround: 0x8f9fd6, fillStrength: 1.2,
-    haze: 0xe6a9bf, rim: 0xffd0c0,
-    ground: 0xeef2ff, groundDark: 0xb9c6ee, groundAccent: 0x7f8fbf,
-    water: 0x7fa9e6, waterDeep: 0x3f5fae, foam: 0xffffff,
-    far: 0xc99ac6, mid: 0x8f86c9, near: 0x5a5f9f, propA: 0x2f6f6a, propB: 0xffe9d6,
-    lamp: 0xffcf8a, cloud: 0xffd3d9, cloudShade: 0xc98ab6, stars: 0.25,
+    skyTop: 0x3b3fc4, skyMid: 0xf07fc0, skyHorizon: 0xffc98a,
+    sun: 0xffd08a, sunHeight: 11, sunSize: 1.9,
+    light: 0xffd2b0, lightStrength: 2.5, fillSky: 0xbdb4ff, fillGround: 0x9fb0f0, fillStrength: 1.3,
+    haze: 0xf3b4d2, rim: 0xffdcc8,
+    ground: 0xf4f7ff, groundDark: 0xa9bdf6, groundAccent: 0x7a80c4,
+    water: 0x6fc3f5, waterDeep: 0x2f74cf, foam: 0xffffff,
+    far: 0xb493dc, mid: 0x8279d6, near: 0x5a58b4, propA: 0x1f7f74, propB: 0xffefdc,
+    lamp: 0xffcf6a, cloud: 0xffe4e4, cloudShade: 0xd890c8, stars: 0.2,
   },
   // Night: deep blue, warm windows, a big moon.
   city: {

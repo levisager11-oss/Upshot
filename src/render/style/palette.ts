@@ -75,10 +75,10 @@ export const PALETTES: Record<RegionId, RegionPalette> = {
   },
   // Golden afternoon: amber light, long warm shadows.
   desert: {
-    skyTop: 0x1c6fd6, skyMid: 0x5cb6ee, skyHorizon: 0xffe0a0,
+    skyTop: 0x1767d8, skyMid: 0x49b0f2, skyHorizon: 0xfff0cc,
     sun: 0xffeab0, sunHeight: 34, sunSize: 1.5,
     light: 0xffe0a6, lightStrength: 2.75, fillSky: 0xc9dcff, fillGround: 0xf0a060, fillStrength: 1.3,
-    haze: 0xf8d9a6, rim: 0xffe6b0,
+    haze: 0xf7e0c0, rim: 0xffe6b0,
     ground: 0xf7a94a, groundDark: 0xd9692c, groundAccent: 0xffd684,
     water: 0x22c1c9, waterDeep: 0x138aa8, foam: 0xfff3d6,
     far: 0xeba878, mid: 0xe0713a, near: 0xb8472a, propA: 0x4fa84a, propB: 0xffe6b4,
@@ -95,27 +95,27 @@ export const PALETTES: Record<RegionId, RegionPalette> = {
     far: 0xb493dc, mid: 0x8279d6, near: 0x5a58b4, propA: 0x1f7f74, propB: 0xffefdc,
     lamp: 0xffcf6a, cloud: 0xffe4e4, cloudShade: 0xd890c8, stars: 0.2,
   },
-  // Night: deep blue, warm windows, a big moon.
+  // The blue hour: a glowing evening sky, warm windows, neon, a big moon.
   city: {
-    skyTop: 0x0b1036, skyMid: 0x1d2a6e, skyHorizon: 0x5a3f8f,
-    sun: 0xe9f0ff, sunHeight: 42, sunSize: 1.1,
-    light: 0x9fb4ff, lightStrength: 1.5, fillSky: 0x4f63c9, fillGround: 0x6a4a9a, fillStrength: 1.35,
-    haze: 0x2c2f7a, rim: 0x9fd0ff,
-    ground: 0x2f3a6e, groundDark: 0x1f2752, groundAccent: 0x4a5fae,
-    water: 0x23408f, waterDeep: 0x121f5a, foam: 0x9fc3ff,
-    far: 0x33408f, mid: 0x252f6e, near: 0x1a214f, propA: 0xff7f6a, propB: 0x7fe0ff,
-    lamp: 0xffd98a, cloud: 0x4a57a9, cloudShade: 0x2a3276, stars: 0.8,
+    skyTop: 0x141f7c, skyMid: 0x3550d2, skyHorizon: 0xff9db4,
+    sun: 0xf2f5ff, sunHeight: 42, sunSize: 1.1,
+    light: 0xbccaff, lightStrength: 1.95, fillSky: 0x6f86ff, fillGround: 0xa070d8, fillStrength: 1.55,
+    haze: 0x6d66cc, rim: 0xa9dcff,
+    ground: 0x5262b2, groundDark: 0x3a468e, groundAccent: 0x6f86dc,
+    water: 0x2f6fe0, waterDeep: 0x1b3ca4, foam: 0xbfe0ff,
+    far: 0x5a63c4, mid: 0x434ea8, near: 0x2e3882, propA: 0xff7f6a, propB: 0x86e8ff,
+    lamp: 0xffdc8a, cloud: 0x9092ea, cloudShade: 0x575cbe, stars: 0.65,
   },
-  // Before dawn: starry indigo with a green-teal aurora and a first glow on the horizon.
+  // Sunrise: rose and gold over the launch pads, the last stars and a green aurora above.
   spaceport: {
-    skyTop: 0x060a2a, skyMid: 0x172a6a, skyHorizon: 0xf29a7a,
-    sun: 0xfff0e0, sunHeight: 30, sunSize: 0.9,
-    light: 0xb9c9ff, lightStrength: 1.7, fillSky: 0x5a7fe0, fillGround: 0x9a6a8a, fillStrength: 1.35,
-    haze: 0x3a3f8a, rim: 0x9fffe0,
-    ground: 0x3a4a7a, groundDark: 0x2a355e, groundAccent: 0xf2c14a,
-    water: 0x2a4f9a, waterDeep: 0x14275e, foam: 0xa9e0ff,
-    far: 0x3f4f9a, mid: 0x2f3a7a, near: 0x20295a, propA: 0xff8a4a, propB: 0xe9f0ff,
-    lamp: 0x7fffd9, cloud: 0x53609f, cloudShade: 0x2f3a7a, stars: 1,
+    skyTop: 0x1a2c96, skyMid: 0x7277e2, skyHorizon: 0xffb784,
+    sun: 0xfff2d8, sunHeight: 30, sunSize: 1.2,
+    light: 0xffe4d4, lightStrength: 2.2, fillSky: 0x8ca4ff, fillGround: 0xd890ac, fillStrength: 1.45,
+    haze: 0xb096dc, rim: 0xffe2c8,
+    ground: 0x7080c0, groundDark: 0x525f9e, groundAccent: 0xffcf4a,
+    water: 0x4488e6, waterDeep: 0x244fb0, foam: 0xd8ecff,
+    far: 0x8a86d4, mid: 0x646cbc, near: 0x4a5398, propA: 0xff8a4a, propB: 0xf2f6ff,
+    lamp: 0x7fffd9, cloud: 0xffd4dc, cloudShade: 0xa892dc, stars: 0.4,
   },
 };
 

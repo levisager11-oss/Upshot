@@ -36,11 +36,18 @@ vec3 castAt( vec3 p ) {
   return vec3( g.x, v, 1.0 - clamp( ( p.y + 20.0 ) / 320.0, 0.0, 1.0 ) );
 }`;
 
+const v3 = (): string => {
+  const l = Math.hypot(LX, 1, LZ);
+  return `vec3( ${(LX / l).toFixed(4)}, ${(1 / l).toFixed(4)}, ${(LZ / l).toFixed(4)} )`;
+};
+
 /** For materials that receive: `castLight( world position, bias in metres )` → 0 in shadow, 1 in light. */
 export const CAST_PARS = /* glsl */ `
 uniform highp sampler2DShadow uCast;
 uniform float uCastOn;
 ${COORDS}
+/** How squarely a face looks toward that light (−1..1). */
+float castFacing( vec3 n ) { return dot( n, ${v3()} ); }
 float castLight( vec3 p, float bias ) {
   vec3 c = castAt( p );
   if ( uCastOn < 0.5 || c.y >= 0.995 || c.y <= 0.002 ) return 1.0;

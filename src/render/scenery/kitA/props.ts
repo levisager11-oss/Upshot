@@ -502,6 +502,149 @@ export function lifeguard(): Proto {
   ]);
 }
 
+/** An ice-cream van with a giant cone on its roof, its hatch toward the plane. */
+export function iceVan(): Proto {
+  return once('icevan', () => {
+    const wheel = (x: number): PartSpec[] => [
+      { geo: at(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 12), x, 0.55, 1.15, Math.PI / 2), paint: 0x3a3548 },
+      { geo: at(new THREE.CylinderGeometry(0.28, 0.28, 0.46, 9), x, 0.55, 1.15, Math.PI / 2), paint: 0xffffff },
+      { geo: at(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 12), x, 0.55, -1.15, Math.PI / 2), paint: 0x3a3548 },
+    ];
+    const parts: PartSpec[] = [
+      { geo: at(roundedBox(5.4, 2.6, 2.6, 0.4, 2), 0, 1.95, 0), paint: 0xfff6e6, surf: 'paint' },
+      { geo: at(roundedBox(5.5, 0.8, 2.7, 0.25, 1), 0, 1.0, 0), paint: 0xff7ab0, surf: 'paint' },
+      { geo: at(roundedBox(1.5, 1.4, 2.4, 0.35, 1), 3.0, 1.35, 0), paint: 0xff7ab0, surf: 'paint' },
+      { geo: at(roundedBox(0.2, 1.0, 2.0, 0.08, 1), 2.72, 2.45, 0, 0, 0, 0.15), paint: 0x8fdcf5 },
+      { geo: block(2.4, 1.1, 0.2, [-0.6, 1.75, 1.28]), paint: 0x7a4a5e },
+      { geo: at(roundedBox(2.8, 0.14, 0.9, 0.05, 1), -0.6, 1.7, 1.6), paint: 0xffffff },
+      ...[0, 1, 2, 3, 4].map((i) => ({ geo: at(roundedBox(0.56, 0.12, 1.1, 0.04, 1), -1.72 + i * 0.56, 3.05, 1.7, 0.42), paint: i % 2 ? 0xffffff : 0xf0343c, surf: 'cloth' }) as PartSpec),
+      // The cone.
+      { geo: at(cone(0.62, 1.5, 9), 0.2, 4.7, 0, Math.PI), paint: 0xe8a552, surf: 'hay' },
+      { geo: at(foliage(0.75, 3, 10, 7, 0.14), 0.2, 4.95, 0), paint: 0xffb3cf },
+      { geo: at(foliage(0.55, 4, 9, 6, 0.14), 0.2, 5.65, 0), paint: 0xfff6e6 },
+      { geo: at(ball(0.2, 7, 5), 0.2, 6.2, 0), paint: 0xf0343c, lit: 0.2 },
+      ...wheel(-1.6), ...wheel(2.0),
+    ];
+    return parts;
+  });
+}
+
+/** A towel with someone sunbathing on it (or, with `v` 2, a beach ball and a bucket). */
+export function towel(v: number): Proto {
+  return once(`towel${v}`, () => {
+    const parts: PartSpec[] = [];
+    for (let i = 0; i < 5; i++) parts.push({ geo: block(0.56, 0.12, 1.5, [-1.12 + i * 0.56, 0, 0]), paint: i % 2 ? 0xffffff : '$c', surf: 'cloth' });
+    if (v === 2) {
+      for (let k = 0; k < 6; k++) parts.push({ geo: at(new THREE.SphereGeometry(0.55, 2, 8, (k / 6) * Math.PI * 2, Math.PI / 3), 2.3, 0.55, 0.3, 0, 0, 0.5), paint: k % 2 ? 0xffffff : [0xf0343c, 0xffc533, 0x2f8fe8][(k / 2) | 0]! });
+      parts.push({ geo: at(post(0.34, 0.24, 0.5, 9), -2.0, 0, 0.4), paint: 0xffc533 });
+      return parts;
+    }
+    const skin = [0xffd2ac, 0xc98454][v % 2]!;
+    const suit = [0xf0343c, 0x2f8fe8][v % 2]!;
+    parts.push({ geo: at(roundedBox(0.95, 0.3, 0.6, 0.14, 1), 0.1, 0.28, 0), paint: suit, surf: 'cloth' });
+    parts.push({ geo: at(ball(0.32, 9, 7), 0.9, 0.42, 0), paint: skin });
+    parts.push({ geo: at(ball(0.34, 9, 5), 0.96, 0.46, -0.02, 0, 0, 0, [0.9, 0.9, 1.05]), paint: v ? 0x2a2230 : 0xe0a23a, surf: 'fur' });
+    for (const z of [0.17, -0.17]) parts.push({ geo: at(post(0.11, 0.12, 0.95, 6), -0.35, 0.24, z, 0, 0, Math.PI / 2), paint: skin });
+    for (const z of [0.42, -0.42]) parts.push({ geo: at(post(0.08, 0.1, 0.7, 5), 0.5, 0.22, z * 0.9, 0, z * 0.9, 1.4), paint: skin });
+    return parts;
+  });
+}
+
+/** A palm-roofed beach bar with a string of lamps. */
+export function beachBar(): Proto {
+  return once('beachbar', () => {
+    const parts: PartSpec[] = [
+      { geo: block(6.4, 0.3, 4, [0, 0.2, 0]), paint: WOOD, surf: 'planks', shade: 0.1 },
+      { geo: at(roundedBox(5.6, 1.2, 0.5, 0.08, 1), 0, 1.0, 1.4), paint: 0x27b8c8, surf: 'planks' },
+      { geo: at(roundedBox(6, 0.16, 0.9, 0.05, 1), 0, 1.7, 1.45), paint: WOOD, shade: 0.2, surf: 'planks' },
+      ...[[-2.9, 1.7], [2.9, 1.7], [-2.9, -1.7], [2.9, -1.7]].map(([x, z]) => ({ geo: at(post(0.12, 0.16, 3.2, 6), x!, 0.3, z!), paint: WOOD, surf: 'bark' }) as PartSpec),
+      { geo: at(cone(4.6, 2.3, 9), 0, 4.2, 0, 0, 0.3, 0, [1.05, 1, 0.8]), paint: 0xe5b45a, surf: 'hay' },
+      { geo: at(cone(2.4, 1.5, 9), 0, 5.2, 0, 0, 0, 0, [1.05, 1, 0.8]), paint: 0xf2c974, surf: 'hay' },
+    ];
+    for (let i = 0; i < 4; i++) parts.push({ geo: at(post(0.3, 0.24, 0.12, 9), -2.1 + i * 1.4, 1.1, 2.3), paint: [0xf0343c, 0xffc533, 0xff7ab0, 0x3cbc5a][i]! }, { geo: at(post(0.06, 0.06, 0.9, 5), -2.1 + i * 1.4, 0.3, 2.3), paint: WOOD });
+    for (let i = 0; i < 9; i++) parts.push({ geo: at(ball(0.13, 6, 4), -3 + i * 0.75, 3.05 - Math.sin((i / 8) * Math.PI) * 0.4, 1.95), paint: ['lamp', 0xffffff, 0.4], lit: 0 });
+    for (const [x, c] of [[-1.6, 0x3cbc5a], [-0.9, 0xf0343c], [0.3, 0xffa21f], [1.1, 0x2f8fe8]] as const) parts.push({ geo: at(post(0.08, 0.12, 0.42, 6), x, 1.78, 1.4), paint: c });
+    return parts;
+  });
+}
+
+/** A fishing cutter with a wheelhouse, nets and fenders (instanced; bobs). Bow toward +x. */
+export function cutter(): Proto {
+  return once('cutter', () => {
+    const hull: [number, number][] = [[-4.2, -1.3], [3.0, -1.3], [4.6, 0], [3.0, 1.3], [-4.2, 1.3]];
+    return [
+      { geo: prism(hull, 1.5, 0.3).translate(0, -0.5, 0), paint: 0x2f6fd0, surf: 'planks' },
+      { geo: prism(hull.map(([x, z]) => [x * 1.05, z * 1.08] as [number, number]), 0.35, 0.08).translate(0, 0.85, 0), paint: 0xffffff },
+      { geo: prism(hull, 0.4, 0.1).translate(0, -0.7, 0), paint: 0xf0343c },
+      { geo: at(roundedBox(2.4, 2.0, 1.9, 0.18, 1), -1.9, 2.1, 0), paint: 0xfff6e6, surf: 'planks' },
+      { geo: at(roundedBox(2.8, 0.25, 2.3, 0.1, 1), -1.9, 3.2, 0), paint: 0xf0343c },
+      { geo: block(0.2, 0.7, 1.4, [-0.72, 2.1, 0]), paint: 0x8fdcf5 },
+      ...[-2.4, -1.4].map((x) => ({ geo: block(0.6, 0.7, 0.2, [x, 2.1, 0.92]), paint: 0x8fdcf5 }) as PartSpec),
+      { geo: at(post(0.1, 0.14, 5.2, 6), 0.9, 1, 0), paint: WOOD, surf: 'planks' },
+      { geo: at(post(0.07, 0.09, 3.6, 5), 0.9, 3.0, 0, 0, 0, -1.0), paint: WOOD },
+      { geo: at(plate([[0, 0], [1.5, 0.35], [0, 0.8]], 0.12, 0.02), 0.95, 5.3, 0), paint: 0xffc533, surf: 'cloth' },
+      { geo: at(foliage(0.8, 7, 8, 5, 0.2), 2.2, 1.35, 0, 0, 0, 0, [1.3, 0.7, 1]), paint: 0x3fb08a, surf: 'cloth' },
+      ...[-3, -1, 1].map((x) => ({ geo: at(donut(0.36, 0.13, 9, 5), x, 0.45, 1.5), paint: 0xffa21f }) as PartSpec),
+    ];
+  });
+}
+
+/** An upturned sand-coloured rock with starfish and mussels for the shore. */
+export function starfish(): Proto {
+  return once('starfish', () => {
+    const pts: [number, number][] = [];
+    for (let k = 0; k < 10; k++) pts.push([Math.cos((k / 10) * Math.PI * 2) * (k % 2 ? 0.24 : 0.7), Math.sin((k / 10) * Math.PI * 2) * (k % 2 ? 0.24 : 0.7)]);
+    return [{ geo: at(plate(pts, 0.18, 0.06), 0, 0.12, 0, -Math.PI / 2), paint: '$c' }];
+  });
+}
+
+/** A flat-roofed merchant's stall under a striped awning, with a carpet, jars and fruit. */
+export function bazaar(v: number): Proto {
+  return once(`bazaar${v}`, () => {
+    const c = [0xf0343c, 0x2f8fe8, 0x9a4ad0][v % 3]!;
+    const parts: PartSpec[] = [];
+    for (const [x, z] of [[-2.2, 1.2], [2.2, 1.2], [-2.2, -1.2], [2.2, -1.2]] as const) parts.push({ geo: at(post(0.1, 0.12, z > 0 ? 2.7 : 3.3, 5), x, 0, z), paint: WOOD, surf: 'planks' });
+    for (let i = 0; i < 6; i++) parts.push({ geo: at(roundedBox(0.84, 0.14, 3.1, 0.05, 1), -2.1 + i * 0.84, 3.0, 0, 0.22), paint: i % 2 ? 0xfff3dd : c, surf: 'cloth' });
+    for (let i = 0; i < 6; i++) parts.push({ geo: at(plate([[-0.42, 0], [0.42, 0], [0, -0.55]], 0.08, 0), -2.1 + i * 0.84, 2.62, 1.56), paint: i % 2 ? 0xfff3dd : c, surf: 'cloth' });
+    parts.push({ geo: at(roundedBox(4.2, 0.9, 1.1, 0.1, 1), 0, 0.45, 0.5), paint: WOOD, shade: 0.1, surf: 'planks' });
+    const fruit = [0xffa21f, 0xf0343c, 0x9be83a];
+    for (let i = 0; i < 9; i++) parts.push({ geo: at(ball(0.24, 7, 5), -1.7 + (i % 5) * 0.42 + (i > 4 ? 0.2 : 0), 1.05 + (i > 4 ? 0.28 : 0), 0.5), paint: fruit[(i + v) % 3]!, lit: 0.18 });
+    for (const x of [0.9, 1.6]) parts.push({ geo: vlathe([[0, 0.12], [0.2, 0.32], [0.5, 0.28], [0.65, 0.12], [0.8, 0.18]], 9).translate(x, 0.9, 0.5), paint: x < 1 ? 0x27b8c8 : 0xc4694a });
+    parts.push({ geo: at(roundedBox(2.4, 0.08, 1.6, 0.02, 1), 0.4, 0.06, 2.4), paint: c, surf: 'cloth' });
+    parts.push({ geo: at(roundedBox(1.7, 0.1, 1.0, 0.02, 1), 0.4, 0.07, 2.4), paint: 0xffc533, surf: 'cloth' });
+    return parts;
+  });
+}
+
+/** A nomad's tent with a pointed roof. */
+export function tent(v: number): Proto {
+  return once(`tent${v}`, () => {
+    const c = [0xfff3dd, 0xf2b45a, 0xf08a6a][v % 3]!;
+    const parts: PartSpec[] = [
+      { geo: vlathe([[0, 3.2], [2.0, 2.9], [2.25, 3.25], [3.2, 1.5], [4.7, 0.12]], 8, Math.PI / 8), paint: c, surf: 'cloth' },
+      { geo: vlathe([[1.95, 3.0], [2.3, 3.34]], 8, Math.PI / 8), paint: 0xf0343c },
+      { geo: at(plate([[-0.9, 0], [0.9, 0], [0, 2.1]], 0.2, 0.02), 0, 0, 2.98, -0.14), paint: 0x5a3a56 },
+      { geo: at(post(0.06, 0.08, 1.4, 5), 0, 4.5, 0), paint: WOOD },
+      { geo: at(plate([[0, 0], [1.2, 0.3], [0, 0.6]], 0.08, 0.02), 0, 5.25, 0), paint: 0x2f8fe8, surf: 'cloth' },
+    ];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+      parts.push({ geo: at(post(0.03, 0.03, 3.1, 3), Math.cos(a) * 4.6, 0, Math.sin(a) * 4.6, -Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62), paint: WOOD });
+    }
+    return parts;
+  });
+}
+
+/** A bleached skull with horns. */
+export function skull(): Proto {
+  return once('skull', () => [
+    { geo: at(ball(0.55, 9, 7), 0, 0.5, 0, 0, 0, 0, [0.9, 0.9, 1]), paint: 0xfff3dd },
+    { geo: at(roundedBox(0.5, 0.42, 0.9, 0.15, 1), 0, 0.28, 0.6), paint: 0xfff3dd },
+    ...[1, -1].map((s) => ({ geo: at(ball(0.16, 6, 5), s * 0.26, 0.55, 0.42), paint: 0x4a3040 }) as PartSpec),
+    ...[1, -1].map((s) => ({ geo: at(new THREE.TorusGeometry(0.55, 0.12, 5, 9, 2.0), s * 0.85, 0.95, 0, 0, 0, s > 0 ? -1.7 : 2.8), paint: 0xe8d2a8 }) as PartSpec),
+  ]);
+}
+
 /** A pier piece, 10 m along z: deck, a handrail on each side, posts into the water. */
 export function pier(): Proto {
   return once('pier', () => [
@@ -584,7 +727,7 @@ export function seaStack(v: number): Proto {
   });
 }
 
-/** A palm tree leaning toward +x: ringed trunk, drooping fronds, coconuts. ~9 m. */
+/** A palm tree leaning toward +x: a ringed trunk that swells at the foot, arching feathered fronds, coconuts. ~10 m. */
 export function palm(v: number): Proto {
   return once(`palm${v}`, () => {
     const parts: PartSpec[] = [];
@@ -592,35 +735,42 @@ export function palm(v: number): Proto {
     let x = 0;
     let y = 0;
     let ang = 0;
-    for (let k = 0; k < 6; k++) {
-      ang = lean * (k + 1) * 0.55;
-      const len = 1.55;
-      const seg = post(0.3 - k * 0.012, 0.36 - k * 0.012, len + 0.1, 6);
+    for (let k = 0; k < 7; k++) {
+      ang = lean * (k + 1) * 0.5;
+      const len = 1.4;
+      const r = 0.42 - k * 0.026 + (k === 0 ? 0.2 : 0);
+      const seg = vlathe([[0, r * 0.86], [len * 0.82, r * 1.06], [len + 0.12, r * 0.8]], 7);
       seg.rotateZ(-ang);
       seg.translate(x, y, 0);
-      parts.push({ geo: seg, paint: WOOD, shade: k % 2 ? -0.04 : 0.1, surf: 'bark' });
+      parts.push({ geo: seg, paint: WOOD, shade: k % 2 ? 0 : 0.12, surf: 'bark' });
       x += Math.sin(ang) * len;
       y += Math.cos(ang) * len;
     }
-    const inner: [number, number][] = [[0, -0.2], [2.2, -0.75], [2.4, 0], [2.2, 0.75], [0, 0.2]];
-    const outer: [number, number][] = [[0, -0.75], [2.4, -0.1], [2.4, 0.1], [0, 0.75]];
-    for (let k = 0; k < 7; k++) {
-      const yaw = (k / 7) * Math.PI * 2 + v;
-      const droop = 0.25 + (k % 2) * 0.18;
-      const a = plate(inner, 0.3, 0);
-      a.rotateX(Math.PI / 2);
-      a.rotateZ(-droop);
-      const b = plate(outer, 0.3, 0);
-      b.rotateX(Math.PI / 2);
-      b.rotateZ(-droop - 0.55);
-      b.translate(Math.cos(droop) * 2.25, -Math.sin(droop) * 2.25, 0);
-      for (const g of [a, b]) {
-        g.rotateY(yaw);
-        g.translate(x, y + 0.1, 0);
-        parts.push({ geo: g, paint: '$leaf', shade: k % 2 ? -0.05 : 0.04, lit: 0.18, surf: 'needles' });
+    // A frond is a spine of three bent pieces with a folded, notched leaf on either side.
+    for (let k = 0; k < 9; k++) {
+      const yaw = (k / 9) * Math.PI * 2 + v * 1.3;
+      const lift = k % 3 === 0 ? 0.75 : k % 3 === 1 ? 0.35 : 0.1;
+      let px = 0;
+      let py = 0;
+      for (let j = 0; j < 3; j++) {
+        const slope = lift - j * 0.62;
+        const len = 1.75 - j * 0.15;
+        const w0 = [0.35, 0.95, 0.75][j]!;
+        const w1 = [0.95, 0.75, 0.05][j]!;
+        for (const s of [1, -1]) {
+          const leaf = plate([[0, 0], [len, 0], [len, s * w1], [len * 0.62, s * (w0 * 0.4 + w1 * 0.6) * 0.72], [len * 0.5, s * (w0 + w1) * 0.56], [len * 0.16, s * w0 * 0.72], [0, s * w0]], 0.09, 0);
+          leaf.rotateX(Math.PI / 2 + s * 0.42);
+          leaf.rotateZ(slope);
+          leaf.translate(px, py, 0);
+          leaf.rotateY(yaw);
+          leaf.translate(x, y + 0.15, 0);
+          parts.push({ geo: leaf, paint: '$leaf', shade: (k % 2 ? -0.05 : 0.04) + (s > 0 ? 0.03 : -0.03), lit: 0.16, surf: 'needles' });
+        }
+        px += Math.cos(slope) * len;
+        py += Math.sin(slope) * len;
       }
     }
-    parts.push({ geo: at(new THREE.OctahedronGeometry(0.55), x, y - 0.25, 0), paint: WOOD, shade: -0.3 });
+    for (const [dx, dz] of [[0.32, 0.25], [-0.3, 0.3], [0.05, -0.36]] as const) parts.push({ geo: at(ball(0.34, 7, 5), x + dx, y - 0.25, dz), paint: 0x8a5a34, surf: 'fur' });
     return parts;
   });
 }
@@ -717,57 +867,93 @@ export function lampBall(): THREE.BufferGeometry {
   return lampGeo;
 }
 
-/** A mesa or butte from an outline: stacked, slightly set-back layers in banded colours. */
+/**
+ * A mesa or butte: layers of rock standing on each other, each worn into upright ribs and gullies,
+ * with a ledge where a hard layer meets a soft one and scree at the foot.
+ */
 export function mesa(opts: { rx: number; rz: number; layers: number[]; bands: Paint[]; seed: number; points?: number; talus?: Paint; top?: Paint; inset?: number; rough?: number; taper?: number }): Proto {
-  const n = opts.points ?? 11;
-  const jit: number[] = [];
+  const n = (opts.points ?? 11) * 4;
   const rough = opts.rough ?? 0.46;
-  for (let i = 0; i < n; i++) jit.push(1.12 - rough + rough * frac(Math.sin((i + 1) * 12.9898 + opts.seed * 78.233) * 43758.5453));
   const parts: PartSpec[] = [];
-  let y = 0;
   const total = opts.layers.reduce((s, h) => s + h, 0);
-  let kNext = 1;
+  const S = opts.seed * 7.13;
+  const wave = (a: number, f: number, p: number): number => Math.sin(a * f + S * p + Math.sin(a * (f - 1) + S * 1.7) * 0.9);
+  /** The outline: a few big bays, then ribs of rock with sharp gullies between them. */
+  const rim = (a: number): number => 1 - rough * 0.42 + rough * 0.24 * wave(a, 3, 1) + rough * 0.16 * wave(a, 5, 2.3);
+  const ribs = Math.round((opts.points ?? 11) * 1.4);
+  const rib = (a: number, l: number): number => 1 - Math.pow(Math.abs(Math.sin(a * ribs * 0.5 + S + l * 0.7 + 0.6 * wave(a, 4, 3.1))), 0.55);
+  let y = 0;
+  let k = 1;
   opts.layers.forEach((hgt, l) => {
-    const k = kNext - (l === opts.layers.length - 1 ? 0.04 : 0);
-    const outline: [number, number][] = [];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const j = jit[i]! * (1 + 0.07 * Math.sin(l * 2.1 + i * 1.7 + opts.seed));
-      outline.push([Math.cos(a) * opts.rx * k * j, Math.sin(a) * opts.rz * k * j]);
-    }
-    const g = prism(outline, hgt + 0.4, 0.5);
-    // Sloping sides: each layer narrows toward its top (the lowest one most, like scree).
     const taper = l === 0 ? Math.min(opts.taper ?? 0.92, 0.84) : (opts.taper ?? 0.92);
-    // The next layer starts a little inside this one's top, leaving a ledge.
-    kNext = k * taper - (opts.inset ?? 0.085) * 0.4;
-    const pa = g.getAttribute('position');
-    for (let i = 0; i < pa.count; i++) {
-      const f = 1 + (taper - 1) * Math.min(1, Math.max(0, pa.getY(i) / (hgt + 0.4)));
-      pa.setXYZ(i, pa.getX(i) * f, pa.getY(i), pa.getZ(i) * f);
-    }
+    const lastLayer = l === opts.layers.length - 1;
+    const next = k * taper - (opts.inset ?? 0.085) * 0.55;
+    // Heights within the layer: foot, two rows of cliff, a rounded brow, then the ledge inward.
+    const rows: [number, number, number][] = [[-0.06, 1.02, 0.3], [0.12, 0.985, 0.9], [0.5, 0.965, 1], [0.86, 0.95, 0.8], [0.98, 0.915, 0.4], [1.0, lastLayer ? 0.55 : 0.78, 0.15]];
+    if (lastLayer) rows.push([1.03, 0.001, 0]);
+    const pos: number[] = [];
+    const idx: number[] = [];
+    rows.forEach(([t, w, deep], r) => {
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const kk = r >= 5 ? k * taper * w : k * (1 + (taper - 1) * Math.max(0, t)) * (w + 0.03);
+        const rr = rim(a) * (1 + 0.05 * Math.sin(l * 2.1 + a * 3 + S)) * (kk - deep * 0.1 * rib(a, l));
+        pos.push(Math.cos(a) * opts.rx * rr, y + t * hgt + (t > 0.9 && t < 1.02 ? hgt * 0.03 * wave(a, 6, 4) : 0), Math.sin(a) * opts.rz * rr);
+      }
+      if (r > 0) for (let i = 0; i < n; i++) {
+        const o = (r - 1) * (n + 1) + i;
+        idx.push(o, o + n + 1, o + 1, o + 1, o + n + 1, o + n + 2);
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
     g.computeVertexNormals();
-    g.translate(0, y - 0.2, 0);
+    // Close the seam's shading.
+    const N = g.getAttribute('normal');
+    for (let r = 0; r < rows.length; r++) {
+      const p0 = r * (n + 1);
+      const p1 = p0 + n;
+      const x = N.getX(p0) + N.getX(p1);
+      const yy = N.getY(p0) + N.getY(p1);
+      const z = N.getZ(p0) + N.getZ(p1);
+      const len = Math.hypot(x, yy, z) || 1;
+      N.setXYZ(p0, x / len, yy / len, z / len);
+      N.setXYZ(p1, x / len, yy / len, z / len);
+    }
     const y0 = y;
     parts.push({
       geo: g,
-      paint: l === opts.layers.length - 1 && opts.top ? opts.top : opts.bands[l % opts.bands.length]!,
+      paint: lastLayer && opts.top ? opts.top : opts.bands[l % opts.bands.length]!,
       lit: 0.1,
       surf: 'rock',
-      vshade: (p, nn) => (nn.y > 0.7 ? 0.08 : -0.2 + 0.24 * Math.min(1, Math.max(0, (p.y - y0) / hgt))),
+      vshade: (p, nn) => (nn.y > 0.7 ? 0.1 : -0.12 + 0.16 * Math.min(1, Math.max(0, (p.y - y0) / hgt))),
     });
     y += hgt;
+    k = next;
   });
   if (opts.talus) {
-    const r = Math.max(opts.rx, opts.rz);
-    const g = vlathe([[-1, 1.22], [total * 0.08, 0.92], [total * 0.13, 0.6]], 14);
-    g.scale(r * (opts.rx / r), 1, r * (opts.rz / r));
+    const m = n;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    [[-1, 1.3], [total * 0.045, 1.12], [total * 0.12, 0.93], [total * 0.15, 0.7]].forEach(([yy, w], r) => {
+      for (let i = 0; i <= m; i++) {
+        const a = (i / m) * Math.PI * 2;
+        const rr = rim(a) * w! * (1 + 0.06 * wave(a, 7, 5) * (r < 3 ? 1 : 0));
+        pos.push(Math.cos(a) * opts.rx * rr, yy! * (1 + 0.25 * wave(a, 9, 6)), Math.sin(a) * opts.rz * rr);
+      }
+      if (r > 0) for (let i = 0; i < m; i++) {
+        const o = (r - 1) * (m + 1) + i;
+        idx.push(o, o + m + 1, o + 1, o + 1, o + m + 1, o + m + 2);
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
     parts.push({ geo: g, paint: opts.talus, surf: 'dirt' });
   }
   return new Proto(parts);
-}
-
-function frac(v: number): number {
-  return v - Math.floor(v);
 }
 
 /** A rock arch spanning x = -span..span, standing on two banded pillars. */
@@ -812,5 +998,11 @@ export function warmProps(): void {
   }
   for (let v = 0; v < 3; v++) balloon(v);
   pumpkins();
+  for (let v = 0; v < 3; v++) {
+    towel(v);
+    bazaar(v);
+    tent(v);
+  }
+  [iceVan, beachBar, cutter, starfish, skull].forEach((f) => f());
   [poplar, farTree, hedge, reeds, flowers, barn, farBarn, silo, farmhouse, windmillTower, windmillSails, fence, roundBale, baleStack, scarecrow, well, laundry, arrowSign, stand, jetty, rowboat, parasol, beachHut, lifeguard, pier, lighthouse, sailboat, buoy, sandcastle, tuft, barrelCactus, pricklyPear, adobe, tumbleweed].forEach((f) => f());
 }

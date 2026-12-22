@@ -112,7 +112,7 @@ const LIGHTS_CAST = LIGHTS.replace(
   'getDirectionalLightInfo( directionalLight, directLight );',
   `getDirectionalLightInfo( directionalLight, directLight );
     #if UNROLLED_LOOP_INDEX == 0
-      directLight.color *= mix( vec3( 1.0 ), vec3( 0.42, 0.5, 0.8 ), ( 1.0 - castLit ) * smoothstep( 0.46, 0.66, dot( normal, directLight.direction ) * 0.5 + 0.5 ) );
+      directLight.color *= mix( vec3( 1.0 ), vec3( 0.42, 0.5, 0.8 ), 1.0 - castLit );
     #endif`,
 );
 const GRADIENT = THREE.ShaderChunk.gradientmap_pars_fragment.replace('vec3( texture2D( gradientMap, coord ).r )', 'texture2D( gradientMap, coord ).rgb');
@@ -136,7 +136,9 @@ const PAINT_MAIN = /* glsl */ `
 #elif defined( LAND )
   float castLit = castLight( vCastP, 0.15 );
 #else
-  float castLit = castLight( vCastP, 1.7 );
+  // Faces that look away from the light are in their own shade already; slanting ones need more room.
+  float castFace = castFacing( normalize( vPaintN ) );
+  float castLit = mix( 1.0, castLight( vCastP, 1.7 + 5.0 * ( 1.0 - castFace ) * ( 1.0 - castFace ) ), smoothstep( 0.06, 0.22, castFace ) );
 #endif
 float gloss = 0.0;
 {
@@ -199,7 +201,7 @@ const PAINT_LIGHT = /* glsl */ `
     }
   #endif
   // A cast shadow also takes some of the sky's light: it reads as one clear shape.
-  outgoingLight *= mix( vec3( 0.56, 0.64, 0.92 ), vec3( 1.0 ), mix( 1.0, castLit, smoothstep( 0.46, 0.66, dot( rimN, castSun() ) * 0.5 + 0.5 ) ) );
+  outgoingLight *= mix( vec3( 0.56, 0.64, 0.92 ), vec3( 1.0 ), castLit );
   float selfAmount = SELF_AMOUNT;
   if ( selfAmount > 0.0 ) {
     float lit = dot( outgoingLight, vec3( 0.3333 ) ) / max( dot( diffuseColor.rgb, vec3( 0.3333 ) ), 0.05 );
@@ -290,14 +292,6 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;${PAINT_PARS}`)
       .replace('#include <gradientmap_pars_fragment>', GRADIENT)
-      .replace('#include <lights_toon_pars_fragment>', `#include <lights_toon_pars_fragment>
-vec3 castSun() {
-  #if NUM_DIR_LIGHTS > 0
-    return directionalLights[ 0 ].direction;
-  #else
-    return vec3( 0.0, 1.0, 0.0 );
-  #endif
-}`)
       .replace('#include <color_fragment>', `#include <color_fragment>${PAINT_MAIN}`)
       .replace('#include <lights_fragment_begin>', LIGHTS_CAST)
       .replace('#include <opaque_fragment>', `${PAINT_LIGHT.replace('SELF_AMOUNT', self.toFixed(3)).replace('RIM_AMOUNT', rim.toFixed(3))}\n#include <opaque_fragment>`);

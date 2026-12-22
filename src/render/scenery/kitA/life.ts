@@ -470,3 +470,35 @@ export function critterGeometry(c: Critter): THREE.BufferGeometry {
   l.add(c, 0, 0, 0, 0, 0, { joy: 0 });
   return l.build()!.geometry;
 }
+
+/** A dolphin along +x, for leaping out of the water. */
+export function dolphin(): Critter {
+  return once('dolphin', (c) => {
+    const back = 0x4d86c4;
+    c.add(b(0.6, [0, 0, 0], [2.3, 0.85, 0.8], 12, 8), back);
+    c.add(b(0.52, [0.1, -0.14, 0], [2.1, 0.72, 0.76], 11, 7), 0xf4f8ff);
+    c.add(b(0.24, [1.38, -0.04, 0], [1.7, 0.6, 0.75], 8, 6), back);
+    c.add(place(cone(0.3, 0.75, 5), { at: [-0.1, 0.42, 0], rot: [0, 0, 0.55], scale: [1.2, 1, 0.35] }), back);
+    for (const s of [1, -1]) c.add(b(0.3, [0.5, -0.32, s * 0.45], [1, 0.22, 1.1], 6, 4, [s * 0.5, -s * 0.5, 0]), back);
+    const tail: Joint = { at: [-1.1, 0, 0], axis: [0, 0, 0.35], speed: 6 };
+    c.add(place(cone(0.32, 1.0, 7), { at: [-1.0, 0, 0], rot: [0, 0, Math.PI / 2] }), back, tail);
+    for (const s of [1, -1]) c.add(b(0.34, [-1.85, 0, s * 0.3], [0.7, 0.2, 1.2], 6, 4, [0, s * 0.6, 0]), back, tail);
+    eyes(c, 1.0, 0.12, 0.4, 0.09, null);
+  });
+}
+
+/** A big friendly whale: belly grooves, a grin, a spout of water. Faces +x, ~8 m. */
+export function whale(): Critter {
+  return once('whale', (c) => {
+    const back = 0x3f62b8;
+    c.add(b(2.1, [0, 0, 0], [1.75, 0.9, 1], 16, 11), back);
+    c.add(b(1.98, [0.35, -0.42, 0], [1.6, 0.72, 0.96], 14, 9), 0xe8f0ff);
+    for (let i = -3; i <= 3; i++) c.add(b(0.09, [1.7, -1.12 + Math.abs(i) * 0.1, i * 0.34], [16, 0.7, 0.7], 6, 4), 0xb4c6ee);
+    const tail: Joint = { at: [-2.8, 0.2, 0], axis: [0, 0, 0.25], speed: 1.6 };
+    c.add(place(cone(1.15, 3.2, 9), { at: [-2.6, 0.1, 0], rot: [0, 0, 1.25] }), back, tail);
+    for (const s of [1, -1]) c.add(b(1.0, [-5.6, 1.15, s * 1.0], [0.75, 0.22, 1.35], 8, 5, [0, s * 0.55, 0]), back, tail);
+    for (const s of [1, -1]) c.add(b(0.95, [0.9, -0.9, s * 1.9], [0.7, 0.2, 1.3], 8, 5, [s * 0.4, -s * 0.4, 0]), back, { at: [0.9, -0.7, s * 1.4], axis: [0.35 * s, 0, 0], speed: 1.8 });
+    eyes(c, 2.55, 0.35, 1.5, 0.26, null);
+    for (let i = 0; i < 6; i++) c.add(b(0.34 + i * 0.07, [1.0 + (i % 2 ? 0.2 : -0.2) * i * 0.35, 2.0 + i * 0.5, (i % 3 - 1) * 0.2 * i * 0.5], [1, 1, 1], 7, 5), 0xe6f7ff, { at: [1, 2, 0], axis: [0, 0, 0.12], speed: 5, phase: i });
+  });
+}

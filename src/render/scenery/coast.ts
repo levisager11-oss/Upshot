@@ -11,17 +11,24 @@ import { colorAt } from '../style';
 import { protoGeometry, type Paint } from './kitA/batch';
 import { ChunkBuilder, disposeChunk, updateChunk, type Mover } from './kitA/chunk';
 import { coastIsles } from './kitA/field';
+import { bird, bunting, critterGeometry, dog, dolphin, flyer, person, seal, whale, type Pose } from './kitA/life';
 import { Placer } from './kitA/placer';
-import { beachHut, buoy, farTree, lampBall, lifeguard, lighthouse, palm, parasol, pier, rowboat, sailboat, sandcastle, seaStack, stone, tuft, warmProps, farmhouse } from './kitA/props';
+import { crowd, settle } from './meadows';
+import { beachBar, beachHut, buoy, cutter, farTree, iceVan, lampBall, lifeguard, lighthouse, palm, parasol, pier, rowboat, sailboat, sandcastle, seaStack, starfish, stone, towel, tuft, warmProps, farmhouse } from './kitA/props';
 
 const ROCK: Paint = ['groundDark', 'propA', 0.18];
-const HUTS: Paint[] = ['propA', 'mid', 'far', 'groundAccent', 'lamp', ['propA', 'propB', 0.45]];
-const SAILS: Paint[] = ['propA', 'mid'];
+const HUTS: Paint[] = [0xf0584a, 0x27b8c8, 0xffc533, 0x3cbc7a, 0xff8ab8, 0x5a8af0];
+const SAILS: Paint[] = [0xf0343c, 0xffb52e];
+const SHADES: Paint[] = [0xf0343c, 0x2f8fe8, 0xffc533, 0xff7ab0, 0x3cbc7a];
 const PALM: Paint[] = ['plant', ['plant', 'near', 0.4]];
 
 let boatGeo: THREE.BufferGeometry | null = null;
 let boatGeoB: THREE.BufferGeometry | null = null;
 let buoyGeo: THREE.BufferGeometry | null = null;
+let cutterGeo: THREE.BufferGeometry | null = null;
+let gullGeo: THREE.BufferGeometry | null = null;
+let dolphinGeo: THREE.BufferGeometry | null = null;
+let whaleGeo: THREE.BufferGeometry | null = null;
 
 function build(spec: ChunkSpec): THREE.Object3D {
   warmProps();
@@ -36,6 +43,8 @@ function build(spec: ChunkSpec): THREE.Object3D {
   const boats: Mover[] = [];
   const boatsB: Mover[] = [];
   const buoys: Mover[] = [];
+  const cutters: Mover[] = [];
+  const leapers: Mover[] = [];
 
   /** Water deep enough for a boat at (x, z)? */
   const deep = (x: number, z: number, d = 1.6): boolean => p.sample(x, z).h < -d;
@@ -80,9 +89,20 @@ function build(spec: ChunkSpec): THREE.Object3D {
           hutX = x + (huts % 5 === 0 ? rng.range(50, 90) : rng.range(5.5, 7));
         } else hutX = x + 3;
       }
-      if (rng.next() < 0.2 * p.keep(x)) p.put(parasol(), x + rng.range(-2, 2), zs + dir * rng.range(3, 10), { r: 2.1, h: 3.4, vars: { c: rng.pick(['propA', 'mid', 'lamp'] as Paint[]) }, rotY: rng.range(0, 6) });
+      if (rng.next() < 0.3 * p.keep(x)) {
+        // A family's place on the sand: parasol, towels, somebody waving.
+        const px = x + rng.range(-2, 2);
+        const pz = zs + dir * rng.range(4, 11);
+        const c = rng.pick(SHADES);
+        if (p.put(parasol(), px, pz, { r: 2.1, h: 3.4, scale: 1.25, vars: { c }, rotY: rng.range(0, 6) })) {
+          p.put(towel(rng.int(0, 2)), px + 2.6, pz + 1.2, { r: 1.2, h: 0.4, scale: 1.2, vars: { c: rng.pick(SHADES) }, rotY: rng.range(-0.5, 0.5) });
+          if (rng.next() < 0.7) settle(p, person(rng.int(0, 39), rng.pick(['wave', 'cheer', 'sit', 'point'] as Pose[])), px - 1.8, pz + 1.6, rng.range(-0.5, 0.5), { scale: 1.25, jump: rng.next() < 0.4 ? 0.6 : 0, r: 0.6 });
+        }
+      }
+      if (rng.next() < 0.1 * p.keep(x)) p.put(starfish(), x, zs + dir * rng.range(0, 6), { r: 0.6, h: 0.3, vars: { c: rng.pick([0xff7a4a, 0xff8ab8, 0xffc533] as Paint[]) }, rotY: rng.range(0, 6) });
+      if (rng.next() < 0.1 * p.keep(x)) settle(p, person(rng.int(0, 39), 'cheer'), x, zs + dir * rng.range(-3, 1), rng.range(-0.4, 0.4), { scale: 1.2, jump: 0.5, r: 0.6, force: true, y: Math.max(-0.8, p.sample(x, zs).h - 0.7) });
       if (rng.next() < 0.08 * p.keep(x)) p.put(tuft(), x, zs + dir * rng.range(22, 40), { r: 1, h: 2, rotY: rng.range(0, 6) });
-      if (rng.next() < 0.05 * p.keep(x)) p.put(palm(rng.int(0, 2)), x, zs + dir * rng.range(24, 40), { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, rotY: rng.range(0, 6) });
+      if (rng.next() < 0.1 * p.keep(x)) p.put(palm(rng.int(0, 2)), x, zs + dir * rng.range(24, 40), { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, rotY: rng.range(0, 6) });
     }
   };
 
@@ -92,9 +112,18 @@ function build(spec: ChunkSpec): THREE.Object3D {
     beach(x0, x1, false);
     const lx = x0 + rng.range(70, 170);
     const lz = shore(lx, -1, 400);
-    if (!Number.isNaN(lz)) p.put(lifeguard(), lx, lz - 10, { r: 3, h: 9});
-    p.scatter(cb.n(4), [x0, x1], [18, 60], (x, z) => p.put(sandcastle(), x, z, { r: 1.6, h: 2.2, rotY: rng.range(-0.4, 0.4)}));
+    if (!Number.isNaN(lz)) {
+      p.put(lifeguard(), lx, lz - 10, { r: 3, h: 9, scale: 1.15 });
+      p.put(beachBar(), lx - 24, lz - 14, { r: 4, h: 7, scale: 1.3 });
+      crowd(p, lx - 23, lz - 6, 5);
+      p.put(iceVan(), lx + 22, lz - 15, { r: 3.4, h: 7, scale: 1.25, rotY: -0.1 });
+      crowd(p, lx + 21, lz - 8, 6, { deep: 1.5 });
+      cb.life.add(bunting(14), lx - 14, p.y(lx, lz - 14) + 6, lz - 14, 0, 0);
+      settle(p, dog(2), lx + 10, lz - 5, 0.4, { scale: 1.3, jump: 0.9 });
+    }
+    p.scatter(cb.n(4), [x0, x1], [18, 60], (x, z) => p.put(sandcastle(), x, z, { r: 1.6, h: 2.2, rotY: rng.range(-0.4, 0.4) }));
   } else if (scene === 6) {
+    crowd(p, x0 + 100, shore(x0 + 100, -1, 400) - 5, 5);
     beach(x0, x1, true);
     beach(x0, x1, false);
     p.scatter(cb.n(8), [x0, x1], [-200, -30], (x, z) => p.put(palm(rng.int(0, 2)), x, z, { r: 3, h: 10, vars: { leaf: rng.pick(PALM) }, rotY: rng.range(0, 6) }));
@@ -109,6 +138,8 @@ function build(spec: ChunkSpec): THREE.Object3D {
       p.take(px, z, 3);
     }
     p.cb.props.add(rowboat(), [px + 4, 0, end - 6], 0.2, 1.3);
+    for (let i = 0; i < 5; i++) settle(p, person(i * 7 + 2, i % 2 ? 'wave' : 'cheer'), px + (i % 2 ? 0.8 : -0.8), end - 5 - i * 3.4, rng.range(-0.3, 0.3), { y: 2.0, force: true, scale: 1.2, jump: i % 2 ? 0.4 : 0 });
+    cutters.push({ x: px + 34, y: 0.05, z: end - 12, rotY: 0.2, scale: 1.7, phase: 1, kind: 'bob', speed: 1.1 });
     boat(px + 18, end - 20);
     boat(px - 22, end - 34);
     if (!Number.isNaN(zs)) beach(x0, x1, true);
@@ -164,7 +195,38 @@ function build(spec: ChunkSpec): THREE.Object3D {
     const c = cb.field.col(x);
     if (!c.land || c.d < 6 || rng.next() > 0.3) continue;
     const z = -rng.range(20, c.W * 0.8);
-    p.put(rng.next() < 0.5 ? tuft() : stone(rng.int(0, 3)), x, z, { r: 1.5, h: 1.8, vars: { rock: ROCK }, rotY: rng.range(0, 6) });
+    const roll = rng.next();
+    if (roll < 0.3) settle(p, seal(), x, z, rng.range(-0.6, 0.6) + (rng.next() < 0.5 ? Math.PI : 0), { scale: 1.4, r: 1.3, jump: 0.5 });
+    else if (roll < 0.42) settle(p, bird(0), x, z, rng.range(-3, 3), { scale: 1.2, r: 0.6 });
+    else p.put(roll < 0.7 ? tuft() : stone(rng.int(0, 3)), x, z, { r: 1.5, h: 1.8, vars: { rock: ROCK }, rotY: rng.range(0, 6) });
+  }
+
+  /* ── Out at sea: dolphins leaping alongside, a whale now and then, a cutter with its gulls ── */
+  if (scene !== 0 && scene !== 6) {
+    const dx = x0 + rng.range(40, 160);
+    const dz = -rng.range(24, 60);
+    if (deep(dx, dz) && deep(dx + 12, dz)) for (let i = 0; i < 3; i++) leapers.push({ x: dx + i * 5, y: 0, z: dz - i * 3.4, rotY: 0, scale: 1.5, phase: i * 0.55, kind: 'leap', speed: 1 });
+    if (rng.next() < 0.55) p.scatter(1, [x0 + 20, x1 - 20], [-150, -70], (x, z) => {
+      if (!deep(x, z, 3)) return false;
+      p.take(x, z, 12);
+      whaleGeo ??= critterGeometry(whale());
+      cb.set(whaleGeo, [{ x, y: 0.4, z, rotY: rng.range(-0.3, 0.3), scale: 1.9, phase: 0, kind: 'bob', speed: 0.6 }], true);
+      return true;
+    }, 8);
+    if (rng.next() < 0.6) p.scatter(1, [x0 + 20, x1 - 20], [-120, -45], (x, z) => {
+      if (!p.ok(x, z, 9, 10, { wet: true, minH: -1.8 })) return false;
+      p.take(x, z, 9);
+      cutters.push({ x, y: 0.05, z, rotY: rng.range(-0.3, 0.3), scale: 1.7, phase: rng.range(0, 6), kind: 'bob', speed: 1.1 });
+      return true;
+    }, 6);
+  }
+  const gulls: Mover[] = [];
+  for (let i = 0; i < cb.n(7); i++) gulls.push({ x: x0 + rng.range(0, 240), y: rng.range(9, 40), z: -rng.range(26, 100), rotY: 0, scale: rng.range(0.9, 1.4), phase: rng.range(0, 40), kind: 'fly', speed: rng.range(0.6, 1), range: rng.range(12, 30) });
+  gullGeo ??= critterGeometry(flyer(0));
+  cb.set(gullGeo, gulls, true);
+  if (leapers.length) {
+    dolphinGeo ??= critterGeometry(dolphin());
+    cb.set(dolphinGeo, leapers, true);
   }
 
   /* ── Far: sea stacks and boats in the haze ── */
@@ -174,6 +236,10 @@ function build(spec: ChunkSpec): THREE.Object3D {
   boatGeo ??= protoGeometry(sailboat(), spec.world, 2100, { c: SAILS[0]! });
   boatGeoB ??= protoGeometry(sailboat(), spec.world, 2100, { c: SAILS[1]! });
   buoyGeo ??= protoGeometry(buoy(), spec.world, 2100, { c: 'propA' });
+  if (cutters.length) {
+    cutterGeo ??= protoGeometry(cutter(), spec.world, 2100);
+    cb.set(cutterGeo, cutters);
+  }
   cb.set(boatGeo, boats);
   cb.set(boatGeoB, boatsB);
   cb.set(buoyGeo, buoys);

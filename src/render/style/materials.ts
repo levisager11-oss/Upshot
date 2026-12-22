@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { CAST_PARS, castUniforms } from './cast';
-import { paintTiles, TILE_M } from './tiles';
+import { paintTiles, TILE_M, PANE } from './tiles';
 
 /** Shared by every toon material; the sky sets these from the region's palette each frame. */
 export const styleUniforms = {
@@ -82,6 +82,8 @@ export interface ToonOptions {
   life?: boolean;
   /** The land itself: shadows start right at the foot of what casts them. */
   land?: boolean;
+  /** Mountains and skylines far away: no shadows from other scenery fall on them. */
+  distant?: boolean;
 }
 
 /** The `self` value for hero objects. */
@@ -127,11 +129,54 @@ varying vec3 vCastP;
 flat varying float vSurf;
 ${CAST_PARS}
 const float TILE_M[ ${TILE_M.length} ] = float[ ${TILE_M.length} ]( ${TILE_M.map((n) => n.toFixed(2)).join(', ')} );
-float softNoise( vec2 p ) { return texture( uTiles, vec3( p, 0.0 ) ).a; }`;
+float softNoise( vec2 p ) { return texture( uTiles, vec3( p, 0.0 ) ).a; }
+#ifndef HERO
+float hash21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.13 ); }
+/** Rows of windows on a wall: frames, sills, lit rooms with curtains and somebody at home (rgb and strength go to pane). */
+vec3 windows( vec3 wall, int code, float seed, bool side, inout vec4 pane ) {
+  vec2 w = vec2( side ? vPaintP.z : vPaintP.x, vPaintP.y ) / ( code == 24 ? vec2( ${PANE.panes[0].toFixed(1)}, ${PANE.panes[1].toFixed(1)} ) : code == 25 ? vec2( ${PANE.panesBig[0].toFixed(1)}, ${PANE.panesBig[1].toFixed(1)} ) : vec2( ${PANE.arches[0].toFixed(1)}, ${PANE.arches[1].toFixed(1)} ) );
+  vec2 id = floor( w );
+  vec2 f = w - id - 0.5;
+  vec2 aa = clamp( fwidth( w ), 0.004, 0.3 );
+  float a = max( aa.x, aa.y );
+  float h = hash21( id + vec2( seed * 371.0, side ? 57.0 : 11.0 ) );
+  float h2 = fract( h * 57.31 );
+  float h3 = fract( h * 131.7 );
+  vec2 q = abs( f ) - vec2( 0.25, 0.3 );
+  float d = max( q.x, q.y );
+  if ( code == 26 && f.y > 0.08 ) d = length( vec2( f.x, ( f.y - 0.08 ) * 1.15 ) ) - 0.25;
+  float frame = 1.0 - smoothstep( 0.065 - a, 0.065 + a, d );
+  float glass = 1.0 - smoothstep( -a, a, d );
+  float sill = ( 1.0 - smoothstep( -a, a, abs( f.x ) - 0.36 ) ) * ( 1.0 - smoothstep( -a, a, abs( f.y + 0.39 ) - 0.03 ) );
+  float under = ( 1.0 - smoothstep( -a, a, abs( f.x ) - 0.34 ) ) * ( 1.0 - smoothstep( -a, a, abs( f.y + 0.445 ) - 0.03 ) );
+  vec3 trim = mix( wall, vec3( 1.0, 0.95, 0.9 ), 0.55 );
+  vec3 c = mix( wall, wall * vec3( 0.6, 0.6, 0.78 ), under );
+  c = mix( c, trim, max( frame, sill ) );
+  float bars = max( 1.0 - smoothstep( 0.012, 0.012 + a, abs( f.x ) ), 1.0 - smoothstep( 0.012, 0.012 + a, abs( f.y - 0.1 ) ) ) * step( a, 0.12 );
+  if ( h < ( code == 25 ? 0.34 : 0.56 ) ) {
+    vec3 room = h2 < 0.66 ? vec3( 1.0, 0.78, 0.36 ) : h2 < 0.84 ? vec3( 1.0, 0.6, 0.42 ) : h2 < 0.93 ? vec3( 0.55, 0.92, 1.0 ) : vec3( 1.0, 0.62, 0.86 );
+    room *= 0.78 + 0.45 * ( 1.0 - clamp( length( f - vec2( 0.0, 0.16 ) ) * 2.6, 0.0, 1.0 ) );
+    if ( a < 0.2 ) {
+      if ( h3 > 0.55 ) room = mix( room, room * vec3( 0.86, 0.5, 0.52 ), smoothstep( 0.13, 0.15, abs( f.x ) + ( f.y + 0.3 ) * 0.09 ) );
+      if ( h3 < 0.16 ) {
+        vec2 p = f - vec2( ( h2 - 0.5 ) * 0.2, -0.05 );
+        float who = min( length( p * vec2( 1.0, 1.1 ) ) - 0.065, length( ( p + vec2( 0.0, 0.2 ) ) * vec2( 1.0, 0.8 ) ) - 0.11 );
+        room = mix( room, room * vec3( 0.32, 0.2, 0.34 ), 1.0 - smoothstep( 0.0, a + 0.01, who ) );
+      }
+    }
+    pane = vec4( mix( room, trim * 0.7, bars ), glass * ( code == 25 ? 0.62 : 1.0 ) );
+  } else {
+    vec3 dark = mix( vec3( 0.13, 0.16, 0.44 ), vec3( 0.42, 0.42, 0.85 ), clamp( f.y * 1.4 + 0.5, 0.0, 1.0 ) );
+    dark += 0.16 * step( abs( f.x + f.y * 0.5 - ( h2 - 0.5 ) * 0.3 ), 0.045 );
+    c = mix( c, mix( dark, trim * 0.8, bars ), glass );
+  }
+  return c;
+}
+#endif`;
 
 /** Works out what the surface is made of and paints it over the plain colour. */
 const PAINT_MAIN = /* glsl */ `
-#ifdef HERO
+#if defined( HERO ) || defined( DISTANT )
   float castLit = 1.0;
 #elif defined( LAND )
   float castLit = castLight( vCastP, 0.15 );
@@ -141,8 +186,10 @@ const PAINT_MAIN = /* glsl */ `
   float castLit = mix( 1.0, castLight( vCastP, 1.7 + 5.0 * ( 1.0 - castFace ) * ( 1.0 - castFace ) ), smoothstep( 0.06, 0.22, castFace ) );
 #endif
 float gloss = 0.0;
+vec4 pane = vec4( 0.0 );
 {
   int code = int( vSurf + 0.01 );
+  int layer = code < 24 ? code : code < 27 && fract( vSurf + 0.01 ) > 0.5 ? 11 : 0;
   float vary = fract( vSurf + 0.01 );
   vec3 an = abs( vPaintN );
   bool flatOn = an.y > 0.72 && ( code < 9 || code == 10 || code == 20 || code == 21 );
@@ -153,16 +200,16 @@ float gloss = 0.0;
     q *= 5.0;
   #endif
   if ( code == 14 || code == 18 ) q.x *= 1.0;
-  vec4 s = texture( uTiles, vec3( q / TILE_M[ code ] + vary * vec2( 7.31, 3.17 ), float( code ) ) );
+  vec4 s = texture( uTiles, vec3( q / TILE_M[ code ] + vary * vec2( 7.31, 3.17 ), float( layer ) ) );
   vec3 c = diffuseColor.rgb;
   c *= 0.92 + 0.16 * s.a;
-  c = mix( c, c * vec3( 0.42, 0.44, 0.62 ), s.r );
+  c = mix( c, c * ( code == 8 ? vec3( 0.5, 0.7, 1.02 ) : vec3( 0.42, 0.44, 0.62 ) ), s.r );
   c = mix( c, c * 1.12 + vec3( 0.13, 0.12, 0.06 ), s.g );
   if ( s.b > 0.02 ) {
     vec3 extra = vec3( 0.95 );
     if ( code == 1 ) { float f = softNoise( floor( q * 0.13 ) * 0.371 ); extra = f < 0.42 ? vec3( 1.0, 0.98, 0.95 ) : f < 0.56 ? vec3( 1.0, 0.72, 0.08 ) : vec3( 0.98, 0.3, 0.42 ); }
     else if ( code == 5 ) extra = c * 1.25 + 0.05;
-    else if ( code == 11 ) extra = mix( c, vec3( 0.85, 0.78, 0.7 ), 0.65 );
+    else if ( layer == 11 ) extra = mix( c, vec3( 0.85, 0.78, 0.7 ), 0.65 );
     else if ( code == 17 ) extra = vec3( 0.55, 0.6, 0.7 );
     c = mix( c, extra, s.b );
   }
@@ -170,11 +217,15 @@ float gloss = 0.0;
     if ( code > 0 && code < 9 ) {
       // Big soft patches, so that no field is one flat colour from end to end.
       float big = softNoise( vPaintP.xz * vec2( 0.0031, 0.0043 ) );
-      c *= mix( vec3( 0.84, 0.88, 0.98 ), vec3( 1.12, 1.08, 0.94 ), big );
+      c *= code == 8 ? mix( vec3( 0.86, 0.94, 1.03 ), vec3( 1.05, 1.03, 1.0 ), big ) : mix( vec3( 0.84, 0.88, 0.98 ), vec3( 1.12, 1.08, 0.94 ), big );
     }
   #endif
   if ( code == 16 ) gloss = 1.0;
   else if ( code == 17 ) gloss = 0.6 * ( 1.0 - s.b );
+  if ( code == 27 ) pane = vec4( diffuseColor.rgb, 1.0 );
+  #ifndef HERO
+    else if ( code > 23 && an.y < 0.5 ) c = windows( c, code, vary, an.x > an.z, pane );
+  #endif
   diffuseColor.rgb = c;
 }`;
 
@@ -202,6 +253,7 @@ const PAINT_LIGHT = /* glsl */ `
   #endif
   // A cast shadow also takes some of the sky's light: it reads as one clear shape.
   outgoingLight *= mix( vec3( 0.56, 0.64, 0.92 ), vec3( 1.0 ), castLit );
+  outgoingLight = mix( outgoingLight, pane.rgb * 1.12, pane.a );
   float selfAmount = SELF_AMOUNT;
   if ( selfAmount > 0.0 ) {
     float lit = dot( outgoingLight, vec3( 0.3333 ) ) / max( dot( diffuseColor.rgb, vec3( 0.3333 ) ), 0.05 );
@@ -281,6 +333,7 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
   if (self > 0) mat.defines.HERO = 1;
   if (options.life) mat.defines.LIFE = 1;
   if (options.land) mat.defines.LAND = 1;
+  if (options.distant) mat.defines.DISTANT = 1;
   mat.onBeforeCompile = (shader) => {
     addPaint(shader);
     shader.vertexShader = shader.vertexShader
@@ -296,7 +349,7 @@ export function toon(options: ToonOptions = {}): THREE.MeshToonMaterial {
       .replace('#include <lights_fragment_begin>', LIGHTS_CAST)
       .replace('#include <opaque_fragment>', `${PAINT_LIGHT.replace('SELF_AMOUNT', self.toFixed(3)).replace('RIM_AMOUNT', rim.toFixed(3))}\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `upshot-toon-${rim.toFixed(3)}-${self.toFixed(3)}-${options.life ? 1 : 0}-${options.land ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `upshot-toon-${rim.toFixed(3)}-${self.toFixed(3)}-${options.life ? 1 : 0}-${options.land ? 1 : 0}-${options.distant ? 1 : 0}`;
   cache.set(key, mat);
   return mat;
 }

@@ -329,7 +329,7 @@ export function tractor(v: number): Proto {
       { geo: at(new THREE.CylinderGeometry(r * 0.18, r * 0.18, w * 1.3, 7), x, r, z, Math.PI / 2), paint: 0x3a3548 },
     ];
     const parts: PartSpec[] = [
-      { geo: at(roundedBox(2.4, 1.0, 1.15, 0.22, 2), 1.0, 1.65, 0), paint: body, surf: 'paint' },
+      { geo: at(roundedBox(2.4, 1.0, 1.15, 0.22, 1), 1.0, 1.65, 0), paint: body, surf: 'paint' },
       { geo: at(roundedBox(0.5, 1.15, 1.25, 0.12, 1), 2.1, 1.6, 0), paint: 0xd9dfec, surf: 'metal' },
       { geo: at(roundedBox(1.7, 0.8, 1.7, 0.2, 1), -0.6, 1.35, 0), paint: body, surf: 'paint' },
       { geo: at(roundedBox(0.5, 1.1, 0.95, 0.18, 1), -1.25, 2.15, 0), paint: 0x4a3f56 },
@@ -511,7 +511,7 @@ export function iceVan(): Proto {
       { geo: at(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 12), x, 0.55, -1.15, Math.PI / 2), paint: 0x3a3548 },
     ];
     const parts: PartSpec[] = [
-      { geo: at(roundedBox(5.4, 2.6, 2.6, 0.4, 2), 0, 1.95, 0), paint: 0xfff6e6, surf: 'paint' },
+      { geo: at(roundedBox(5.4, 2.6, 2.6, 0.4, 1), 0, 1.95, 0), paint: 0xfff6e6, surf: 'paint' },
       { geo: at(roundedBox(5.5, 0.8, 2.7, 0.25, 1), 0, 1.0, 0), paint: 0xff7ab0, surf: 'paint' },
       { geo: at(roundedBox(1.5, 1.4, 2.4, 0.35, 1), 3.0, 1.35, 0), paint: 0xff7ab0, surf: 'paint' },
       { geo: at(roundedBox(0.2, 1.0, 2.0, 0.08, 1), 2.72, 2.45, 0, 0, 0, 0.15), paint: 0x8fdcf5 },

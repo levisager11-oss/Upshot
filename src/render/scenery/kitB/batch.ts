@@ -3,9 +3,8 @@
  * hundreds of small geometries, and lets thousands of windows be written straight in.
  */
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { SURF, type Surf } from '../../style';
+import { SURF, chamferBox, type Surf } from '../../style';
 
 const WHITE = new THREE.Color(0xffffff);
 const DEEP = new THREE.Color(0x101538);
@@ -31,6 +30,11 @@ class Floats {
     this.reserve(1);
     this.a[this.n++] = v;
   }
+  pushAll(from: Float32Array): void {
+    this.reserve(from.length);
+    this.a.set(from, this.n);
+    this.n += from.length;
+  }
   push3(x: number, y: number, z: number): void {
     this.reserve(3);
     const a = this.a;
@@ -52,7 +56,7 @@ const UR = 0.4;
 let unitBox: { p: Float32Array; n: Float32Array } | null = null;
 function unitRoundedBox(): { p: Float32Array; n: Float32Array } {
   if (unitBox) return unitBox;
-  const r = new RoundedBoxGeometry(2, 2, 2, 1, UR);
+  const r = chamferBox(2, 2, 2, UR / 0.8);
   const g = r.index ? r.toNonIndexed() : r;
   unitBox = { p: (g.getAttribute('position').array as Float32Array).slice(), n: (g.getAttribute('normal').array as Float32Array).slice() };
   g.dispose();
@@ -263,6 +267,22 @@ export class Batch {
     // top
     this.tri(x0, y1, z1, x1, y1, z1, x1, y1, z0, 0, 1, 0, top);
     this.tri(x0, y1, z1, x1, y1, z0, x0, y1, z0, 0, 1, 0, top);
+  }
+
+  /** Appends a finished geometry (position, normal, colour, surf; no index) as it is, and frees it. */
+  raw(geo: THREE.BufferGeometry): void {
+    for (const [to, name] of [[this.p, 'position'], [this.n, 'normal'], [this.c, 'color'], [this.s, 'surf']] as const) to.pushAll(geo.getAttribute(name).array as Float32Array);
+    geo.dispose();
+  }
+
+  /** Appends another batch whole; with `kind`, all of it becomes that surface. */
+  append(from: Batch, kind?: Surf): void {
+    this.p.pushAll(from.p.take());
+    this.n.pushAll(from.n.take());
+    this.c.pushAll(from.c.take());
+    const s = from.s.take();
+    if (kind) s.fill(SURF[kind]);
+    this.s.pushAll(s);
   }
 
   /** Appends a painted geometry (position, normal, colour) and frees it. */

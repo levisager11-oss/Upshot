@@ -11,6 +11,9 @@
 import * as THREE from 'three';
 import type { ChunkSpec, FrameInfo } from '../../contracts';
 import { colorAt, glow, toon, type Hex, type RegionPalette } from '../../style';
+import { Batch as ProtoBatch, type Proto, type Vars } from '../kitA/batch';
+import { moverSet, placeSet, type Mover } from '../kitA/chunk';
+import { Life, type Critter, type LifeOpts } from '../kitA/life';
 import { Batch } from './batch';
 import { lightsMaterial } from './lights';
 
@@ -29,10 +32,16 @@ export class Kit {
   readonly group = new THREE.Group();
   /** Parts drawn with the house material (one mesh). */
   readonly solid = new Batch();
+  /** Far scenery (peaks, skylines, the curtains under chunk ends): takes and casts no shadows. */
+  readonly far = new Batch();
   /** Parts that give light: windows, bulbs, neon (one glow mesh, vertex colours). */
   readonly lit = new Batch();
   /** Soft additive light lying on things: reflections on water, neon spill (one mesh). */
   readonly spill = new Batch();
+  /** Copies of ready-made models (kit A's way of building; they join the house mesh). */
+  readonly protos: ProtoBatch;
+  /** People and animals. */
+  readonly life = new Life();
   readonly anims: Anim[] = [];
   /** 0..1: how many objects this chunk gets (quality). */
   readonly density: number;
@@ -46,6 +55,7 @@ export class Kit {
 
   constructor(readonly spec: ChunkSpec) {
     this.density = spec.quality.density;
+    this.protos = new ProtoBatch(spec.world);
     this.x0 = spec.x0;
     this.x1 = spec.x1;
     this.lap = spec.span.lap;
@@ -102,6 +112,38 @@ export class Kit {
     this.lb.push(blink, phase < 0 ? this.spec.rng.next() : phase);
   }
 
+  /** Stamps a model at (x, y, z). */
+  put(proto: Proto, x: number, y: number, z: number, o: { rotY?: number; scale?: number | readonly [number, number, number]; vars?: Vars; tilt?: readonly [number, number]; shade?: number } = {}): void {
+    this.protos.add(proto, [x, y, z], o.rotY ?? 0, o.scale ?? 1, { vars: o.vars, tilt: o.tilt, shade: o.shade });
+  }
+
+  /** Someone at (x, y, z). */
+  who(c: Critter, x: number, y: number, z: number, rotY = 0, o: LifeOpts = {}): void {
+    this.life.add(c, x, y, z, rotY, this.spec.rng.next(), o);
+  }
+
+  /** Things that move by themselves (kit A's movers), on shared geometry. */
+  movers(geo: THREE.BufferGeometry, items: Mover[], alive = false): THREE.InstancedMesh | null {
+    if (!items.length) return null;
+    const set = moverSet(geo, items, alive);
+    this.group.add(set.mesh);
+    this.anim((f) => {
+      if (!f.reduceMotion) placeSet(set, f.time);
+    });
+    return set.mesh;
+  }
+
+  /** A lit pane on a model that stands at (x, y, z) turned by rotY: (lx, ly, lz) are the model's own coordinates. */
+  pane(x: number, y: number, z: number, rotY: number, lx: number, ly: number, lz: number, w: number, h: number, color: Hex, strength = 1): void {
+    const c = Math.cos(rotY);
+    const s = Math.sin(rotY);
+    tmpColor.setHex(color).multiplyScalar(strength);
+    const p = (u: number, v: number): [number, number, number] => [x + (lx + u) * c + lz * s, y + ly + v, z - (lx + u) * s + lz * c];
+    const [a, b, d, e] = [p(-w / 2, -h / 2), p(w / 2, -h / 2), p(w / 2, h / 2), p(-w / 2, h / 2)];
+    this.lit.tri(...a, ...b, ...d, s, 0, c, tmpColor);
+    this.lit.tri(...a, ...d, ...e, s, 0, c, tmpColor);
+  }
+
   anim(fn: Anim): void {
     this.anims.push(fn);
   }
@@ -109,8 +151,20 @@ export class Kit {
   /** Builds the meshes and returns the chunk's root. */
   finish(): THREE.Group {
     const g = this.group;
-    if (!this.solid.empty) g.add(named(new THREE.Mesh(this.solid.build(), toon()), 'props'));
-    if (!this.lit.empty) g.add(named(new THREE.Mesh(this.lit.build(), glow(0xffffff, 1.35, { vertexColors: true })), 'lit'));
+    const stamped = this.protos.build();
+    if (stamped) this.solid.raw(stamped);
+    if (!this.lit.empty) this.solid.append(this.lit, 'lamp');
+    if (!this.solid.empty) {
+      const m = named(new THREE.Mesh(this.solid.build(), toon()), 'props');
+      m.userData.casts = true;
+      g.add(m);
+    }
+    if (!this.far.empty) g.add(named(new THREE.Mesh(this.far.build(), toon({ distant: true, rim: 0.6 })), 'far'));
+    const crowd = this.life.build();
+    if (crowd) {
+      crowd.userData.casts = true;
+      g.add(crowd);
+    }
     if (!this.spill.empty) {
       const m = new THREE.Mesh(this.spill.build(), glow(0xffffff, 1, { vertexColors: true, additive: true }));
       m.renderOrder = 4;

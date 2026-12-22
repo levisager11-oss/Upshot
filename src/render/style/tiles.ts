@@ -14,13 +14,20 @@ import { createRng, type Rng } from '../../core/math';
 export const SURF = {
   plain: 0, grass: 1, crops: 2, wheat: 3, plough: 4, dirt: 5, sand: 6, dune: 7, snow: 8, rock: 9, planks: 10, brick: 11,
   roof: 12, leaf: 13, bark: 14, hay: 15, metal: 16, paint: 17, cloth: 18, fur: 19, road: 20, stone: 21, needles: 22, face: 23,
+  /** House walls with rows of windows, some lit (drawn in the shader: materials.ts). Small, large and arched ones; vary from 0.5 up means brick between them. */
+  panes: 24, panesBig: 25, arches: 26,
+  /** Shines by itself: lamps, signs, headlights. */
+  lamp: 27,
 } as const;
 export type Surf = keyof typeof SURF;
 const LAYERS = 24;
 const S = 256;
 
 /** How many metres one tile covers (heroes are small and close: theirs are a fifth of it). */
-export const TILE_M: readonly number[] = [22, 15, 9, 9, 9, 13, 16, 34, 20, 15, 4.4, 3.4, 3.6, 5.2, 3, 3.4, 5, 5, 3, 2.2, 14, 9, 5, 4];
+export const TILE_M: readonly number[] = [22, 15, 9, 9, 9, 13, 16, 34, 20, 15, 4.4, 3.4, 3.6, 5.2, 3, 3.4, 5, 5, 3, 2.2, 14, 9, 5, 4, 3.4, 3.4, 3.4, 22];
+
+/** Width and height of one window with the wall round it (m): build houses in multiples of it. */
+export const PANE = { panes: [3.6, 4], panesBig: [7.2, 8], arches: [3.6, 4.8] } as const;
 
 type Ctx = CanvasRenderingContext2D;
 const DARK = (a: number): string => `rgba(255,0,0,${a})`;
@@ -354,6 +361,7 @@ export function paintTiles(): THREE.DataArrayTexture {
   canvas.width = canvas.height = S;
   const g = canvas.getContext('2d', { willReadFrequently: true })!;
   for (const [name, layer] of Object.entries(SURF) as [Surf, number][]) {
+    if (layer >= LAYERS) continue;
     const o = layer * S * S * 4;
     const paint = PAINTERS[name];
     if (paint) {

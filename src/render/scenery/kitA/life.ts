@@ -39,6 +39,25 @@ export class Critter {
   }
 }
 
+/** The same critter turned about y (a new one: use it inside another critter's recipe). */
+export function turned(c: Critter, rotY: number, shift: readonly [number, number, number] = [0, 0, 0]): Critter {
+  const out = new Critter();
+  const m = new THREE.Matrix4().makeRotationY(rotY).setPosition(...shift);
+  const at = (p: readonly [number, number, number], dir: boolean): [number, number, number] => {
+    const w = new THREE.Vector3(...p);
+    if (dir) w.transformDirection(m).multiplyScalar(Math.hypot(...p));
+    else w.applyMatrix4(m);
+    return [w.x, w.y, w.z];
+  };
+  for (const { geo, joint } of c.pieces) {
+    const g = geo.clone().applyMatrix4(m);
+    g.userData.surf = geo.userData.surf as number;
+    out.pieces.push({ geo: g, joint: joint ? { ...joint, at: at(joint.at, false), axis: Math.hypot(...joint.axis) > 0 ? at(joint.axis, true) : [0, 0, 0] } : null });
+    out.vertices += g.getAttribute('position').count;
+  }
+  return out;
+}
+
 export interface LifeOpts {
   scale?: number;
   /** 0..1 how much it cares about the rocket. */
@@ -150,7 +169,7 @@ function once(key: string, make: (c: Critter) => void): Critter {
 
 const INK = 0x2a2440;
 const b = (r: number, at: readonly [number, number, number], scale: readonly [number, number, number] = [1, 1, 1], w = 9, h = 7, rot: readonly [number, number, number] = [0, 0, 0]): THREE.BufferGeometry =>
-  place(ball(r, w, h), { at: [...at], scale: [...scale], rot: [...rot] });
+  place(ball(r, Math.max(5, Math.round(w * 0.8)), Math.max(3, Math.round(h * 0.72))), { at: [...at], scale: [...scale], rot: [...rot] });
 const leg = (x: number, z: number, h: number, r: number): THREE.BufferGeometry => place(post(r * 0.85, r, h, 6), { at: [x, 0, z] });
 
 /** Two big cartoon eyes at the front of a head that looks along +x. */
@@ -384,9 +403,9 @@ export function person(kind: number, pose: Pose = 'wave', outfit: 'summer' | 'wi
         c.add(b(0.17, [s * 0.18, 0.1, 0.07], [0.9, 0.62, 1.35], 7, 5), outfit === 'winter' ? 0xf0343c : 0x4a3a44);
       }
     }
-    if (outfit !== 'robe') c.add(place(roundedBox(0.72, 0.78, 0.46, 0.2, 2), { at: [0, Y(1.08), 0] }), top, null, 'cloth');
+    if (outfit !== 'robe') c.add(place(roundedBox(0.72, 0.78, 0.46, 0.24, 1), { at: [0, Y(1.08), 0] }), top, null, 'cloth');
     if (outfit === 'crew') c.add(place(roundedBox(0.74, 0.12, 0.48, 0.05, 1), { at: [0, Y(1.05), 0] }), 0xfff2a0);
-    if (outfit === 'winter') c.add(place(new THREE.TorusGeometry(0.24, 0.1, 6, 10), { at: [0, Y(1.5), 0], rot: [Math.PI / 2, 0, 0] }), TOPS[(kind * 3) % 8]!);
+    if (outfit === 'winter') c.add(place(new THREE.TorusGeometry(0.24, 0.1, 4, 8), { at: [0, Y(1.5), 0], rot: [Math.PI / 2, 0, 0] }), TOPS[(kind * 3) % 8]!);
     // Arms: hang on the shoulders; the right one waves, both fly up for the rocket.
     for (const s of [1, -1]) {
       const waves = pose === 'cheer' || (pose === 'wave' && s === 1);
@@ -410,16 +429,16 @@ export function person(kind: number, pose: Pose = 'wave', outfit: 'summer' | 'wi
     const hat = outfit === 'crew' ? 9 : outfit === 'winter' ? 8 : outfit === 'robe' ? 7 : kind % 6;
     if (hat === 0) {
       // A straw hat.
-      c.add(place(new THREE.CylinderGeometry(0.62, 0.66, 0.07, 14), { at: [0, Y(2.06), 0] }), 0xffd77a, head, 'hay');
-      c.add(place(post(0.28, 0.36, 0.28, 10), { at: [0, Y(2.06), 0] }), 0xffd77a, head, 'hay');
-      c.add(place(post(0.36, 0.37, 0.09, 10), { at: [0, Y(2.08), 0] }), top, head);
+      c.add(place(new THREE.CylinderGeometry(0.62, 0.66, 0.07, 10), { at: [0, Y(2.06), 0] }), 0xffd77a, head, 'hay');
+      c.add(place(post(0.28, 0.36, 0.28, 8), { at: [0, Y(2.06), 0] }), 0xffd77a, head, 'hay');
+      c.add(place(post(0.36, 0.37, 0.09, 8), { at: [0, Y(2.08), 0] }), top, head);
     } else if (hat === 1) {
       // A cap.
       c.add(b(0.4, [0, Y(1.96), -0.01], [1, 0.82, 1], 10, 6), TOPS[(kind + 2) % 8]!, head);
       c.add(b(0.26, [0, Y(2.0), 0.4], [1.1, 0.22, 1], 8, 4), TOPS[(kind + 2) % 8]!, head);
     } else if (hat === 7) {
       c.add(b(0.44, [0, Y(2.02), -0.02], [1, 0.72, 1], 10, 6), 0xffffff, head, 'cloth');
-      c.add(place(new THREE.TorusGeometry(0.36, 0.09, 5, 12), { at: [0, Y(2.0), 0], rot: [Math.PI / 2, 0, 0] }), top, head);
+      c.add(place(new THREE.TorusGeometry(0.36, 0.09, 4, 9), { at: [0, Y(2.0), 0], rot: [Math.PI / 2, 0, 0] }), top, head);
       c.add(b(0.4, [0, Y(1.6), -0.2], [1, 1.1, 0.6], 8, 6), 0xffffff, head, 'cloth');
     } else if (hat === 8) {
       c.add(b(0.41, [0, Y(1.98), -0.02], [1, 0.86, 1], 10, 6), TOPS[(kind * 3) % 8]!, head, 'fur');
@@ -500,5 +519,140 @@ export function whale(): Critter {
     for (const s of [1, -1]) c.add(b(0.95, [0.9, -0.9, s * 1.9], [0.7, 0.2, 1.3], 8, 5, [s * 0.4, -s * 0.4, 0]), back, { at: [0.9, -0.7, s * 1.4], axis: [0.35 * s, 0, 0], speed: 1.8 });
     eyes(c, 2.55, 0.35, 1.5, 0.26, null);
     for (let i = 0; i < 6; i++) c.add(b(0.34 + i * 0.07, [1.0 + (i % 2 ? 0.2 : -0.2) * i * 0.35, 2.0 + i * 0.5, (i % 3 - 1) * 0.2 * i * 0.5], [1, 1, 1], 7, 5), 0xe6f7ff, { at: [1, 2, 0], axis: [0, 0, 0.12], speed: 5, phase: i });
+  });
+}
+
+/* ───────────── In the snow ───────────── */
+
+/** A copy of `from` with more added to it. */
+function onTopOf(key: string, from: () => Critter, more: (c: Critter) => void): Critter {
+  return once(key, (c) => {
+    const f = from();
+    c.pieces.push(...f.pieces);
+    c.vertices += f.vertices;
+    more(c);
+  });
+}
+
+/** A skier heading for +x, arms out, poles flying. */
+export function skier(kind: number): Critter {
+  return onTopOf(`skier${kind}`, () => turned(person(kind, kind % 3 ? 'point' : 'cheer', 'winter'), Math.PI / 2, [0, 0.1, 0]), (c) => {
+    const col = [0xf0343c, 0xffc533, 0x2f8fe8, 0x3cbc5a][kind % 4]!;
+    for (const s of [1, -1]) {
+      c.add(place(roundedBox(2.7, 0.09, 0.22, 0.04, 1), { at: [0.1, 0.07, s * 0.2] }), col);
+      c.add(place(roundedBox(0.5, 0.09, 0.22, 0.04, 1), { at: [1.55, 0.2, s * 0.2], rot: [0, 0, 0.6] }), col);
+      c.add(place(post(0.03, 0.03, 1.5, 4), { at: [0.15, 0.95, s * 0.75], rot: [s * 0.35, 0, 1.25] }), 0x3a3f5a);
+    }
+    c.add(b(0.16, [0.36, 2.03, 0], [0.7, 0.6, 1.7], 8, 5), 0x4fc3f0);
+  });
+}
+
+/** Someone gliding on skates toward +x. */
+export function skater(kind: number): Critter {
+  return onTopOf(`skater${kind}`, () => turned(person(kind, kind % 2 ? 'wave' : 'point', 'winter'), Math.PI / 2, [0, 0.12, 0]), (c) => {
+    for (const s of [1, -1]) c.add(place(roundedBox(0.62, 0.12, 0.07, 0.02, 1), { at: [0.05, 0.07, s * 0.18] }), 0xc9d3e6);
+  });
+}
+
+/** A wooden sledge with two children on it, racing toward +x. */
+export function sledge(kind: number): Critter {
+  return once(`sledge${kind}`, (c) => {
+    for (const [i, dx] of [[0, 0.35], [1, -0.45]] as const) {
+      const p = turned(person(kind + i * 7, 'sit', 'winter'), Math.PI / 2, [dx, 0.35, 0]);
+      c.pieces.push(...p.pieces);
+      c.vertices += p.vertices;
+    }
+    for (let i = -1; i <= 1; i++) c.add(place(roundedBox(2.2, 0.1, 0.24, 0.03, 1), { at: [0, 0.45, i * 0.27] }), 0xc98a4e, null, 'planks');
+    for (const s of [1, -1]) {
+      c.add(place(roundedBox(2.5, 0.09, 0.1, 0.03, 1), { at: [0, 0.06, s * 0.36] }), 0xf0343c);
+      c.add(place(new THREE.TorusGeometry(0.28, 0.05, 5, 8, 2.2), { at: [1.22, 0.32, s * 0.36], rot: [0, 0, -1.5] }), 0xf0343c);
+      for (const x of [-0.7, 0.7]) c.add(place(post(0.05, 0.05, 0.36, 5), { at: [x, 0.08, s * 0.36] }), 0x8a5a34);
+    }
+  });
+}
+
+/** A penguin facing +x, flapping. */
+export function penguin(): Critter {
+  return once('penguin', (c) => {
+    const coat = 0x343a5e;
+    c.add(b(0.46, [0, 0.72, 0], [0.9, 1.4, 0.95], 11, 8), coat);
+    c.add(b(0.4, [0.13, 0.66, 0], [0.82, 1.38, 0.86], 10, 7), 0xffffff);
+    const head: Joint = { at: [0, 1.25, 0], axis: [0.16, 0, 0], raise: 0, speed: 2.4 };
+    c.add(b(0.33, [0.03, 1.5, 0], [1, 0.98, 1], 10, 7), coat, head);
+    c.add(b(0.25, [0.16, 1.46, 0], [0.8, 0.9, 0.95], 8, 6), 0xffffff, head);
+    c.add(place(cone(0.09, 0.3, 6), { at: [0.46, 1.44, 0], rot: [0, 0, -Math.PI / 2] }), 0xffa21f, head);
+    eyes(c, 0.31, 1.58, 0.12, 0.075, head);
+    c.add(b(0.36, [0, 1.2, 0], [1.05, 0.28, 1.05], 9, 5), 0xf0343c, null, 'cloth');
+    for (const s of [1, -1]) {
+      c.add(b(0.34, [-0.02, 0.82, s * 0.45], [0.5, 1.2, 0.26], 7, 5, [s * -0.3, 0, 0]), coat, { at: [0, 1.12, s * 0.38], axis: [0.18 * s, 0, 0], raise: -1.1, speed: 7 });
+      c.add(b(0.18, [0.16, 0.06, s * 0.2], [1.5, 0.5, 1], 7, 4), 0xffa21f);
+    }
+  });
+}
+
+/** The yeti: enormous, white, very glad to see you. Faces +z, ~7 m. */
+export function yeti(): Critter {
+  return once('yeti', (c) => {
+    const fur = 0xf2f8ff;
+    const skin = 0x8fbdf0;
+    for (const [x, y, z, r] of [[0, 2.7, 0, 1.75], [0, 4.0, 0, 1.45], [0.8, 3.3, 0.2, 1.1], [-0.8, 3.3, 0.2, 1.1], [0, 1.8, 0.2, 1.4]] as const) c.add(b(r, [x, y, z], [1, 0.95, 0.85], 12, 8), fur, null, 'fur');
+    c.add(b(1.0, [0, 2.7, 1.0], [0.95, 1.1, 0.7], 10, 8), skin);
+    for (const s of [1, -1]) {
+      c.add(b(0.8, [s * 0.95, 0.8, 0.1], [0.9, 1.2, 0.95], 9, 7), fur, null, 'fur');
+      c.add(b(0.62, [s * 1.0, 0.25, 0.5], [1, 0.5, 1.5], 9, 6), skin);
+      const j: Joint = { at: [s * 1.4, 4.3, 0], axis: [0, 0, s * 0.4], raise: s * 0.3, speed: 4, phase: s };
+      c.add(b(0.62, [s * 2.0, 5.2, 0], [0.9, 1.6, 0.9], 10, 7, [0, 0, s * -0.5]), fur, j, 'fur');
+      c.add(b(0.5, [s * 2.6, 6.3, 0], [1, 1.1, 0.6], 9, 6, [0, 0, s * -0.4]), skin, j);
+    }
+    const head: Joint = { at: [0, 5.0, 0], axis: [0, 0, 0.1], speed: 2 };
+    c.add(b(1.15, [0, 5.75, 0.1], [1.05, 1.05, 0.95], 13, 9), fur, head, 'fur');
+    c.add(b(0.88, [0, 5.62, 0.5], [1, 0.95, 0.75], 11, 8), skin, head);
+    for (const s of [1, -1]) {
+      c.add(b(0.25, [s * 0.33, 5.95, 1.05], [0.9, 1.15, 0.6], 8, 6), 0xffffff, head, 'plain', 0);
+      c.add(b(0.13, [s * 0.3, 5.92, 1.2], [0.9, 1.15, 0.6], 6, 5), INK, head, 'plain', 0);
+      c.add(b(0.24, [s * 0.36, 6.3, 0.95], [1.4, 0.5, 0.7], 7, 5, [0, 0, s * 0.25]), fur, head, 'fur');
+      c.add(place(cone(0.13, 0.32, 5), { at: [s * 0.24, 5.32, 1.14] }), 0xffffff, head);
+    }
+    c.add(b(0.38, [0, 5.22, 1.02], [1.35, 0.7, 0.5], 9, 6), 0x7a2f4a, head, 'plain', 0);
+    c.add(b(0.16, [0, 5.66, 1.2], [1.3, 0.8, 0.8], 7, 5), shade(skin, -0.25), head);
+    // A little knitted hat it must have found somewhere.
+    c.add(b(0.55, [0.25, 6.85, 0.05], [1, 0.8, 1], 10, 6), 0xf0343c, head, 'fur');
+    c.add(b(0.2, [0.3, 7.35, 0.05], [1, 1, 1], 7, 5), 0xffffff, head, 'fur');
+  });
+}
+
+/** A snowman with a carrot nose, a scarf and a hat that never sits straight. Faces +z. */
+export function snowman(kind: number): Critter {
+  return once(`snowman${kind}`, (c) => {
+    c.add(b(0.85, [0, 0.7, 0], [1, 0.95, 1], 12, 8), 0xffffff);
+    c.add(b(0.62, [0, 1.75, 0], [1, 0.95, 1], 11, 8), 0xffffff);
+    const head: Joint = { at: [0, 2.1, 0], axis: [0, 0, 0.09], raise: 0.15, speed: 1.6 };
+    c.add(b(0.44, [0, 2.55, 0], [1, 1, 1], 10, 7), 0xffffff, head);
+    c.add(place(cone(0.09, 0.62, 6), { at: [0, 2.53, 0.65], rot: [Math.PI / 2, 0, 0] }), 0xff8a2a, head);
+    for (const s of [1, -1]) {
+      c.add(b(0.07, [s * 0.17, 2.7, 0.38], [1, 1.2, 0.7], 6, 4), INK, head, 'plain', 0);
+      c.add(place(post(0.04, 0.06, 1.0, 5), { at: [s * 0.5, 1.95, 0], rot: [0, 0, s * -0.95] }), 0x7a4a34, { at: [s * 0.5, 1.95, 0], axis: [0, 0, 0.12 * s], raise: 0.5 * s, speed: 3 }, 'bark');
+    }
+    for (let i = 0; i < 3; i++) c.add(b(0.07, [0, 1.45 + i * 0.27, 0.6 - Math.abs(i - 1) * 0.05], [1, 1, 0.6], 6, 4), INK);
+    c.add(place(new THREE.TorusGeometry(0.42, 0.13, 4, 9), { at: [0, 2.17, 0], rot: [Math.PI / 2, 0, 0] }), [0xf0343c, 0x2f8fe8, 0x3cbc5a][kind % 3]!, null, 'cloth');
+    c.add(b(0.16, [0.28, 1.85, 0.52], [0.9, 2.2, 0.5], 6, 5, [0, 0, 0.15]), [0xf0343c, 0x2f8fe8, 0x3cbc5a][kind % 3]!, { at: [0.25, 2.15, 0.5], axis: [0.2, 0, 0.1], speed: 3 }, 'cloth');
+    if (kind % 2) {
+      c.add(place(post(0.36, 0.36, 0.6, 10), { at: [0.05, 2.85, 0], rot: [0, 0, -0.18] }), 0x3a3f6a, head);
+      c.add(place(post(0.6, 0.6, 0.08, 12), { at: [0.03, 2.85, 0], rot: [0, 0, -0.18] }), 0x3a3f6a, head);
+      c.add(place(post(0.37, 0.37, 0.14, 10), { at: [0.06, 2.92, 0], rot: [0, 0, -0.18] }), 0xffc533, head);
+    } else {
+      c.add(b(0.4, [0.02, 2.82, -0.02], [1.05, 0.75, 1.05], 10, 6), 0x9b8fb0, head, 'metal');
+    }
+  });
+}
+
+/** Comic smoke from a chimney: a few round puffs that sway. */
+export function smoke(kind: number): Critter {
+  return once(`smoke${kind}`, (c) => {
+    for (let i = 0; i < 5; i++) {
+      const r = 0.42 + i * 0.24;
+      const y = 0.4 + i * (1.05 + i * 0.09);
+      c.add(b(r, [(kind ? 1 : 0.8) * i * i * 0.13, y, 0], [1, 0.92, 1], 9, 7), 0xffffff, { at: [0, -1.5, 0], axis: [0.02, 0, 0.09], speed: 1.3, phase: -i * 0.75 }, 'plain', 0.02);
+    }
   });
 }

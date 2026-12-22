@@ -145,7 +145,7 @@ export function buildGround(kit: Kit, style: GroundStyle): void {
   geo.setAttribute('surf', new THREE.BufferAttribute(srf, 1));
   geo.setIndex(index);
   geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, toon({ rim: 0.35 }));
+  const mesh = new THREE.Mesh(geo, toon({ rim: 0.35, land: true }));
   mesh.name = 'ground';
   kit.group.add(mesh);
 
@@ -162,10 +162,10 @@ export function buildGround(kit: Kit, style: GroundStyle): void {
       const z1 = pos[k1 + 2]!;
       c.setRGB(colr[k0]!, colr[k0 + 1]!, colr[k0 + 2]!).multiplyScalar(0.8);
       // Both windings, so it shows from either side.
-      kit.solid.tri(x, y0, z0, x, y1, z1, x, y0 - 40, z0, 0, 1, 0, c);
-      kit.solid.tri(x, y1, z1, x, y1 - 40, z1, x, y0 - 40, z0, 0, 1, 0, c);
-      kit.solid.tri(x, y0, z0, x, y0 - 40, z0, x, y1, z1, 0, 1, 0, c);
-      kit.solid.tri(x, y1, z1, x, y0 - 40, z0, x, y1 - 40, z1, 0, 1, 0, c);
+      kit.far.tri(x, y0, z0, x, y1, z1, x, y0 - 40, z0, 0, 1, 0, c);
+      kit.far.tri(x, y1, z1, x, y1 - 40, z1, x, y0 - 40, z0, 0, 1, 0, c);
+      kit.far.tri(x, y0, z0, x, y0 - 40, z0, x, y1, z1, 0, 1, 0, c);
+      kit.far.tri(x, y1, z1, x, y0 - 40, z0, x, y1 - 40, z1, 0, 1, 0, c);
     }
   }
 }

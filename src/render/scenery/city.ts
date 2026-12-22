@@ -1,24 +1,30 @@
 /**
- * Night city (7 to 9 km, night with a big moon). The rocket slides along a lamp-lit boulevard;
- * behind it an elevated railway with trains gliding by, then a river full of reflected lights,
- * then a skyline in layers: towers with thousands of warm and cool windows, neon signs and
- * blinking roof beacons, sinking into the blue haze. In front: a park strip with little trees
- * strung with lights, a side street with parked cars.
+ * The evening city (7 to 9 km, the blue hour with a pink horizon). The rocket slides along a
+ * boulevard; behind it cars and sightseeing buses, an elevated railway, a river with a paddle
+ * steamer, colourful old houses along the quay, flats with roof gardens, art-deco towers and a
+ * skyline sinking into the haze. In front: a park strip with a bandstand, fairy lights, hot-dog
+ * carts, and a side street with parked cars. Half the town is out to see the rocket.
  *
- * Chunks are scenes in a fixed order: old town with a clock tower, a neon strip, the Ferris
- * wheel, downtown, the suspension bridge over the harbour bay, the radio mast.
+ * Chunks are scenes in a fixed order: old town with a clock tower, a strip of shops with a party
+ * on their roofs, the fairground with the Ferris wheel, downtown, the suspension bridge over the
+ * harbour bay, the lookout tower.
  */
 import * as THREE from 'three';
 import { noise1, smoothstep } from '../../core/math';
 import type { ChunkSpec, SceneryProvider } from '../contracts';
 import type { World } from '../../core/contracts';
 import type { Rng } from '../../core/math';
-import { colorAt, donut, mix, paintLit, place, shade, toon } from '../style';
+import { colorAt, donut, glow, mix, paintLit, place, shade, toon } from '../style';
+import { protoGeometry } from './kitA/batch';
+import type { Mover } from './kitA/chunk';
+import { bunting, dog, flag, person, type Pose } from './kitA/life';
+import { roundTree } from './kitA/props';
 import { Batch } from './kitB/batch';
+import { airship, bandstand, bench, bus, car, carousel, carouselTop, fountain, hotdog, kiosk, stall, steamer, tubTree } from './kitB/cityprops';
 import { Kit, disposeChunk, markShared, pointScaleHook, runAnims } from './kitB/kit';
-import { kitUniforms, lightsMaterial } from './kitB/lights';
+import { fireworks, kitUniforms, lightsMaterial } from './kitB/lights';
 import { WATER_BED, WATER_Y, borderFade, buildGround, buildWater, groundAt, isWet, waterDistance, wetRuns, type GroundStyle, type WaterArea } from './kitB/terrain';
-import { cityColors, neon, streetLamp, strut, tower, waterTank, type CityColors, type NeonShape } from './kitB/urban';
+import { HUES, billboard, cityColors, dome, globe, house, neon, shopFront, streetLamp, strut, type CityColors, type House, type HouseStyle, type NeonShape } from './kitB/urban';
 
 type Scene = 'oldtown' | 'neon' | 'wheel' | 'downtown' | 'bridge' | 'radio';
 const ORDER: Scene[] = ['oldtown', 'neon', 'wheel', 'downtown', 'bridge', 'neon', 'radio', 'downtown'];
@@ -62,7 +68,7 @@ function groundStyle(spec: ChunkSpec): GroundStyle {
   const world = spec.world;
   return {
     step: 8,
-    rows: [12, 10, -10, -12, -22, -30, BANK_NEAR + 2, BANK_NEAR, BANK_NEAR - 1.5, BANK_FAR + 1.5, BANK_FAR, BANK_FAR - 2, -135, -160, -420, -423, 60, 63, 78, 81],
+    rows: [12, 10, -10, -12, -17, -17.6, -22, -29, -29.6, BANK_NEAR + 2, BANK_NEAR, BANK_NEAR - 1.5, BANK_FAR + 1.5, BANK_FAR, BANK_FAR - 2, -135, -160, -420, -423, 60, 63, 78, 81],
     shape(x, z, base) {
       let h = base;
       // Harbour basins where the world has water at the play plane.
@@ -87,15 +93,28 @@ function groundStyle(spec: ChunkSpec): GroundStyle {
         return;
       }
       if (az <= 10) out.copy(asphalt);
-      else if (az <= 12.5) out.copy(pave).multiplyScalar(0.85);
-      else if (z < 0 && z > -30) out.copy(asphalt).lerp(pave, 0.15);
-      else if (z <= -30 && z > BANK_NEAR - 1) out.copy(pave).lerp(asphalt, 0.45);
+      else if (z < 0 && z >= -17.2) out.copy(pave).lerp(c3.setHex(0xffd9c8), 0.3);
+      else if (z < 0 && z >= -29.2) out.copy(asphalt).lerp(pave, 0.12);
+      else if (z < 0 && z > BANK_NEAR - 1) out.copy(pave).lerp(c3.setHex(0xffd9c8), 0.22);
       else if (z > 60 && z < 81) out.copy(asphalt);
+      else if (z > 0 && az <= 13) out.copy(pave).lerp(c3.setHex(0xffd9c8), 0.3);
       else if (z > 0) {
-        // The park: dark lawn with paths.
-        out.setHex(colAt(spec, x, 'ground'));
-        out.lerp(c3.setHex(0x2f6a6a), 0.25 + noise1(x / 31 + z / 47, 5) * 0.08);
-      } else out.copy(pave).lerp(asphalt, 0.6);
+        // The park: a lawn in the evening light with a winding path.
+        out.setHex(colAt(spec, x, 'ground')).lerp(c3.setHex(0x35b07a), 0.72 * smoothstep(0, 0.5, borderFade(world, x)));
+        out.multiplyScalar(0.94 + noise1(x / 31 + z / 47, 5) * 0.08);
+      } else {
+        out.copy(pave).lerp(c3.setHex(0xd8b8e0), 0.18);
+        const lawn = smoothstep(0.12, 0.28, noise1(x / 70 + z / 90, 15)) * smoothstep(-150, -175, z);
+        out.lerp(c3.setHex(0x35a87a), lawn * 0.8);
+      }
+    },
+    surf(x, z, y) {
+      if (y < -0.5) return 'plain';
+      const az = Math.abs(z);
+      if (az <= 10 || (z > 60 && z < 81) || (z < -17.2 && z >= -29.2)) return 'road';
+      if (z > 13) return 'grass';
+      if (z < -175) return noise1(x / 70 + z / 90, 15) > 0.2 ? 'grass' : 'stone';
+      return 'stone';
     },
   };
 }
@@ -124,17 +143,15 @@ function colorFor(world: World, x: number, key: Parameters<Kit['col']>[1]): numb
 /* ───────────── Shared models (made once) ───────────── */
 
 let carGeo: THREE.BufferGeometry | null = null;
-let carLitGeo: THREE.BufferGeometry | null = null;
 
 /** A rounded train car, 22 m long, origin at the middle of its floor. */
-function trainCar(): { body: THREE.BufferGeometry; lit: THREE.BufferGeometry } {
-  if (carGeo && carLitGeo) return { body: carGeo, lit: carLitGeo };
+function trainCar(): THREE.BufferGeometry {
+  if (carGeo) return carGeo;
   const b = new Batch();
   b.roundBox(0, 2.1, 0, 21.4, 3.8, 3.4, 0.9, 0xc9d3ff, 0xe9eeff);
   b.roundBox(0, 0.45, 0, 20.6, 0.7, 3.0, 0.25, 0x3a4278);
   b.roundBox(0, 2.7, 0, 21.5, 0.5, 3.5, 0.2, 0xff7f6a);
-  carGeo = markShared(b.build());
-  const w = new Batch();
+  const w = b.as('lamp');
   const glass = new THREE.Color(0xfff0c8);
   for (let i = 0; i < 6; i++) {
     const x = -8.4 + i * 3.36;
@@ -142,8 +159,8 @@ function trainCar(): { body: THREE.BufferGeometry; lit: THREE.BufferGeometry } {
     w.rectZ(x, 2.0, -1.73, 2.4, 1.3, glass, -1);
   }
   w.rectX(-10.75, 2.0, 0, 1.8, 1.3, glass, -1);
-  carLitGeo = markShared(w.build());
-  return { body: carGeo, lit: carLitGeo };
+  carGeo = markShared(b.build());
+  return carGeo;
 }
 
 let wheelGeo: THREE.BufferGeometry | null = null;
@@ -154,37 +171,139 @@ const GONDOLAS = 16;
 /** The Ferris wheel's turning part: rim, spokes and hub (in its own frame, axis along z). */
 function wheel(): THREE.BufferGeometry {
   if (wheelGeo) return wheelGeo;
-  const parts: THREE.BufferGeometry[] = [];
-  const rim = 0xe9eeff;
-  for (const z of [-1.6, 1.6]) parts.push(paintLit(place(donut(WHEEL_R, 0.45, 40, 5), { at: [0, 0, z] }), rim));
-  parts.push(paintLit(place(donut(WHEEL_R * 0.55, 0.3, 28, 4), { at: [0, 0, 1.6] }), 0xff8fd0));
+  const b = new Batch();
+  const put = (g: THREE.BufferGeometry, col: number): void => b.geo(paintLit(g, col));
+  for (const z of [-1.6, 1.6]) {
+    put(place(donut(WHEEL_R, 0.55, 48, 6), { at: [0, 0, z] }), 0xfff2e0);
+    put(place(donut(WHEEL_R * 0.92, 0.3, 40, 4), { at: [0, 0, z] }), 0xff8fd0);
+    put(place(donut(WHEEL_R * 0.5, 0.35, 28, 5), { at: [0, 0, z] }), 0xffc533);
+  }
   for (let i = 0; i < GONDOLAS; i++) {
     const a = (i / GONDOLAS) * Math.PI * 2;
     for (const z of [-1.6, 1.6]) {
-      const g = new THREE.CylinderGeometry(0.2, 0.2, WHEEL_R, 4, 1, true);
+      const g = new THREE.CylinderGeometry(0.22, 0.3, WHEEL_R, 5, 1, true);
       g.translate(0, WHEEL_R / 2, 0);
       g.rotateZ(a);
       g.translate(0, 0, z);
-      parts.push(paintLit(g, 0xc9d3ff));
+      put(g, i % 2 ? 0xffe9d6 : 0xff8fb4);
     }
+    put(place(new THREE.CylinderGeometry(0.25, 0.25, 3.4, 5).rotateX(Math.PI / 2), { at: [Math.cos(a) * WHEEL_R, Math.sin(a) * WHEEL_R, 0] }), 0xffc533);
   }
-  parts.push(paintLit(place(new THREE.CylinderGeometry(1.6, 1.6, 4.6, 12).rotateX(Math.PI / 2), {}), 0x7f8fd0));
-  const b = new Batch();
-  for (const p of parts) b.geo(p);
+  put(place(new THREE.CylinderGeometry(2.4, 2.4, 4.6, 16).rotateX(Math.PI / 2), {}), 0xf0343c);
+  put(place(new THREE.CylinderGeometry(1.5, 1.5, 5.0, 16).rotateX(Math.PI / 2), {}), 0xffc533);
   wheelGeo = markShared(b.build());
   return wheelGeo;
 }
 
+/** A gondola like a teacup with a parasol and two people in it (white: each gets its own tint). */
 function gondola(): THREE.BufferGeometry {
   if (gondolaGeo) return gondolaGeo;
   const b = new Batch();
-  const body = new THREE.Color(0x7fe0ff);
-  const roof = new THREE.Color(0xc9f4ff);
-  b.box(0, -3.6, 0, 2.6, 2.4, 2.4, body, roof, new THREE.Color(0x9fe9ff));
-  b.box(0, -1.25, 0, 3.0, 0.5, 2.8, roof, roof, roof);
-  b.box(0, -1.2, 0, 0.35, 1.2, 0.35, roof, roof, roof);
+  const put = (g: THREE.BufferGeometry, col: number): void => b.geo(paintLit(g, col));
+  put(new THREE.CylinderGeometry(1.75, 1.25, 1.9, 14).translate(0, -3.6, 0), 0xffffff);
+  put(new THREE.CylinderGeometry(1.95, 1.95, 0.3, 14).translate(0, -2.6, 0), 0xffe9c8);
+  put(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 6).translate(0, -1.6, 0), 0xffe9c8);
+  put(new THREE.ConeGeometry(2.2, 1.0, 14).translate(0, -0.6, 0), 0xffffff);
+  for (const s of [-1, 1]) {
+    put(new THREE.SphereGeometry(0.42, 9, 7).translate(s * 0.7, -1.9, 0.5), s > 0 ? 0xffd8b8 : 0xc89070);
+    put(new THREE.ConeGeometry(0.5, 0.9, 8).translate(s * 0.7, -2.6, 0.5), s > 0 ? 0x4f8df0 : 0xffc533);
+  }
   gondolaGeo = markShared(b.build());
   return gondolaGeo;
+}
+
+/* ───────────── Traffic ───────────── */
+
+let trafficGeo: THREE.BufferGeometry[] | null = null;
+const CAR_TINTS = [0xf0343c, 0x2fb3b0, 0xffc533, 0xffffff, 0x4f8df0, 0xff8fb4, 0x3cbc5a, 0xffa21f, 0x9a62dc];
+
+/** A car, a van (both white: tinted one by one) and a bus, with their lamps. */
+function trafficModels(world: World): THREE.BufferGeometry[] {
+  trafficGeo ??= [car(0), car(2), bus()].map((proto, k) => {
+    const all = new Batch();
+    all.raw(protoGeometry(proto, world, 8000, { c: 0xffffff }));
+    all.as('lamp');
+    const nose = k === 2 ? 4.56 : 2.25;
+    const w = k === 2 ? 0.95 : 0.66;
+    for (const s of [-1, 1]) {
+      globe(all, nose, k === 2 ? 1.1 : 0.98, s * w, 0.27, c1.setHex(0xfff3c4));
+      all.box(-nose - 0.02, 0.85, s * w, 0.12, 0.3, 0.4, c1.setHex(0xff3a3a));
+    }
+    return markShared(all.build());
+  });
+  return trafficGeo;
+}
+
+/**
+ * Cars along the whole region on one timetable (like the trains), so they drive on from chunk to
+ * chunk: two lanes behind the boulevard, one each way.
+ */
+function traffic(kit: Kit, gy: (x: number, z: number) => number): void {
+  const { world, span, x0, x1 } = kit.spec;
+  const from = span.start + 60;
+  const len = span.end - 60 - from;
+  if (len < 200) return;
+  const models = trafficModels(world);
+  const bodies = models.map((m) => new THREE.InstancedMesh(m, toon(), 10));
+  for (const m of bodies) {
+    m.name = 'traffic';
+    m.frustumCulled = false;
+    m.count = 0;
+    kit.group.add(m);
+  }
+  // How big a car is at x: it shrinks away where the road runs into water or out of town.
+  const step = 6;
+  const n = Math.ceil((x1 - x0) / step) + 1;
+  const size = Float32Array.from({ length: n }, (_, i) => {
+    const x = x0 + i * step;
+    return isWet(world, x) ? 0 : Math.min(1, waterDistance(world, x, 14) / 14) * smoothstep(0.25, 0.5, borderFade(world, x));
+  });
+  const ys = [-20.6, -26.2].map((z) => Float32Array.from({ length: n }, (_, i) => gy(x0 + i * step, z)));
+  const gap = kit.density > 0.6 ? 34 : 62;
+  const count = Math.floor(len / gap);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  const pos = new THREE.Vector3();
+  const scl = new THREE.Vector3();
+  const none = new THREE.Quaternion();
+  const col = new THREE.Color();
+  const place = (time: number): void => {
+    const used = [0, 0, 0];
+    for (let lane = 0; lane < 2; lane++) {
+      const speed = lane ? 11 : 13;
+      for (let i = 0; i < count; i++) {
+        const s = (((i + ((i * 7) % 5) * 0.09) * gap + time * speed) % len + len) % len;
+        const x = lane ? from + len - s : from + s;
+        if (x < x0 || x >= x1) continue;
+        const f = (x - x0) / step;
+        const a = Math.floor(f);
+        const b = Math.min(n - 1, a + 1);
+        const k = size[a]! + (size[b]! - size[a]!) * (f - a);
+        if (k < 0.05) continue;
+        const kind = (i * 5 + lane * 3) % 11 === 0 ? 2 : (i * 3 + lane) % 7 === 0 ? 1 : 0;
+        const at = used[kind]!;
+        if (at >= 10) continue;
+        used[kind] = at + 1;
+        const bounce = Math.abs(Math.sin(time * 9 + i)) * 0.05;
+        pos.set(x, ys[lane]![a]! + (ys[lane]![b]! - ys[lane]![a]!) * (f - a) + bounce, lane ? -26.2 : -20.6);
+        q.copy(lane ? turn : none);
+        scl.setScalar(1.25 * k);
+        m.compose(pos, q, scl);
+        bodies[kind]!.setMatrixAt(at, m);
+        bodies[kind]!.setColorAt(at, col.setHex(kind === 2 ? 0xffffff : CAR_TINTS[(i * 4 + lane) % CAR_TINTS.length]!));
+      }
+    }
+    for (let k = 0; k < 3; k++) {
+      bodies[k]!.count = used[k]!;
+      bodies[k]!.visible = used[k]! > 0;
+      bodies[k]!.instanceMatrix.needsUpdate = true;
+      if (bodies[k]!.instanceColor) bodies[k]!.instanceColor!.needsUpdate = true;
+    }
+  };
+  for (const b of bodies) b.setColorAt(0, col.setHex(0xffffff));
+  place(0);
+  kit.anim((f) => place(f.time));
 }
 
 /* ───────────── The provider ───────────── */
@@ -288,8 +407,8 @@ export const city: SceneryProvider = {
     const span = spec.span;
     const railStart = span.start + 140;
     const railEnd = span.end - 140;
-    const deckC = c1.setHex(mix(kit.col(mx, 'mid'), kit.col(mx, 'groundAccent'), 0.5)).clone();
-    const deckTop = c2.setHex(kit.col(mx, 'groundAccent')).clone();
+    const deckC = c1.setHex(mix(0x3fb6b0, kit.col(mx, 'mid'), 0.15)).clone();
+    const deckTop = c2.setHex(0xffe9d6).clone();
     const deckFront = c3.setHex(shade(deckC.getHex(), 0.08)).clone();
     for (let x = Math.ceil(spec.x0 / 30) * 30; x < spec.x1; x += 30) {
       if (x < railStart || x > railEnd) continue;
@@ -329,13 +448,11 @@ export const city: SceneryProvider = {
     }
     // Trains: a shared timetable along the whole line, so cars glide seamlessly across chunks.
     if (railEnd > spec.x0 && railStart < spec.x1) {
-      const car = trainCar();
-      const bodies = new THREE.InstancedMesh(car.body, toon(), 8);
-      const lits = new THREE.InstancedMesh(car.lit, toonGlow(), 8);
+      const carModel = trainCar();
+      const bodies = new THREE.InstancedMesh(carModel, toon(), 8);
       bodies.name = 'train';
-      lits.name = 'train-lit';
-      bodies.frustumCulled = lits.frustumCulled = false;
-      bodies.count = lits.count = 0;
+      bodies.frustumCulled = false;
+      bodies.count = 0;
       const m = new THREE.Matrix4();
       const len = railEnd - railStart;
       const placeTrains = (time: number): void => {
@@ -351,88 +468,253 @@ export const city: SceneryProvider = {
             if (x < spec.x0 || x >= spec.x1) continue;
             m.makeTranslation(x, railY(world, x) + 0.5, RAIL_Z + (k === 0 ? 1.8 : -1.8));
             bodies.setMatrixAt(n, m);
-            lits.setMatrixAt(n, m);
             n++;
           }
         }
-        bodies.count = lits.count = n;
-        bodies.instanceMatrix.needsUpdate = lits.instanceMatrix.needsUpdate = true;
+        bodies.count = n;
+        bodies.visible = n > 0;
+        bodies.instanceMatrix.needsUpdate = true;
       };
       placeTrains(0);
-      kit.group.add(bodies, lits);
+      kit.group.add(bodies);
       kit.anim((f) => placeTrains(f.time));
     }
 
+    traffic(kit, gy);
+
     /* ── Far skyline: tall towers sinking into the haze, beacons blinking ── */
-    const nFar = kit.count(9, 5);
+    const nFar = kit.count(10, 6);
     for (let i = 0; i < nFar; i++) {
       const x = spec.x0 + (240 * (i + rng.range(0, 1))) / nFar;
-      const z = -rng.range(700, 1500);
+      const z = -rng.range(720, 1500);
       const f = 0.3 + 0.7 * fadeAt(x);
       const depth = (-z - 700) / 800;
-      const h = rng.range(70, 230) * (1 + depth * 0.5) * f * (scene === 'downtown' ? 1.25 : 1);
-      tower(kit, rng, x, gy(x, z), z, rng.range(30, 60), rng.range(30, 50), h, farC, { lit: 0.26, dim: 0.55 + depth * 0.35, pitch: 6.5, floor: 8.5, setbacks: rng.int(0, 2), crown: rng.chance(0.5) ? 'antenna' : rng.chance(0.4) ? 'band' : 'none', sides: false });
+      const h = rng.range(80, 240) * (1 + depth * 0.5) * f * (scene === 'downtown' ? 1.25 : 1);
+      house(kit, rng, x, gy(x, z), z, rng.range(32, 62), 30, h, farC, 'far');
     }
 
     /* ── Middle: across the river, the city proper ── */
-    const midTowers = (count: number, zMin: number, zMax: number, hMin: number, hMax: number): void => {
-      for (let i = 0; i < count; i++) {
-        const x = spec.x0 + (240 * (i + rng.range(0.1, 0.9))) / count;
+    const open = (x: number, half: number, z: number): boolean => !(bay && x + half > bay.x0 - 4 && x - half < bay.x1 + 4 && z > -440);
+    /** Keeps landmarks clear: [x, half width, z from, z to]. */
+    const keep: [number, number, number, number][] = [];
+    const clear = (x: number, half: number, z: number): boolean => keep.every(([kx, kw, z0, z1]) => Math.abs(x - kx) > kw + half || z < z0 || z > z1);
+    const markX = mx + rng.range(-25, 25);
+    if (scene === 'oldtown') keep.push([markX, 15, -215, -100]);
+    if (scene === 'wheel') keep.push([mx, 80, -205, -100]);
+    if (scene === 'radio') keep.push([markX, 42, -290, -100]);
+
+    // The quay: old houses shoulder to shoulder.
+    for (let x = spec.x0 + 2; x < spec.x1 - 8;) {
+      const w = rng.pick([7.2, 10.8, 10.8, 14.4]);
+      const cx = x + w / 2;
+      x += w;
+      if (fadeAt(cx) < 0.3 || !open(cx, w / 2 + 2, -148) || !clear(cx, w / 2, -148) || x > spec.x1) continue;
+      const g = gy(cx, -150);
+      const hs = house(kit, rng, cx, g, -148.5, w, 10.8, rng.range(12, 24) * (0.5 + 0.5 * fadeAt(cx)), midC, 'town', HUES[(Math.floor(cx / 7) * 5) % HUES.length]!);
+      if (rng.chance(0.5)) shopFront(kit, rng, hs, midC);
+      if (rng.chance(0.08)) x += 4;
+    }
+    const blocks = (n: number, zMin: number, zMax: number, hMin: number, hMax: number, style: HouseStyle): void => {
+      for (let i = 0; i < n; i++) {
+        const x = spec.x0 + (240 * (i + rng.range(0.2, 0.8))) / n;
         const z = -rng.range(zMin, zMax);
-        if (bay && x > bay.x0 - 25 && x < bay.x1 + 25 && z > -440) continue;
-        if (rng.next() > fadeAt(x) + 0.25) continue;
-        const f = 0.35 + 0.65 * fadeAt(x);
-        const h = rng.range(hMin, hMax) * f;
-        const w = rng.range(18, 34);
-        const d = rng.range(16, 28);
-        const top = tower(kit, rng, x, gy(x, z), z, w, d, h, midC, { lit: rng.range(0.35, 0.5), dim: (-z - 150) / 900, pitch: z < -330 ? 4.4 : 3.4, floor: z < -330 ? 5 : 3.8, setbacks: h > 70 ? rng.int(0, 2) : 0, crown: h > 90 ? rng.pick(['spire', 'band', 'antenna'] as const) : 'none' });
-        if (h < 70 && rng.chance(0.5)) waterTank(kit, x + rng.range(-w, w) * 0.25, top, z + rng.range(-d, d) * 0.2, midC);
-        if (rng.chance(0.25 * fadeAt(x))) neon(kit, x, top + 5, z + d * 0.3, rng.range(4, 7), rng.pick([near.pink, near.cool, near.coral, near.warm]), rng.pick(['star', 'heart', 'moon', 'frame'] as NeonShape[]), true);
-        // Roof lights.
-        if (rng.chance(0.5)) kit.light(x - w * 0.4, top + 0.6, z + d * 0.4, 2.4, near.beacon, rng.range(1.6, 3));
+        const w = rng.range(style === 'flats' ? 16 : 20, style === 'flats' ? 28 : 34);
+        if (!open(x, w / 2 + 6, z) || !clear(x, w / 2, z) || rng.next() > fadeAt(x) + 0.25) continue;
+        const f = 0.4 + 0.6 * fadeAt(x);
+        const hs = house(kit, rng, x, gy(x, z), z, w, rng.range(15, 24), rng.range(hMin, hMax) * f, midC, style);
+        if (style === 'flats' && rng.chance(0.3)) billboard(kit, rng, hs.x, hs.roof + 0.4, hs.z + hs.d * 0.3, Math.min(18, hs.w * 0.85), midC);
+        else if (style === 'flats' && rng.chance(0.4)) neon(kit, hs.x, hs.roof + 6, hs.z + hs.d * 0.3, rng.range(5, 7), rng.pick([near.pink, near.cool, near.coral, near.warm]), rng.pick(['star', 'heart', 'moon', 'cup', 'rocket'] as NeonShape[]), true);
       }
     };
     if (scene === 'downtown') {
-      midTowers(kit.count(7, 4), 170, 330, 90, 220);
-      midTowers(kit.count(6, 3), 360, 560, 120, 260);
+      blocks(kit.count(5, 3), 185, 230, 36, 60, 'flats');
+      blocks(kit.count(5, 3), 270, 380, 90, 170, 'deco');
+      blocks(kit.count(5, 3), 420, 600, 130, 250, 'deco');
     } else if (scene === 'oldtown') {
-      midTowers(kit.count(9, 5), 150, 260, 14, 34);
-      midTowers(kit.count(5, 3), 330, 560, 50, 120);
+      blocks(kit.count(6, 4), 185, 250, 20, 38, 'flats');
+      blocks(kit.count(4, 2), 330, 560, 60, 130, 'deco');
     } else {
-      midTowers(kit.count(6, 3), 160, 300, 25, 90);
-      midTowers(kit.count(5, 3), 340, 600, 60, 170);
+      blocks(kit.count(5, 3), 185, 260, 28, 56, 'flats');
+      blocks(kit.count(5, 3), 330, 590, 70, 170, 'deco');
     }
 
-    /* ── The scene's landmark ── */
-    if (scene === 'oldtown') clockTower(kit, rng, mx + rng.range(-40, 40), -175, gy, near);
-    if (scene === 'neon') neonStrip(kit, rng, gy, near, midC);
-    if (scene === 'wheel') ferrisWheel(kit, mx + rng.range(-30, 30), -165, gy, near);
-    if (scene === 'bridge' && bay) suspensionBridge(kit, bay, gy, near, midC);
-    if (scene === 'radio') radioMast(kit, rng, mx + rng.range(-50, 50), -430, gy, near);
+    /* ── People ── */
+    const crowd = (cx: number, cz: number, n: number, wide: number, deep = 1.5, y?: number, scale = 1.25): void => {
+      for (let i = 0; i < kit.count(n, 1); i++) {
+        const x = cx + rng.range(-wide, wide);
+        const z = cz + rng.range(-deep, deep);
+        if (Math.abs(z) < 14.5 || isWet(world, x) || fadeAt(x) < 0.25) continue;
+        kit.who(person(rng.int(0, 39), rng.pick(['wave', 'cheer', 'point', 'camera', 'cheer'] as Pose[]), 'summer'), x, y ?? gy(x, z), z, rng.range(-0.6, 0.6), { scale: scale * rng.range(0.92, 1.08), jump: rng.chance(0.5) ? 0.7 : 0 });
+      }
+    };
+    /** A string of lamps sagging between two points. */
+    const garland = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number, n: number): void => {
+      const cols = [near.warm, near.pink, near.cool, 0xffffff];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const [x, y, z] = [ax + (bx - ax) * t, ay + (by - ay) * t - Math.sin(t * Math.PI) * sag, az + (bz - az) * t];
+        globe(kit.lit, x, y, z, 0.22, c1.setHex(cols[i % 4]!));
+        kit.light(x, y, z, 1.8, cols[i % 4]!, -2, i * 0.21, 0.8);
+      }
+    };
+    /** A party on a roof: lamps, dancers, a flag. */
+    const roofParty = (h: House, n: number): void => {
+      const y = h.roof + 0.1;
+      const [w, d] = [h.w / 2 - 1, h.d / 2 - 1];
+      for (const sx of [-1, 1]) kit.solid.as('plain').box(h.x + sx * w, y, h.z + d, 0.25, 4.6, 0.25, c1.setHex(0x5a50b8));
+      garland(h.x - w, y + 4.4, h.z + d, h.x + w, y + 4.4, h.z + d, 1.2, Math.max(5, Math.round(h.w / 1.6)));
+      crowd(h.x, h.z + d * 0.4, n, w - 0.6, d * 0.4, y, 1.2);
+    };
 
-    /* ── In front: the park with little light-strung trees, benches, parked cars ── */
-    const treeCol = shade(mix(kit.col(mx, 'propB'), kit.col(mx, 'near'), 0.7), -0.1);
+    /* ── The scene's landmark and what goes on around it ── */
+    if (scene === 'oldtown') {
+      clockTower(kit, rng, markX, -168, gy, near);
+      if (fadeAt(mx) > 0.4) {
+        // A square on this side of the river: a fountain, a kiosk, café tables.
+        const x = mx + rng.range(-30, 30);
+        if (!isWet(world, x)) {
+          kit.put(fountain(), x, gy(x, -48), -48, { scale: 1.15 });
+          kit.light(x, gy(x, -48) + 3, -46, 9, near.cool, -4, -1, 0.35);
+          crowd(x, -40.5, 6, 12, 1);
+          for (const s of [-1, 1]) kit.put(tubTree(s + 1), x + s * 10, gy(x, -48), -46, { scale: 1.4, vars: { leaf: 0x3fae6c } });
+          kit.put(kiosk(), x + 20, gy(x + 20, -50), -50, { scale: 1.3 });
+        }
+      }
+    }
+    if (scene === 'neon') {
+      // A strip of shops on the near bank, a party on every second roof.
+      const shapes: NeonShape[] = ['rocket', 'cup', 'star', 'heart', 'arrow', 'moon', 'bars'];
+      let k = rng.int(0, 6);
+      for (let x = spec.x0 + 8; x < spec.x1 - 16;) {
+        const w = rng.pick([14.4, 18, 21.6]);
+        const cx = x + w / 2;
+        x += w + (rng.chance(0.3) ? 7 : 0.6);
+        if (fadeAt(cx) < 0.45 || isWet(world, cx) || waterDistance(world, cx, 14) < 14) continue;
+        const hs = house(kit, rng, cx, gy(cx, -50), -50, w, 10.8, rng.range(9, 17), near, 'flats', HUES[(k * 5) % HUES.length]!);
+        shopFront(kit, rng, hs, near);
+        if (k % 2) {
+          const col = rng.pick([near.pink, near.cool, near.coral, near.warm]);
+          neon(kit, hs.x, hs.roof + 5.6, hs.z + 2.2, rng.range(5, 6.4), col, shapes[k % shapes.length]!, true);
+          kit.spill.pool(hs.x, WATER_Y + 0.06, BANK_NEAR - 26, 4, c3.setHex(col).multiplyScalar(0.5), 0.7, 5);
+        } else roofParty(hs, 6);
+        k++;
+      }
+    }
+    if (scene === 'wheel') {
+      ferrisWheel(kit, mx + 22, -165, gy, near);
+      // The fairground at its feet: a carousel, stalls, flags, lamps.
+      const cx = mx - 40;
+      const cy = gy(cx, -160);
+      kit.put(carousel(), cx, cy, -158, { scale: 1.35 });
+      const top = new THREE.Mesh(carouselGeo ??= markShared(protoGeometry(carouselTop(), world, 8000)), toon());
+      top.position.set(cx, cy, -158);
+      top.scale.setScalar(1.35);
+      top.name = 'carousel';
+      kit.group.add(top);
+      kit.anim((f) => { if (!f.reduceMotion) top.rotation.y = f.time * 0.4; });
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        if (Math.sin(a) > -0.5) kit.light(cx + Math.cos(a) * 10, cy + 8.4, -158 + Math.sin(a) * 10, 2.6, i % 2 ? near.warm : 0xffffff, -1.4, i / 16, 0.9);
+      }
+      for (let i = 0; i < 6; i++) {
+        const x = mx - 74 + i * 27;
+        if (!open(x, 4, -138)) continue;
+        kit.put(stall(i), x, gy(x, -138), -138, { scale: 1.4, rotY: rng.range(-0.15, 0.15) });
+        crowd(x + 5, -134, 3, 5, 1);
+      }
+      for (let i = 0; i < 5; i++) kit.who(flag(HUES[i * 2]!, 0xffffff, 9), mx - 80 + i * 38, gy(mx, -145), -146, 0, { scale: 1.1 });
+      garland(mx - 80, cy + 9, -140, mx - 10, cy + 9, -140, 3, 22);
+      garland(mx - 10, cy + 9, -140, mx + 74, cy + 9, -140, 3, 24);
+      searchlights(kit, [[mx - 74, -190, near.pink], [mx + 78, -190, near.cool]], gy);
+    }
+    if (scene === 'bridge' && bay) {
+      suspensionBridge(kit, bay, gy, near, midC);
+      fireworks(kit, [[(bay.x0 + bay.x1) / 2 - 24, 128, -330], [(bay.x0 + bay.x1) / 2 + 32, 150, -350], [(bay.x0 + bay.x1) / 2, 178, -370]], [near.pink, near.warm, near.cool, 0xa6ff9a]).onBeforeRender = pointScaleHook;
+    }
+    if (scene === 'radio') {
+      lookoutTower(kit, markX, -262, gy, near);
+      searchlights(kit, [[markX - 34, -262, near.cool], [markX + 34, -262, near.warm]], gy);
+    }
+    if (scene === 'downtown') {
+      // The airship, drifting over the roofs.
+      const items: Mover[] = [{ x: mx, y: 122, z: -235, rotY: 0, scale: 1.25, phase: rng.next() * 6, kind: 'bob', speed: 0.35 }];
+      const ship = kit.movers(airshipGeo ??= markShared(protoGeometry(airship(), world, 8000)), items);
+      if (ship) ship.name = 'airship';
+      searchlights(kit, [[mx - 70, -262, near.warm], [mx + 74, -262, near.pink]], gy);
+    }
+
+    /* ── The river: a paddle steamer, little boats with lanterns ── */
+    if (scene !== 'bridge' && riverOn(mx) && !isWet(world, mx)) {
+      if (scene === 'oldtown' || scene === 'radio' || scene === 'wheel') {
+        const x = mx + rng.range(-50, 50);
+        const items: Mover[] = [{ x, y: WATER_Y + 0.9, z: -97, rotY: 0, scale: 1.25, phase: rng.next() * 6, kind: 'bob', speed: 0.8 }];
+        kit.movers(steamerGeo ??= markShared(protoGeometry(steamer(), world, 8000)), items);
+        garland(x - 14, 11, -93, x + 15, 11, -93, 2, 14);
+        kit.spill.pool(x, WATER_Y + 0.07, -82, 9, c1.setHex(near.warm).multiplyScalar(0.4), 1.6, 1.3);
+      }
+    }
+
+    /* ── The pavement behind the boulevard: spectators, benches, trees in tubs ── */
+    for (let x = spec.x0 + 10; x < spec.x1 - 4; x += 20) {
+      if (isWet(world, x) || waterDistance(world, x, 10) < 10 || fadeAt(x) < 0.3) continue;
+      const k = rng.int(0, 5);
+      if (k < 3) crowd(x, -15.6, 4, 4.5, 0.5);
+      else if (k === 3) kit.put(bench(), x, gy(x, -16), -16, { scale: 1.35 });
+      else kit.put(tubTree(k), x, gy(x, -15.8), -15.8, { scale: 1.15, vars: { leaf: 0x3fae6c } });
+    }
+    // The near quay between the railway and the river.
+    for (let x = spec.x0 + 14; x < spec.x1 - 4; x += 30) {
+      if (isWet(world, x) || !riverOn(x) || fadeAt(x) < 0.4 || scene === 'neon') continue;
+      crowd(x, -56, 3, 8, 1);
+      if (rng.chance(0.6)) kit.put(tubTree(rng.int(0, 2)), x + 8, gy(x, -54), -54, { scale: 1.5, vars: { leaf: 0x3fae6c } });
+    }
+    for (let x = spec.x0 + 20; x < spec.x1; x += 34) if (riverOn(x) && open(x, 8, -140) && fadeAt(x) > 0.4) crowd(x, -135, 4, 9, 2);
+
+    /* ── In front: the park with trees full of fairy lights, a bandstand, carts, a side street ── */
+    const leafs = [0x2f9a6c, 0x3fae5c, 0x4a9a8a];
     for (let i = 0; i < kit.count(9, 4); i++) {
-      const x = rng.range(spec.x0 + 3, spec.x1 - 3);
-      const z = rng.range(24, 56);
+      const x = rng.range(spec.x0 + 4, spec.x1 - 4);
+      const z = rng.range(27, 56);
       if (isWet(world, x) || waterDistance(world, x, 16) < 16 || fadeAt(x) < rng.next() * 0.5) continue;
-      parkTree(kit, rng, x, gy(x, z), z, treeCol, near);
+      const k = rng.range(0.4, 0.5);
+      const y = gy(x, z);
+      kit.put(roundTree(rng.int(0, 5)), x, y, z, { scale: k, rotY: rng.range(0, 6), vars: { leaf: leafs[i % 3]! } });
+      const lc = rng.pick([near.warm, near.cool, near.pink]);
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2.4;
+        const yy = 4.4 + (j % 4) * 1.2;
+        kit.light(x + Math.cos(a) * 3.1 * k, y + yy * k, z + Math.sin(a) * 3.1 * k, 1.0, lc, -2, j * 0.13, 1);
+      }
     }
-    for (let x = spec.x0 + rng.range(4, 20); x < spec.x1 - 5; x += rng.range(12, 34)) {
-      if (isWet(world, x) || waterDistance(world, x, 12) < 12) continue;
-      parkedCar(kit, rng, x, gy(x, 74), 74, near);
+    if (fadeAt(mx) > 0.4) {
+      const x = spec.x0 + rng.range(50, 190);
+      if (!isWet(world, x) && waterDistance(world, x, 14) >= 14) {
+        if (scene === 'oldtown' || scene === 'radio') {
+          kit.put(bandstand(), x, gy(x, 40), 40, { scale: 0.7 });
+          crowd(x, 31, 6, 7, 1.5, undefined, 1.1);
+        } else kit.put(hotdog(), x, gy(x, 24), 24, { scale: 1.1, rotY: 0.2 });
+        crowd(x + 8, 22, 4, 5, 2, undefined, 1.15);
+        kit.who(dog(rng.int(0, 3)), x - 9, gy(x, 23), 23, 0.5, { scale: 1.2, jump: 0.8 });
+      }
+      if (scene === 'neon' || scene === 'downtown') kit.who(bunting(16), mx - 8, gy(mx, 20) + 4.5, 20, 0);
+    }
+    for (let x = spec.x0 + rng.range(4, 20); x < spec.x1 - 5; x += rng.range(11, 30)) {
+      if (isWet(world, x) || waterDistance(world, x, 12) < 12 || fadeAt(x) < 0.2) continue;
+      const v = rng.pick([0, 0, 1, 2]);
+      kit.put(car(v), x, gy(x, 74), 74, { scale: 1.2, rotY: rng.chance(0.5) ? 0 : Math.PI, vars: { c: v === 1 ? 0xffd02e : rng.pick(CAR_TINTS) } });
     }
     for (let x = spec.x0 + 5; x < spec.x1; x += 40) {
       if (isWet(world, x) || waterDistance(world, x, 12) < 12) continue;
       streetLamp(kit, x, gy(x, 64), 64, 5.0, 1, near, postCol);
       kit.spill.pool(x, gy(x, 66) + 0.06, 67, 6, c3.setHex(near.warm).multiplyScalar(0.1));
     }
-    // Beyond the side street: low walls and hedges, sparse.
-    for (let i = 0; i < kit.count(6, 2); i++) {
+    // Beyond the side street: hedges, sparse.
+    for (let i = 0; i < kit.count(8, 3); i++) {
       const x = rng.range(spec.x0, spec.x1);
       const z = rng.range(95, 300);
       if (isWet(world, x)) continue;
-      kit.solid.box(x, gy(x, z) - 0.3, z, rng.range(8, 20), 1.4, 2, c1.setHex(treeCol), c2.setHex(shade(treeCol, 0.15)));
+      kit.solid.as('leaf').roundBox(x, gy(x, z) + 0.5, z, rng.range(8, 20), 1.9, 2.4, 0.7, leafs[i % 3]!);
+      kit.solid.as('plain');
     }
 
     return kit.finish();
@@ -444,69 +726,112 @@ export const city: SceneryProvider = {
   dispose: disposeChunk,
 };
 
-let glowMat: THREE.Material | null = null;
-function toonGlow(): THREE.Material {
-  glowMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 1.1, 0.85), fog: false, toneMapped: false });
-  return glowMat;
-}
+let carouselGeo: THREE.BufferGeometry | null = null;
+let airshipGeo: THREE.BufferGeometry | null = null;
+let steamerGeo: THREE.BufferGeometry | null = null;
 
 /* ───────────── Landmarks ───────────── */
 
-function clockTower(kit: Kit, rng: Rng, x: number, z: number, gy: (x: number, z: number) => number, c: CityColors): void {
-  const y = gy(x, z);
-  const wall = mix(c.wall, c.coral, 0.25);
-  kit.solid.roundBox(x, y + 30, z, 12, 62, 12, 0.6, wall, mix(wall, c.wallTop, 0.5));
-  kit.solid.roundBox(x, y + 64, z, 14, 6, 14, 0.5, mix(wall, c.wallTop, 0.3));
-  // Clock faces (front and side), glowing like old glass.
-  const face = c1.setHex(mix(c.warm, 0xffffff, 0.35));
-  const hand = c2.setHex(c.wall);
-  kit.lit.discZ(x, y + 64, z + 7.05, 4.6, face, 16);
-  kit.solid.box(x, y + 64, z + 7.15, 0.5, 3.6, 0.2, hand);
-  kit.solid.box(x + 1.1, y + 64, z + 7.15, 2.6, 0.5, 0.2, hand);
-  kit.lit.rectX(x - 7.05, y + 64, z, 7.4, 7.4, face, -1);
-  kit.solid.box(x - 7.15, y + 64, z, 0.2, 3.4, 0.5, hand);
-  // Roof: a copper pyramid with a lantern on top.
-  const roof = new THREE.ConeGeometry(10.5, 14, 4).rotateY(Math.PI / 4).translate(x, y + 67 + 7, z);
-  kit.add(paintLit(roof, mix(c.cool, c.wall, 0.55)));
-  kit.light(x, y + 82, z, 6, c.warm, -4, -1, 0.8);
-  for (let i = 0; i < 6; i++) kit.lit.rectZ(x, y + 8 + i * 8.5, z + 6.05, 2, 3.5, c3.setHex(c.warm).multiplyScalar(rng.range(0.6, 1)));
-  kit.light(x, y + 64, z + 9, 16, c.warm, -6, -1, 0.35);
+let beamGeo: THREE.BufferGeometry | null = null;
+/** Searchlights sweeping the sky: [x, z, colour]. */
+function searchlights(kit: Kit, at: [number, number, number][], gy: (x: number, z: number) => number): void {
+  if (!beamGeo) {
+    const n = 14;
+    const pos: number[] = [];
+    const col: number[] = [];
+    const H = 330;
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2;
+      const a1 = ((i + 1) / n) * Math.PI * 2;
+      const p = (a: number, k: number): number[] => [Math.cos(a) * (1.6 + k * 24), k * H, Math.sin(a) * (1.6 + k * 24)];
+      pos.push(...p(a0, 0), ...p(a1, 0), ...p(a1, 1), ...p(a0, 0), ...p(a1, 1), ...p(a0, 1));
+      const b = [0.26, 0.26, 0.26];
+      const z = [0, 0, 0];
+      col.push(...b, ...b, ...z, ...b, ...z, ...z);
+    }
+    beamGeo = new THREE.BufferGeometry();
+    beamGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    beamGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    markShared(beamGeo);
+  }
+  at.forEach(([x, z, color], i) => {
+    const mesh = new THREE.Mesh(beamGeo!, glow(color, 0.8, { additive: true, vertexColors: true }));
+    mesh.position.set(x, gy(x, z) + 2, z);
+    mesh.name = 'searchlight';
+    mesh.renderOrder = 5;
+    mesh.frustumCulled = false;
+    kit.group.add(mesh);
+    const aim = (t: number): void => {
+      mesh.rotation.set(-0.25 + Math.sin(t * 0.21 + i * 2) * 0.12, 0, Math.sin(t * 0.33 + i * 2.6 + x) * 0.42);
+    };
+    aim(0);
+    kit.anim((f) => { if (!f.reduceMotion) aim(f.time); });
+    kit.solid.as('metal').roundBox(x, gy(x, z) + 1.2, z, 4.4, 2.6, 4.4, 0.8, 0x5a64a8);
+    kit.solid.as('plain');
+    kit.light(x, gy(x, z) + 3, z, 9, color, 0, -1, 0.8);
+  });
 }
 
-function neonStrip(kit: Kit, rng: Rng, gy: (x: number, z: number) => number, c: CityColors, mid: CityColors): void {
-  // A row of shops on the near embankment, each with a big sign.
-  const shapes: NeonShape[] = ['rocket', 'star', 'heart', 'cup', 'arrow', 'moon', 'frame', 'bars'];
-  const colors = [c.pink, c.cool, c.coral, c.warm];
-  let x = kit.x0 + 10;
-  while (x < kit.x1 - 14) {
-    const w = rng.range(14, 24);
-    if (borderFade(kit.spec.world, x) < 0.5 || isWet(kit.spec.world, x)) { x += w; continue; }
-    const z = -50;
-    const g = gy(x + w / 2, z);
-    const h = rng.range(10, 22);
-    const top = tower(kit, rng, x + w / 2, g, z, w - 1.5, 12, h, mid, { lit: 0.55, floor: 4, pitch: 3, sides: true });
-    // Shop front: a lit window band and an awning.
-    kit.lit.rectZ(x + w / 2, g + 2.2, z + 6.1, w - 4, 2.6, c1.setHex(mix(c.warm, 0xffffff, 0.2)));
-    kit.solid.box(x + w / 2, g + 3.8, z + 7, w - 2, 0.5, 2.4, c2.setHex(rng.pick(colors)), c2);
-    const col = rng.pick(colors);
-    neon(kit, x + w / 2, top + 4.5, z + 2, rng.range(4.5, 6.5), col, rng.pick(shapes), true);
-    // Its glow on the river.
-    kit.spill.pool(x + w / 2, WATER_Y + 0.06, BANK_NEAR - 26, 4, c3.setHex(col).multiplyScalar(0.5), 0.7, 5);
-    x += w + rng.range(2, 8);
+function clockTower(kit: Kit, rng: Rng, x: number, z: number, gy: (x: number, z: number) => number, c: CityColors): void {
+  const y = gy(x, z);
+  const wall = new THREE.Color(0xf2a06a);
+  const trim = new THREE.Color(0xfff0dc);
+  const b = kit.solid;
+  b.as('brick').box(x, y - 1, z, 12, 61, 12, wall, trim, wall);
+  b.as('plain');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(x + sx * 6, y - 1, z + sz * 6, 1.8, 61, 1.8, trim);
+  for (const yy of [9, 34, 58]) b.box(x, y + yy, z, 13.8, 1.2, 13.8, trim);
+  // The belfry with the clock, wider than the shaft.
+  b.box(x, y + 59.5, z, 15, 13, 15, wall, trim, wall);
+  b.box(x, y + 72.2, z, 17, 1.4, 17, trim);
+  const face = c1.setHex(mix(c.warm, 0xffffff, 0.5)).clone();
+  const hand = c2.setHex(0x2a2468).clone();
+  b.geo(paintLit(place(donut(5.4, 0.6, 30, 6), { at: [x, y + 66, z + 7.6] }), 0xffc533));
+  kit.lit.discZ(x, y + 66, z + 7.62, 5.2, face, 24);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    b.box(x + Math.cos(a) * 4.3, y + 65.7 + Math.sin(a) * 4.3, z + 7.75, i % 3 ? 0.35 : 0.8, i % 3 ? 0.35 : 0.8, 0.1, hand);
   }
+  b.box(x, y + 65.8, z + 7.9, 0.55, 3.8, 0.2, hand);
+  b.box(x + 1.2, y + 65.7, z + 7.9, 2.9, 0.6, 0.2, hand);
+  kit.lit.rectX(x - 7.55, y + 66, z, 8.4, 8.4, face, -1);
+  b.box(x - 7.7, y + 65.8, z, 0.2, 3.6, 0.55, hand);
+  // Roof: a copper spire with four little ones.
+  const roof = new THREE.ConeGeometry(12, 22, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed();
+  roof.computeVertexNormals();
+  roof.translate(x, y + 73.6 + 11, z);
+  roof.setAttribute('surf', new THREE.BufferAttribute(new Float32Array(roof.getAttribute('position').count).fill(12.2), 1));
+  b.geo(paintLit(roof, 0x3fc0a8));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const t = new THREE.ConeGeometry(1.7, 7, 6).translate(x + sx * 7, y + 77, z + sz * 7);
+    b.geo(paintLit(t, 0x3fc0a8));
+  }
+  globe(b, x, y + 96, z, 1.1, c3.setHex(0xffc533));
+  kit.light(x, y + 96, z, 7, c.warm, -4, -1, 0.8);
+  // Tall arched windows, a door.
+  for (let i = 0; i < 5; i++) for (const dx of i === 0 ? [0] : [-2.4, 2.4]) {
+    const yy = y + (i === 0 ? 3.2 : 9 + i * 9);
+    if (i === 3 && rng.chance(0.2)) continue;
+    kit.lit.rectZ(x + dx, yy, z + 6.08, i ? 1.7 : 3.2, i ? 4 : 5, c3.setHex(c.warm));
+    kit.lit.discZ(x + dx, yy + (i ? 2 : 2.5), z + 6.08, i ? 0.85 : 1.6, c3, 12);
+  }
+  kit.light(x, y + 66, z + 9, 18, c.warm, -6, -1, 0.32);
 }
 
 function ferrisWheel(kit: Kit, x: number, z: number, gy: (x: number, z: number) => number, c: CityColors): void {
   const y = gy(x, z);
-  const hubY = y + WHEEL_R + 6;
-  const leg = 0x9fa9e0;
+  const hubY = y + WHEEL_R + 7;
+  const leg = 0xfff2e0;
   // A-frame legs on both sides of the wheel.
   for (const dz of [-4, 4]) {
-    strut(kit, new THREE.Vector3(x - 14, y - 1, z + dz), new THREE.Vector3(x, hubY, z + dz * 0.5), 0.8, leg, 6);
-    strut(kit, new THREE.Vector3(x + 14, y - 1, z + dz), new THREE.Vector3(x, hubY, z + dz * 0.5), 0.8, leg, 6);
+    for (const s of [-1, 1]) {
+      strut(kit, new THREE.Vector3(x + s * 15, y - 1, z + dz * 1.4), new THREE.Vector3(x, hubY, z + dz * 0.6), 0.95, leg, 7);
+      strut(kit, new THREE.Vector3(x + s * 10.6, y + 11, z + dz * 1.25), new THREE.Vector3(x - s * 5.2, y + 24, z + dz * 0.95), 0.4, 0xff8fb4, 5);
+    }
   }
-  kit.solid.roundBox(x, y + 1.5, z, 22, 3, 12, 0.6, mix(c.wall, c.coral, 0.3), c.wallTop);
-  kit.lit.rectZ(x, y + 1.5, z + 6.05, 16, 1.4, c1.setHex(c.pink));
+  kit.solid.as('planks').roundBox(x, y + 1.3, z, 30, 2.6, 15, 0.5, 0xff8fb4, 0xffe9d6);
+  kit.solid.as('plain');
+  kit.lit.rectZ(x, y + 1.4, z + 7.55, 25, 1.2, c1.setHex(c.warm));
   const turning = new THREE.Group();
   turning.position.set(x, hubY, z);
   turning.name = 'wheel';
@@ -518,23 +843,20 @@ function ferrisWheel(kit: Kit, x: number, z: number, gy: (x: number, z: number) 
   const size: number[] = [];
   const blink: number[] = [];
   const cols = [c.pink, c.cool, c.warm];
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    pos.push(Math.cos(a) * WHEEL_R, Math.sin(a) * WHEEL_R, 2.2);
-    c1.setHex(cols[i % 3]!);
+  const bulb = (px: number, py: number, color: number, s: number, period: number, phase: number): void => {
+    pos.push(px, py, 2.3);
+    c1.setHex(color);
     col.push(c1.r, c1.g, c1.b);
-    size.push(3.2);
-    blink.push(-2.5, i / 48);
+    size.push(s);
+    blink.push(-period, phase);
+  };
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    bulb(Math.cos(a) * WHEEL_R, Math.sin(a) * WHEEL_R, cols[i % 3]!, 3.4, 2.5, i / 16);
   }
   for (let i = 0; i < GONDOLAS; i++) {
     const a = (i / GONDOLAS) * Math.PI * 2;
-    for (let k = 1; k <= 4; k++) {
-      pos.push(Math.cos(a) * WHEEL_R * (k / 5), Math.sin(a) * WHEEL_R * (k / 5), 2.2);
-      c1.setHex(c.warm);
-      col.push(c1.r, c1.g, c1.b);
-      size.push(2);
-      blink.push(-1.6, k * 0.2);
-    }
+    for (let k = 1; k <= 7; k++) bulb((Math.cos(a) * WHEEL_R * k) / 8, (Math.sin(a) * WHEEL_R * k) / 8, k % 2 ? c.warm : c.pink, 2.2, 1.6, k * 0.14);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -550,14 +872,15 @@ function ferrisWheel(kit: Kit, x: number, z: number, gy: (x: number, z: number) 
   const gondolas = new THREE.InstancedMesh(gondola(), toon(), GONDOLAS);
   gondolas.name = 'gondolas';
   gondolas.frustumCulled = false;
+  for (let i = 0; i < GONDOLAS; i++) gondolas.setColorAt(i, c1.setHex(HUES[(i * 5) % HUES.length]!));
   kit.group.add(gondolas);
   const m = new THREE.Matrix4();
   const spin = (time: number): void => {
-    const a0 = time * 0.06;
+    const a0 = time * 0.07;
     turning.rotation.z = a0;
     for (let i = 0; i < GONDOLAS; i++) {
       const a = a0 + (i / GONDOLAS) * Math.PI * 2;
-      m.makeTranslation(x + Math.cos(a) * WHEEL_R, hubY + Math.sin(a) * WHEEL_R, z);
+      m.makeRotationZ(Math.sin(time * 1.3 + i) * 0.07).setPosition(x + Math.cos(a) * WHEEL_R, hubY + Math.sin(a) * WHEEL_R, z);
       gondolas.setMatrixAt(i, m);
     }
     gondolas.instanceMatrix.needsUpdate = true;
@@ -569,7 +892,6 @@ function ferrisWheel(kit: Kit, x: number, z: number, gy: (x: number, z: number) 
   kit.spill.pool(x, WATER_Y + 0.06, BANK_NEAR - 30, 9, c3.setHex(c.pink).multiplyScalar(0.35), 1.4, 3);
 }
 
-
 function suspensionBridge(kit: Kit, bay: { x0: number; x1: number }, gy: (x: number, z: number) => number, c: CityColors, mid: CityColors): void {
   const z = -270;
   const deckY = 22;
@@ -578,8 +900,8 @@ function suspensionBridge(kit: Kit, bay: { x0: number; x1: number }, gy: (x: num
   const ta = bay.x0 - 8;
   const tb = bay.x1 + 8;
   const towerH = 78;
-  const steel = mix(c.cool, c.wall, 0.45);
-  const steelTop = mix(c.cool, 0xffffff, 0.2);
+  const steel = 0xf0604c;
+  const steelTop = 0xffb09a;
   // Deck with a lit edge.
   kit.solid.box((xa + xb) / 2, deckY - 2, z, xb - xa, 2.4, 14, c1.setHex(mid.wall), c2.setHex(mid.wallTop), c3.setHex(shade(mid.wall, 0.1)));
   kit.lit.rectZ((xa + xb) / 2, deckY - 1.6, z + 7.05, xb - xa, 0.5, c1.setHex(c.cool).multiplyScalar(0.8));
@@ -626,56 +948,45 @@ function suspensionBridge(kit: Kit, bay: { x0: number; x1: number }, gy: (x: num
   void kit.x0;
 }
 
-function radioMast(kit: Kit, rng: Rng, x: number, z: number, gy: (x: number, z: number) => number, c: CityColors): void {
+/** The lookout tower: a slim white shaft with a mirrored ball near the top and people in the ring below it. */
+function lookoutTower(kit: Kit, x: number, z: number, gy: (x: number, z: number) => number, c: CityColors): void {
   const y = gy(x, z);
-  const h = 240;
-  const red = c1.setHex(mix(c.beacon, 0xffffff, 0.15)).clone();
-  const white = c2.setHex(mix(c.cool, 0xffffff, 0.5)).clone();
-  // Tapered segments painted red and white, with platforms.
-  const segs = 8;
-  for (let i = 0; i < segs; i++) {
-    const t = i / segs;
-    const w = 9 * (1 - t * 0.75);
-    const sh = h / segs;
-    kit.solid.box(x, y + i * sh, z, w, sh, w, i % 2 ? white : red, i % 2 ? white : red);
-    kit.solid.box(x, y + (i + 1) * sh - 1, z, w + 3, 1.2, w + 3, white, white);
-    kit.light(x - w / 2 - 1, y + (i + 1) * sh, z + w / 2 + 1, 4.5, c.beacon, 2.4, 0.2 + i * 0.04);
+  const b = kit.solid;
+  const shaft = new THREE.CylinderGeometry(2.6, 7.5, 150, 16, 1, true).translate(x, y + 75, z);
+  b.geo(paintLit(shaft, 0xfff0e6));
+  // Red rings on the shaft, a skirt of legs at the foot.
+  for (const [yy, r] of [[34, 6.5], [70, 5.3], [106, 4.1]] as const) b.geo(paintLit(new THREE.CylinderGeometry(r, r + 0.2, 6, 16, 1, true).translate(x, y + yy, z), 0xf0604c));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    strut(kit, new THREE.Vector3(x + Math.cos(a) * 22, y - 1, z + Math.sin(a) * 22), new THREE.Vector3(x, y + 40, z), 1.1, 0xf0604c, 6);
   }
-  kit.solid.box(x, y + h, z, 1.2, 40, 1.2, white, white);
-  kit.light(x, y + h + 40, z, 9, 0xffffff, 1.3, 0);
-  // Guy wires (thick enough to read).
-  for (const [dx, dz] of [[-60, 30], [60, 30], [0, -70]]) {
-    strut(kit, new THREE.Vector3(x, y + h * 0.7, z), new THREE.Vector3(x + dx, gy(x + dx, z + dz), z + dz), 0.2, mix(c.wall, c.cool, 0.4), 3);
+  b.as('plain');
+  dome(b, x, y - 0.5, z, 14, 0x4fc0e0);
+  // The ring: a saucer with a lit band.
+  b.geo(paintLit(new THREE.CylinderGeometry(17, 9, 6, 24).translate(x, y + 146, z), 0xffe9d6));
+  kit.lit.geo(paintLit(new THREE.CylinderGeometry(16.4, 16.4, 3.4, 24, 1, true).translate(x, y + 150.6, z), c.warm));
+  b.geo(paintLit(new THREE.CylinderGeometry(12, 17.4, 4, 24).translate(x, y + 154, z), 0x4fc0e0));
+  // The ball, faceted like a glitter ball.
+  const ball = new THREE.IcosahedronGeometry(9, 2);
+  ball.computeVertexNormals();
+  const n = ball.getAttribute('position').count;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i += 3) {
+    c1.setHex([0xbfe9ff, 0xffd0ea, 0xfff0c0, 0x9fc8ff, 0xffffff][(i / 3) % 5]!);
+    for (let k = 0; k < 3; k++) col.set([c1.r, c1.g, c1.b], (i + k) * 3);
   }
-  void rng;
-}
-
-function parkTree(kit: Kit, rng: Rng, x: number, y: number, z: number, col: number, c: CityColors): void {
-  const h = rng.range(3, 4.4);
-  kit.solid.box(x, y, z, 0.4, h * 0.5, 0.4, c1.setHex(shade(col, -0.2)));
-  const r = rng.range(1.4, 2.2);
-  kit.solid.xform(blob(), x, y + h * 0.5 + r * 0.7, z, r, r * 0.9, r, rng.range(0, 6), (ny, out) => out.setHex(col).lerp(c2.setHex(shade(col, 0.25)), Math.max(0, ny)));
-  // Fairy lights.
-  const lc = rng.chance(0.5) ? c.warm : c.cool;
-  for (let i = 0; i < 4; i++) {
-    const a = rng.range(0, Math.PI * 2);
-    kit.light(x + Math.cos(a) * r * 0.9, y + h * 0.5 + r * rng.range(0.3, 1.2), z + Math.sin(a) * r * 0.9, 0.9, lc, -2, -1, 1);
+  ball.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  ball.setAttribute('surf', new THREE.BufferAttribute(new Float32Array(n).fill(16.1), 1));
+  b.geo(ball.translate(x, y + 165, z));
+  // The mast in red and white.
+  for (let i = 0; i < 6; i++) b.box(x, y + 173 + i * 8, z, 1.8 - i * 0.22, 8, 1.8 - i * 0.22, c2.setHex(i % 2 ? 0xffffff : 0xf0343c));
+  kit.light(x, y + 222, z, 10, c.beacon, 1.6, 0);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    kit.light(x + Math.cos(a) * 17.2, y + 148, z + Math.sin(a) * 17.2, 3.6, i % 2 ? c.pink : c.cool, -2, i / 18, 0.9);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4;
+    kit.light(x + Math.cos(a) * 9, y + 165 + Math.sin(i * 1.7) * 7, z + Math.abs(Math.sin(a)) * 9, 5, 0xffffff, 1.4 + (i % 3) * 0.5, i * 0.19, 0.9);
   }
 }
-
-let blobGeo: THREE.BufferGeometry | null = null;
-function blob(): THREE.BufferGeometry {
-  blobGeo ??= markShared(new THREE.IcosahedronGeometry(1, 1));
-  if (!blobGeo.getAttribute('normal')) blobGeo.computeVertexNormals();
-  return blobGeo;
-}
-
-function parkedCar(kit: Kit, rng: Rng, x: number, y: number, z: number, c: CityColors): void {
-  const body = rng.pick([mix(c.coral, c.wall, 0.3), mix(c.cool, c.wall, 0.45), mix(c.warm, c.wall, 0.35), mix(0xffffff, c.wall, 0.5)]);
-  kit.solid.roundBox(x, y + 0.9, z, 4.4, 1.1, 2, 0.4, body);
-  kit.solid.roundBox(x - 0.3, y + 1.8, z, 2.4, 0.9, 1.8, 0.35, mix(body, 0xffffff, 0.15));
-  kit.lit.rectX(x + 2.22, y + 0.95, z + 0.6, 0.4, 0.3, c1.setHex(c.warm), 1);
-  kit.lit.rectX(x + 2.22, y + 0.95, z - 0.6, 0.4, 0.3, c1, 1);
-  kit.lit.rectX(x - 2.22, y + 0.95, z + 0.6, 0.4, 0.3, c2.setHex(c.beacon), -1);
-}
-

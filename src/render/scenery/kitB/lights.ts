@@ -118,3 +118,77 @@ export function snowMaterial(): THREE.ShaderMaterial {
   snowMat.uniforms.uTime = kitUniforms.uTime;
   return snowMat;
 }
+
+/* ───────────── Fireworks ───────────── */
+
+let fireMat: THREE.ShaderMaterial | null = null;
+
+/** Rockets bursting in the sky at the given places, over and over, each time in another colour. One draw call. */
+export function fireworks(kit: { group: THREE.Object3D }, at: [number, number, number][], colors: number[]): THREE.Points {
+  fireMat ??= new THREE.ShaderMaterial({
+    uniforms: { map: { value: softDotTexture() }, uTime: kitUniforms.uTime, uScale: { value: 800 } },
+    vertexShader: /* glsl */ `
+      attribute vec3 dir;
+      attribute vec3 burst; // period, phase, which spark
+      uniform float uTime;
+      uniform float uScale;
+      varying vec3 vColor;
+      void main() {
+        float t = fract( uTime / burst.x + burst.y );
+        // First third: the climb (all sparks together); then the burst.
+        float up = min( t / 0.3, 1.0 );
+        float b = clamp( ( t - 0.3 ) / 0.6, 0.0, 1.0 );
+        vec3 p = position - vec3( 0.0, ( 1.0 - up ) * ( 1.0 - up ) * 95.0, 0.0 );
+        p += dir * ( 1.0 - exp( -b * 4.2 ) ) * 34.0;
+        p.y -= b * b * 20.0;
+        float lead = step( burst.z, 0.5 );
+        float a = t < 0.3 ? lead * 0.8 : ( 1.0 - b ) * ( 0.7 + 0.3 * sin( uTime * 24.0 + burst.z * 7.0 ) );
+        vColor = mix( vec3( 1.0, 0.95, 0.8 ), color, smoothstep( 0.0, 0.16, b ) ) * a;
+        vec4 mv = modelViewMatrix * vec4( p, 1.0 );
+        gl_PointSize = clamp( ( t < 0.3 ? 5.0 : 6.5 - b * 3.0 ) * uScale / max( -mv.z, 1.0 ), 0.0, 90.0 );
+        gl_Position = a < 0.01 ? vec4( 2.0, 2.0, 2.0, 1.0 ) : projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map;
+      varying vec3 vColor;
+      void main() {
+        gl_FragColor = vec4( vColor * texture2D( map, gl_PointCoord ).a * 1.4, 1.0 );
+        #include <colorspace_fragment>
+      }`,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const pos: number[] = [];
+  const dir: number[] = [];
+  const col: number[] = [];
+  const burst: number[] = [];
+  const c = new THREE.Color();
+  at.forEach(([x, y, z], k) => {
+    const n = 110;
+    for (let i = 0; i < n; i++) {
+      // Evenly over a ball, in two shells.
+      const u = 1 - (2 * (i + 0.5)) / n;
+      const a = i * 2.39996;
+      const r = Math.sqrt(1 - u * u);
+      const s = i % 3 ? 1 : 0.55;
+      pos.push(x, y, z);
+      dir.push(Math.cos(a) * r * s, u * s, Math.sin(a) * r * s);
+      c.setHex(colors[(k + (i % 3 ? 0 : 1)) % colors.length]!);
+      col.push(c.r, c.g, c.b);
+      burst.push(4.2 + k * 0.7, k * 0.37, i);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('dir', new THREE.Float32BufferAttribute(dir, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('burst', new THREE.Float32BufferAttribute(burst, 3));
+  const points = new THREE.Points(g, fireMat);
+  points.frustumCulled = false;
+  points.renderOrder = 7;
+  points.name = 'fireworks';
+  kit.group.add(points);
+  return points;
+}

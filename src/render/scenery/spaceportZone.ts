@@ -14,7 +14,7 @@ import { DOCK_X } from '../../core/constants';
 import type { Rng } from '../../core/math';
 import { noise1, smoothstep } from '../../core/math';
 import type { ChunkSpec, SceneryProvider } from '../contracts';
-import { colorAt, mix, shade, toon } from '../style';
+import { colorAt, mix, toon } from '../style';
 import { Kit, disposeChunk, runAnims } from './kitB/kit';
 import { kitUniforms } from './kitB/lights';
 import { peak } from './kitB/peaks';
@@ -163,17 +163,15 @@ export const spaceportZone: SceneryProvider = {
 
     /* ── Far: low hills and launch gantries with rockets on their pads ── */
     const hill = {
-      rockLit: new THREE.Color(mix(fc.wall, kit.col(mx, 'rim'), 0.18)),
-      rockShade: new THREE.Color(shade(fc.wall, -0.15)),
-      snowLit: new THREE.Color(mix(fc.wall, kit.col(mx, 'rim'), 0.25)),
-      snowShade: new THREE.Color(shade(fc.wall, -0.05)),
+      rock: new THREE.Color(mix(fc.wall, kit.col(mx, 'rim'), 0.2)),
+      snow: new THREE.Color(0xffffff),
       foot: new THREE.Color(kit.col(mx, 'haze')),
     };
     for (let i = 0; i < 3; i++) {
       const x = spec.x0 + (240 * (i + rng.range(0.1, 0.9))) / 3;
       const z = -rng.range(1500, 2100);
       const h = rng.range(90, 190) * (0.4 + 0.6 * fadeAt(x));
-      peak(kit.solid, rng, x, gy(x, z) - 10, z, h * rng.range(2.4, 3.4), h, hill, { snow: 2, segments: 8, depth: 0.5 });
+      peak(kit.solid, rng, x, gy(x, z) - 10, z, h * rng.range(2.4, 3.4), h, hill, { snow: 2, segments: 26, depth: 0.5 });
     }
     if (rng.chance(0.75) && fadeAt(mx) > 0.4) {
       const x = rng.range(spec.x0 + 30, spec.x1 - 30);

@@ -113,7 +113,7 @@ export interface CloudLayer {
  * A cumulus: a broad flat-bottomed row of balls, heaped up towards the middle and crowned with
  * smaller ones, like a cauliflower. Length 1 along x, about 0.55 tall.
  */
-export function puffGeometry(seed: number, balls = 7, detail = 3): THREE.BufferGeometry {
+export function puffGeometry(seed: number, balls = 7, detail = 2): THREE.BufferGeometry {
   const rng = createRng(seed);
   const parts: THREE.BufferGeometry[] = [];
   /** x, y, z, radius of every ball, to drop the triangles hidden inside a neighbour. */

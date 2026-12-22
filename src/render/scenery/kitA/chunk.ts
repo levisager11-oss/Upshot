@@ -28,12 +28,17 @@ export interface Mover {
   phase: number;
   /**
    * 'bob' (boats, buoys), 'spin' (windmill sails around z), 'roll' (tumbleweed), 'drive' (tractors:
-   * there and back along x), 'fly' (birds in a wide circle), 'leap' (dolphins), 'float' (balloons).
+   * there and back along x), 'fly' (birds in a wide circle), 'leap' (dolphins), 'float' (balloons),
+   * 'path' (skiers, skaters, trucks: along `path`, nose first).
    */
-  kind: 'bob' | 'spin' | 'roll' | 'drive' | 'fly' | 'leap' | 'float';
+  kind: 'bob' | 'spin' | 'roll' | 'drive' | 'fly' | 'leap' | 'float' | 'path';
   speed: number;
   /** For 'roll' and 'drive': how far it travels before looping; for 'fly': the circle's radius. */
   range?: number;
+  /** For 'path': points x, y, z in even steps. `speed` is in rounds per second. */
+  path?: Float32Array;
+  /** For 'path': the end does not meet the start (it slips out of sight there and starts over). */
+  open?: boolean;
 }
 
 export interface MoverSet {
@@ -94,12 +99,9 @@ export class ChunkBuilder {
 
   set(geo: THREE.BufferGeometry, items: Mover[], alive = false): void {
     if (items.length === 0) return;
-    const mesh = new THREE.InstancedMesh(geo, alive ? toon({ life: true }) : toon(), items.length);
-    mesh.frustumCulled = false;
-    const set = { mesh, items };
-    placeSet(set, 0);
+    const set = moverSet(geo, items, alive);
     this.data.sets.push(set);
-    this.group.add(mesh);
+    this.group.add(set.mesh);
   }
 
   /** A glowing lamp with a halo that breathes. */
@@ -136,7 +138,16 @@ export class ChunkBuilder {
   }
 }
 
-function placeSet(set: MoverSet, time: number): void {
+/** An instanced mesh of things that move, placed for time 0. */
+export function moverSet(geo: THREE.BufferGeometry, items: Mover[], alive = false): MoverSet {
+  const mesh = new THREE.InstancedMesh(geo, alive ? toon({ life: true }) : toon(), items.length);
+  mesh.frustumCulled = false;
+  const set = { mesh, items };
+  placeSet(set, 0);
+  return set;
+}
+
+export function placeSet(set: MoverSet, time: number): void {
   const { mesh, items } = set;
   for (let i = 0; i < items.length; i++) {
     const it = items[i]!;
@@ -146,6 +157,30 @@ function placeSet(set: MoverSet, time: number): void {
     if (it.kind === 'bob') {
       y += Math.sin(t) * 0.35;
       e4.set(Math.sin(t * 0.8) * 0.06, it.rotY, Math.sin(t * 0.63 + 1) * 0.08, 'YXZ');
+    } else if (it.kind === 'path') {
+      const path = it.path!;
+      const n = path.length / 3;
+      const u = (((time * it.speed + it.phase) % 1) + 1) % 1;
+      const f = u * (it.open ? n - 1 : n);
+      const i0 = Math.min(Math.floor(f), n - 1);
+      const i1 = it.open ? Math.min(i0 + 1, n - 1) : (i0 + 1) % n;
+      const k = f - i0;
+      const back = i1 === i0 ? i0 - 1 : i0;
+      const px = path[i0 * 3]! + (path[i1 * 3]! - path[i0 * 3]!) * k;
+      const py = path[i0 * 3 + 1]! + (path[i1 * 3 + 1]! - path[i0 * 3 + 1]!) * k;
+      const pz = path[i0 * 3 + 2]! + (path[i1 * 3 + 2]! - path[i0 * 3 + 2]!) * k;
+      const i2 = it.open ? Math.min(i1 + 1, n - 1) : (i1 + 1) % n;
+      // Head for a point a little farther on, so that it steers through the bends.
+      const ax = path[i1 * 3]! + (path[i2 * 3]! - path[i1 * 3]!) * k - path[back * 3]! - (path[i1 * 3]! - path[back * 3]!) * k;
+      const ay = path[i1 * 3 + 1]! + (path[i2 * 3 + 1]! - path[i1 * 3 + 1]!) * k - path[back * 3 + 1]! - (path[i1 * 3 + 1]! - path[back * 3 + 1]!) * k;
+      const az = path[i1 * 3 + 2]! + (path[i2 * 3 + 2]! - path[i1 * 3 + 2]!) * k - path[back * 3 + 2]! - (path[i1 * 3 + 2]! - path[back * 3 + 2]!) * k;
+      const lean = Math.sin(t * 40) * 0.05;
+      e4.set(lean, Math.atan2(-az, ax), Math.atan2(ay, Math.hypot(ax, az)), 'YXZ');
+      q4.setFromEuler(e4);
+      p4.set(px, py, pz);
+      s4.setScalar(it.scale * (it.open ? Math.min(1, Math.min(u, 1 - u) * 40) : 1) + 0.0001);
+      mesh.setMatrixAt(i, m4.compose(p4, q4, s4));
+      continue;
     } else if (it.kind === 'spin') {
       e4.set(0, it.rotY, -t, 'YXZ');
     } else if (it.kind === 'drive') {
